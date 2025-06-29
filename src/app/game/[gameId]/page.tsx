@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
@@ -23,8 +23,9 @@ const mockHand: Card[] = [
   { id: 'c6', imageUrl: 'https://placehold.co/280x400.png', description: 'moonlit garden' },
 ];
 
-export default function GamePage({ params }: { params: { gameId: string } }) {
-  const { gameId } = params;
+export default function GamePage() {
+  const params = useParams();
+  const gameId = params.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
   const [hand, setHand] = useState(mockHand); // Player hand logic not implemented yet
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);

@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import type { Game, Player } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,11 +16,12 @@ import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { startGame } from '@/lib/game-service';
 
-export default function LobbyPage({ params }: { params: { gameId: string } }) {
+export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const router = useRouter();
-    const gameId = params.gameId;
+    const params = useParams();
+    const gameId = params.gameId as string;
     const { t } = useLanguage();
     const { toast } = useToast();
     const user = auth.currentUser;
