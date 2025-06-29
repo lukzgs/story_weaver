@@ -96,6 +96,7 @@ export default function GamePage() {
           amIStoryteller={amIStoryteller}
           prompt={game.prompt}
           submittedCards={game.submittedCards}
+          players={game.players}
         />
         <PlayerHand 
           cards={hand}

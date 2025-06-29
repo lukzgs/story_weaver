@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { Player, SubmittedCard } from '@/lib/types';
 import { PromptDisplay } from './prompt-display';
 import { DepictaCard } from './depicta-card';
@@ -14,28 +14,42 @@ interface GameTableProps {
   amIStoryteller: boolean;
   prompt: string | undefined;
   submittedCards: SubmittedCard[] | undefined;
+  players: Player[];
 }
 
-export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards }: GameTableProps) {
+const shuffleArray = <T,>(array: T[]): T[] => {
+    const newArray = [...array];
+    for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    }
+    return newArray;
+};
+
+export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards, players }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
-  const [shuffledCards, setShuffledCards] = useState<SubmittedCard[]>([]);
   const { t } = useLanguage();
-  
+
+  // Reset revealed state when a new round starts
   useEffect(() => {
-    if (submittedCards) {
-        // Use a stable shuffle that only runs once per change in submittedCards
-        const shuffle = (array: SubmittedCard[]) => {
-            const newArray = [...array];
-            // Fisher-Yates shuffle algorithm
-            for (let i = newArray.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-            }
-            return newArray;
-        };
-        setShuffledCards(shuffle(submittedCards));
+    if (submittedCards && submittedCards.length === 0) {
+      setRevealed(false);
     }
   }, [submittedCards]);
+
+  // Create a stable, shuffled list of all player IDs. This determines the card order on the table.
+  // It only re-shuffles if the player list itself changes (e.g., someone joins/leaves).
+  const shuffledPlayerIds = useMemo(() => shuffleArray(players.map(p => p.id)), [players]);
+
+  // Map the submitted cards to the stable shuffled order.
+  const orderedSubmittedCards = useMemo(() => {
+      if (!submittedCards) return [];
+      const cardMap = new Map(submittedCards.map(sc => [sc.playerId, sc]));
+      return shuffledPlayerIds
+          .map(playerId => cardMap.get(playerId))
+          .filter((card): card is SubmittedCard => !!card);
+  }, [submittedCards, shuffledPlayerIds]);
+
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-6">
@@ -45,15 +59,19 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
           prompt={prompt}
         />
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl min-h-[25vh]">
-        {shuffledCards.map(({ card }) => (
-          <div key={card.id}>
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 w-full max-w-5xl min-h-[25vh]">
+        {orderedSubmittedCards.map(({ card }, index) => (
+          <div 
+            key={card.id}
+            className="animate-fade-in-card"
+            style={{ animationDelay: `${index * 100}ms` }}
+          >
             <DepictaCard card={card} isFaceDown={!revealed} />
           </div>
         ))}
       </div>
        <div className="h-10">
-        {shuffledCards.length > 0 && (
+        {orderedSubmittedCards.length > 0 && (
             <Button onClick={() => setRevealed(!revealed)}>{revealed ? t('resetRound') : t('revealCards')}</Button>
         )}
        </div>
