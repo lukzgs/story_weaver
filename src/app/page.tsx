@@ -7,14 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card as UICard, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, PlusCircle, LogIn } from "lucide-react";
+import { Loader2, PlusCircle, LogIn, TestTube2 } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLanguage } from "@/context/language-context";
 import { useToast } from "@/hooks/use-toast";
-import { auth } from "@/lib/firebase";
+import { auth, firestore } from "@/lib/firebase";
 import { signInAnonymously, onAuthStateChanged, type User } from "firebase/auth";
 import { createGame, joinGame, getGame } from "@/lib/game-service";
+import { doc, getDoc } from "firebase/firestore";
 import type { Player } from "@/lib/types";
 
 interface InitialCardProps {
@@ -27,6 +28,8 @@ interface InitialCardProps {
     isCreating: boolean;
     isJoining: boolean;
     isActionsDisabled: boolean;
+    handleTestConnection: () => void;
+    testStatus: string;
 }
 
 function InitialCard({
@@ -38,7 +41,9 @@ function InitialCard({
     handleJoinGame,
     isCreating,
     isJoining,
-    isActionsDisabled
+    isActionsDisabled,
+    handleTestConnection,
+    testStatus,
 }: InitialCardProps) {
     const { t } = useLanguage();
 
@@ -75,6 +80,11 @@ function InitialCard({
                             )}
                             {isCreating ? t('creatingGameButton') : t('createGameButton')}
                         </Button>
+                        <Button onClick={handleTestConnection} variant="secondary" className="w-full">
+                            <TestTube2 className="mr-2 h-5 w-5" />
+                            {t('testConnectionButton')}
+                        </Button>
+                        {testStatus && <p className="text-sm text-center text-muted-foreground mt-2">{testStatus}</p>}
                     </div>
                     <div className="flex items-center space-x-2">
                         <hr className="flex-grow border-border" />
@@ -108,6 +118,7 @@ export default function HomePage() {
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [testStatus, setTestStatus] = useState('');
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -212,6 +223,30 @@ export default function HomePage() {
     }
   };
 
+  const handleTestConnection = async () => {
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Not Authenticated',
+            description: 'Please wait for authentication to complete.',
+        });
+        return;
+    }
+    setTestStatus(t('testingConnection'));
+    try {
+      await getDoc(doc(firestore, "test-connection", "test-doc"));
+      setTestStatus(t('connectionSuccess'));
+    } catch (error) {
+      console.error("Connection Test Failed:", error);
+      setTestStatus(t('connectionFailed'));
+      toast({
+        variant: 'destructive',
+        title: 'Connection Test Failed',
+        description: (error as Error).message,
+      });
+    }
+  };
+
   const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 3 || !user;
 
   return (
@@ -230,6 +265,8 @@ export default function HomePage() {
             isCreating={isCreating}
             isJoining={isJoining}
             isActionsDisabled={isActionsDisabled}
+            handleTestConnection={handleTestConnection}
+            testStatus={testStatus}
         />
     </main>
   );
