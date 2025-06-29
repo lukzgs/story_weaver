@@ -111,7 +111,7 @@ export default function GamePage() {
 
   return (
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">
-      <Scoreboard players={game.players} spectators={game.spectators} />
+      <Scoreboard players={game.players} spectators={game.spectators} submittedCards={game.submittedCards} />
       <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4">
         <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
           <LanguageToggle />

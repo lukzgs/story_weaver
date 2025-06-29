@@ -73,6 +73,7 @@ const translations = {
     gameIsFullDescription: "This game cannot accept any more players or spectators.",
     spectators: 'Spectators',
     reconnectingMessage: 'Checking for an active game...',
+    cardSubmitted: 'Card Submitted',
   },
   pt: {
     or: 'OU',
@@ -147,6 +148,7 @@ const translations = {
     gameIsFullDescription: "Este jogo não pode aceitar mais jogadores ou espectadores.",
     spectators: 'Espectadores',
     reconnectingMessage: 'Verificando se há um jogo ativo...',
+    cardSubmitted: 'Carta Enviada',
   },
 };
 
