@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -139,7 +140,7 @@ export default function GamePage() {
           <ArrowLeft className="mr-2 h-4 w-4" />
           {t('leaveGameButton')}
         </Button>
-        <Button variant="outline" size="icon" className="absolute top-4 left-4 z-10 h-9 w-9 md:hidden" onClick={handleLeaveGame}>
+        <Button variant="outline" size="icon" className="absolute top-4 left-4 z-10 md:hidden" onClick={handleLeaveGame}>
           <ArrowLeft className="h-4 w-4" />
           <span className="sr-only">{t('leaveGameButton')}</span>
         </Button>
