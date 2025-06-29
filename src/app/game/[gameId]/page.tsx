@@ -8,8 +8,8 @@ import { PlayerHand } from '@/components/game/player-hand';
 import type { Player, Card, Game } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { LanguageToggle } from '../../components/language-toggle';
-import { ThemeToggle } from '../../components/theme-toggle';
+import { LanguageToggle } from '@/components/language-toggle';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 
 const mockPlayers: Player[] = [
