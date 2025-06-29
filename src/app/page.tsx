@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/co
 import { Label } from '@/components/ui/label';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguageToggle } from '@/components/language-toggle';
+import { auth } from '@/lib/firebase';
+import { signInAnonymously, updateProfile } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
 
 // Component for whimsical floating shapes
 const FloatingShape = ({ className, animationDelay }: { className: string; animationDelay?: string }) => (
@@ -18,6 +22,38 @@ const FloatingShape = ({ className, animationDelay }: { className: string; anima
 
 export default function Home() {
   const [playerName, setPlayerName] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleJoinGame = async () => {
+    if (!playerName.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Name required",
+        description: "Please enter your name to join the game.",
+      });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const userCredential = await signInAnonymously(auth);
+      await updateProfile(userCredential.user, {
+        displayName: playerName.trim(),
+      });
+      router.push('/game');
+    } catch (error) {
+      console.error("Anonymous sign-in failed", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "Could not join the game. Please try again later.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 font-body">
@@ -46,13 +82,15 @@ export default function Home() {
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
                 aria-label="Player Name"
+                onKeyDown={(e) => e.key === 'Enter' && handleJoinGame()}
               />
             </div>
           </div>
         </CardContent>
         <CardFooter>
-          <Button asChild className="w-full font-headline text-lg" disabled={!playerName.trim()}>
-            <Link href="/game">Join Game</Link>
+          <Button onClick={handleJoinGame} className="w-full font-headline text-lg" disabled={!playerName.trim() || isLoading}>
+            {isLoading && <Loader2 className="animate-spin" />}
+            Join Game
           </Button>
         </CardFooter>
       </Card>
