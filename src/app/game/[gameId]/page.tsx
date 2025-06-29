@@ -125,7 +125,7 @@ export default function GamePage() {
         submittedCards={game.submittedCards}
       />
       <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center justify-center gap-2 rounded-lg border bg-muted p-2 z-10">
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 flex h-10 items-center justify-center gap-2 rounded-lg border bg-muted px-2 z-10">
           <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
           <p className="text-lg font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
