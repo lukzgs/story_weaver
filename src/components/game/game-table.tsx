@@ -15,6 +15,7 @@ interface GameTableProps {
   prompt: string | undefined;
   submittedCards: SubmittedCard[] | undefined;
   players: Player[];
+  isSpectator: boolean;
 }
 
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -26,7 +27,7 @@ const shuffleArray = <T,>(array: T[]): T[] => {
     return newArray;
 };
 
-export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards, players }: GameTableProps) {
+export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards, players, isSpectator }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
   const { t } = useLanguage();
 
@@ -73,7 +74,7 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
       </div>
        <div className="h-10">
         {allPlayersHaveSubmitted && (
-            <Button onClick={() => setRevealed(!revealed)}>{revealed ? t('resetRound') : t('revealCards')}</Button>
+            <Button onClick={() => setRevealed(!revealed)} disabled={isSpectator}>{revealed ? t('resetRound') : t('revealCards')}</Button>
         )}
        </div>
     </div>

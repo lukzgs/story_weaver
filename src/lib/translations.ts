@@ -69,6 +69,9 @@ const translations = {
     cardAlreadySubmitted: 'Card Submitted',
     storytellerWaitingDescription: 'You have submitted your prompt. Now, wait for the other players to choose a card.',
     waitingForPromptToSubmit: 'Waiting for the storyteller to submit a prompt before you can play a card.',
+    gameIsFullTitle: "Game is Full",
+    gameIsFullDescription: "This game cannot accept any more players or spectators.",
+    spectators: 'Spectators',
   },
   pt: {
     or: 'OU',
@@ -139,6 +142,9 @@ const translations = {
     cardAlreadySubmitted: 'Carta Enviada',
     storytellerWaitingDescription: 'Você enviou sua dica. Agora, espere os outros jogadores escolherem uma carta.',
     waitingForPromptToSubmit: 'Aguardando o narrador enviar a dica para que você possa jogar uma carta.',
+    gameIsFullTitle: "Jogo Cheio",
+    gameIsFullDescription: "Este jogo não pode aceitar mais jogadores ou espectadores.",
+    spectators: 'Espectadores',
   },
 };
 

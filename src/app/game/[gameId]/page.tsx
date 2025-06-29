@@ -28,6 +28,7 @@ export default function GamePage() {
   const params = useParams();
   const gameId = params.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
+  const [isSpectator, setIsSpectator] = useState(false);
   const [hand, setHand] = useState(mockHand); // TODO: Player hand logic should come from Firestore
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const router = useRouter();
@@ -42,13 +43,17 @@ export default function GamePage() {
         if (docSnap.exists()) {
             const gameData = docSnap.data() as Game;
             setGame(gameData);
+             if (user) {
+                const isUserSpectator = gameData.spectators?.some(s => s.id === user.uid) ?? false;
+                setIsSpectator(isUserSpectator);
+            }
         } else {
             router.push('/');
         }
     });
 
     return () => unsubscribe();
-  }, [gameId, router]);
+  }, [gameId, router, user]);
 
 
   const storyteller = game?.players.find(p => p.isStoryteller);
@@ -74,13 +79,24 @@ export default function GamePage() {
     );
   }
 
+  const amIPlayer = game.players.some(p => p.id === user.uid);
+  if (!amIPlayer && !isSpectator) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="ml-2">Entering game...</p>
+      </div>
+    );
+  }
+
+
   const amIStoryteller = !!game.players.find(p => p.id === user.uid && p.isStoryteller);
   const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
 
 
   return (
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">
-      <Scoreboard players={game.players} />
+      <Scoreboard players={game.players} spectators={game.spectators} />
       <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4">
         <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
           <LanguageToggle />
@@ -97,24 +113,29 @@ export default function GamePage() {
           prompt={game.prompt}
           submittedCards={game.submittedCards}
           players={game.players}
+          isSpectator={isSpectator}
         />
-        <PlayerHand 
-          cards={hand}
-          selectedCard={selectedCard}
-          onSelectCard={handleSelectCard}
-          disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt)}
-        />
-        <CardViewerDialog 
-          card={selectedCard}
-          isOpen={!!selectedCard}
-          onOpenChange={(open) => { if (!open) setSelectedCard(null) }}
-          isStoryteller={amIStoryteller}
-          gameId={gameId}
-          promptSubmitted={!!game.prompt}
-          userId={user.uid}
-          onCardSubmitted={handleCardSubmitted}
-          isCardSubmitted={hasSubmittedCard}
-        />
+        {!isSpectator && (
+          <>
+            <PlayerHand 
+              cards={hand}
+              selectedCard={selectedCard}
+              onSelectCard={handleSelectCard}
+              disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt)}
+            />
+            <CardViewerDialog 
+              card={selectedCard}
+              isOpen={!!selectedCard}
+              onOpenChange={(open) => { if (!open) setSelectedCard(null) }}
+              isStoryteller={amIStoryteller}
+              gameId={gameId}
+              promptSubmitted={!!game.prompt}
+              userId={user.uid}
+              onCardSubmitted={handleCardSubmitted}
+              isCardSubmitted={hasSubmittedCard}
+            />
+          </>
+        )}
       </main>
     </div>
   );

@@ -205,7 +205,7 @@ export default function LobbyPage() {
                                 onClick={handleAddBot}
                                 variant="outline"
                                 className="w-full"
-                                disabled={isAddingBot || (game?.players.length ?? 0) >= 8}
+                                disabled={isAddingBot || (game?.players.length ?? 0) >= 12}
                             >
                                 {isAddingBot ? <Loader2 className="animate-spin" /> : <UserPlus />}
                                 {t('addBotButton')}

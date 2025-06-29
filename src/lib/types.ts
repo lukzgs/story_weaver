@@ -27,6 +27,7 @@ export type Game = {
     id: string;
     hostId: string;
     players: Player[];
+    spectators?: Player[];
     status: 'lobby' | 'playing' | 'finished';
     gameCode: string;
     settings?: GameSettings;

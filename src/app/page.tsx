@@ -200,12 +200,20 @@ export default function HomePage() {
     } catch (error) {
         console.error("Error joining game:", error);
         let description = t('errorJoiningGameDescription');
-        if (error instanceof Error && (error as any).code === 'permission-denied') {
-            description = t('errorPermissionDeniedDescription');
+        let title = t('errorJoiningGameTitle');
+
+        if (error instanceof Error) {
+            if (error.message === 'Game is full.') {
+                title = t('gameIsFullTitle');
+                description = t('gameIsFullDescription');
+            } else if ((error as any).code === 'permission-denied') {
+                description = t('errorPermissionDeniedDescription');
+            }
         }
+        
         toast({
             variant: 'destructive',
-            title: t('errorJoiningGameTitle'),
+            title,
             description,
         });
         setIsJoining(false);

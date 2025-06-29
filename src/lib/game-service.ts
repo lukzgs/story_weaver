@@ -29,8 +29,6 @@ async function generateUniqueGameCode(): Promise<string> {
 export async function createGame(host: Player): Promise<string> {
     const gameId = await generateUniqueGameCode();
 
-    // Create a new, clean player object for the host on the server-side.
-    // This makes the logic more robust and ensures the host identity is permanent.
     const hostPlayer: Player = {
         id: host.id,
         name: host.name,
@@ -40,8 +38,9 @@ export async function createGame(host: Player): Promise<string> {
 
     const newGame: Game = {
         id: gameId,
-        hostId: hostPlayer.id, // Explicitly use the clean object's ID.
-        players: [hostPlayer], // Add the clean object to the players array.
+        hostId: hostPlayer.id,
+        players: [hostPlayer],
+        spectators: [],
         status: 'lobby',
         gameCode: gameId,
         settings: {
@@ -60,9 +59,9 @@ export async function createGame(host: Player): Promise<string> {
 }
 
 /**
- * Adds a player to an existing game.
+ * Adds a player or spectator to an existing game.
  * @param {string} gameId - The ID of the game to join.
- * @param {Player} player - The player joining the game.
+ * @param {Player} player - The user joining the game.
  * @returns {Promise<void>}
  */
 export async function joinGame(gameId: string, player: Player): Promise<void> {
@@ -76,26 +75,32 @@ export async function joinGame(gameId: string, player: Player): Promise<void> {
 
             const gameData = gameSnap.data() as Game;
 
-            if (gameData.status !== 'lobby') {
-                throw new Error("This game has already started.");
-            }
-
             const playerExists = gameData.players.some(p => p.id === player.id);
-            if (playerExists) {
-                // Player is already in the game, no need to do anything.
+            const spectatorExists = gameData.spectators?.some(s => s.id === player.id);
+            if (playerExists || spectatorExists) {
+                // User is already in the game, no need to do anything.
                 return;
             }
 
-            transaction.update(gameRef, {
-                players: arrayUnion(player)
-            });
+            const totalParticipants = gameData.players.length + (gameData.spectators?.length ?? 0);
+            if (totalParticipants >= 12) {
+                throw new Error("Game is full.");
+            }
+
+            if (gameData.status === 'lobby') {
+                transaction.update(gameRef, { players: arrayUnion(player) });
+            } else if (gameData.status === 'playing') {
+                transaction.update(gameRef, { spectators: arrayUnion(player) });
+            } else {
+                throw new Error("This game has finished.");
+            }
         });
     } catch (error) {
         console.error("Error joining game:", error);
-        // Re-throw the specific error message from the transaction or a generic one.
         throw error instanceof Error ? error : new Error("Could not join game.");
     }
 }
+
 
 /**
  * Retrieves a game document from Firestore.
@@ -227,7 +232,7 @@ export async function addBotToGame(gameId: string): Promise<void> {
             }
 
             const gameData = gameSnap.data() as Game;
-            if (gameData.players.length >= 8) { // Max 8 players
+            if (gameData.players.length >= 12) { // Max 12 players
                 throw new Error("Lobby is full.");
             }
             
