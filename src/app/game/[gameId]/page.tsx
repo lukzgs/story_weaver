@@ -28,7 +28,7 @@ export default function GamePage() {
   const params = useParams();
   const gameId = params.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
-  const [hand, setHand] = useState(mockHand); // Player hand logic not implemented yet
+  const [hand, setHand] = useState(mockHand); // TODO: Player hand logic should come from Firestore
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
@@ -60,6 +60,11 @@ export default function GamePage() {
   const handleSelectCard = (card: Card) => {
     setSelectedCard(prev => prev?.id === card.id ? null : card);
   };
+  
+  const handleCardSubmitted = (submittedCard: Card) => {
+    setHand(prevHand => prevHand.filter(card => card.id !== submittedCard.id));
+  };
+
 
   if (!game || !user) {
     return (
@@ -70,6 +75,8 @@ export default function GamePage() {
   }
 
   const amIStoryteller = !!game.players.find(p => p.id === user.uid && p.isStoryteller);
+  const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
+
 
   return (
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">
@@ -88,11 +95,13 @@ export default function GamePage() {
           storyteller={storyteller}
           amIStoryteller={amIStoryteller}
           prompt={game.prompt}
+          submittedCards={game.submittedCards}
         />
         <PlayerHand 
           cards={hand}
           selectedCard={selectedCard}
           onSelectCard={handleSelectCard}
+          disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt)}
         />
         <CardViewerDialog 
           card={selectedCard}
@@ -101,6 +110,9 @@ export default function GamePage() {
           isStoryteller={amIStoryteller}
           gameId={gameId}
           promptSubmitted={!!game.prompt}
+          userId={user.uid}
+          onCardSubmitted={handleCardSubmitted}
+          isCardSubmitted={hasSubmittedCard}
         />
       </main>
     </div>

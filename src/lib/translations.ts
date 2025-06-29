@@ -66,7 +66,8 @@ const translations = {
     storytellerCard: 'Your Storyteller Card',
     yourCard: 'Your Card',
     submitCardButton: 'Submit this Card',
-    promptAlreadySubmitted: 'You have already submitted a prompt for this round.',
+    cardAlreadySubmitted: 'Card Submitted',
+    storytellerWaitingDescription: 'You have submitted your prompt. Now, wait for the other players to choose a card.',
     waitingForPromptToSubmit: 'Waiting for the storyteller to submit a prompt before you can play a card.',
   },
   pt: {
@@ -135,7 +136,8 @@ const translations = {
     storytellerCard: 'Sua Carta de Narrador',
     yourCard: 'Sua Carta',
     submitCardButton: 'Enviar esta Carta',
-    promptAlreadySubmitted: 'Você já enviou uma dica para esta rodada.',
+    cardAlreadySubmitted: 'Carta Enviada',
+    storytellerWaitingDescription: 'Você enviou sua dica. Agora, espere os outros jogadores escolherem uma carta.',
     waitingForPromptToSubmit: 'Aguardando o narrador enviar a dica para que você possa jogar uma carta.',
   },
 };

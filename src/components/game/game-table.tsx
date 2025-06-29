@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import type { Player, Card as CardType } from '@/lib/types';
+import { useState, useEffect } from 'react';
+import type { Player, SubmittedCard } from '@/lib/types';
 import { PromptDisplay } from './prompt-display';
 import { DepictaCard } from './depicta-card';
 import { Button } from '../ui/button';
@@ -13,20 +13,30 @@ interface GameTableProps {
   storyteller?: Player;
   amIStoryteller: boolean;
   prompt: string | undefined;
+  submittedCards: SubmittedCard[] | undefined;
 }
 
-const mockPlayedCards: CardType[] = [
-  { id: 'p1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
-  { id: 'p2', imageUrl: 'https://placehold.co/280x400.png', description: 'sea monster' },
-  { id: 'p3', imageUrl: 'https://placehold.co/280x400.png', description: 'cloud city' },
-  { id: 'p4', imageUrl: 'https://placehold.co/280x400.png', description: 'mechanical bird' },
-];
-
-export function GameTable({ gameId, storyteller, amIStoryteller, prompt }: GameTableProps) {
+export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
-  const [playedCards, setPlayedCards] = useState(mockPlayedCards);
+  const [shuffledCards, setShuffledCards] = useState<SubmittedCard[]>([]);
   const { t } = useLanguage();
   
+  useEffect(() => {
+    if (submittedCards) {
+        // Use a stable shuffle that only runs once per change in submittedCards
+        const shuffle = (array: SubmittedCard[]) => {
+            const newArray = [...array];
+            // Fisher-Yates shuffle algorithm
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        };
+        setShuffledCards(shuffle(submittedCards));
+    }
+  }, [submittedCards]);
+
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-6">
       <div className="w-full max-w-2xl">
@@ -35,15 +45,15 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt }: GameT
           prompt={prompt}
         />
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl">
-        {playedCards.map(card => (
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl min-h-[25vh]">
+        {shuffledCards.map(({ card }) => (
           <div key={card.id}>
             <DepictaCard card={card} isFaceDown={!revealed} />
           </div>
         ))}
       </div>
        <div className="h-10">
-        {playedCards.length > 0 && (
+        {shuffledCards.length > 0 && (
             <Button onClick={() => setRevealed(!revealed)}>{revealed ? t('resetRound') : t('revealCards')}</Button>
         )}
        </div>

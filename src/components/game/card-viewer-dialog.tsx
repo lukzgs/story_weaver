@@ -17,7 +17,7 @@ import { Loader2 } from 'lucide-react';
 import type { Card } from '@/lib/types';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
-import { submitPrompt } from '@/lib/game-service';
+import { submitPrompt, submitPlayerCard } from '@/lib/game-service';
 
 interface CardViewerDialogProps {
   card: Card | null;
@@ -26,6 +26,9 @@ interface CardViewerDialogProps {
   isStoryteller: boolean;
   gameId: string;
   promptSubmitted: boolean;
+  userId: string;
+  onCardSubmitted: (card: Card) => void;
+  isCardSubmitted: boolean;
 }
 
 export function CardViewerDialog({
@@ -35,20 +38,24 @@ export function CardViewerDialog({
   isStoryteller,
   gameId,
   promptSubmitted,
+  userId,
+  onCardSubmitted,
+  isCardSubmitted,
 }: CardViewerDialogProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
   const [currentPrompt, setCurrentPrompt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Reset prompt when card changes
+  // Reset prompt when card changes or dialog opens
   useEffect(() => {
-    if (card) {
+    if (isOpen) {
         setCurrentPrompt('');
     }
-  }, [card]);
+  }, [isOpen]);
 
   const handleSubmitPrompt = async () => {
+    if (!card) return;
     if (currentPrompt.trim().length < 3) {
       toast({
         variant: 'destructive',
@@ -59,8 +66,9 @@ export function CardViewerDialog({
     }
     setIsSubmitting(true);
     try {
-      await submitPrompt(gameId, currentPrompt);
-      onOpenChange(false); // Close dialog on success
+      await submitPrompt(gameId, userId, currentPrompt, card);
+      onCardSubmitted(card);
+      onOpenChange(false);
     } catch (error) {
       console.error(error);
       toast({
@@ -73,10 +81,23 @@ export function CardViewerDialog({
     }
   };
 
-  const handlePlayerSubmitCard = () => {
-    // TODO: Implement actual card submission logic
-    toast({ description: 'Card submitted! (Functionality coming soon)' });
-    onOpenChange(false);
+  const handlePlayerSubmitCard = async () => {
+    if (!card) return;
+    setIsSubmitting(true);
+    try {
+      await submitPlayerCard(gameId, userId, card);
+      onCardSubmitted(card);
+      onOpenChange(false);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not submit your card.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   if (!card) return null;
@@ -97,6 +118,8 @@ export function CardViewerDialog({
             data-ai-hint={card.description}
           />
         </div>
+        
+        {/* Storyteller's view */}
         {isStoryteller && !promptSubmitted && (
           <div className="space-y-4">
               <DialogDescription>{t('enterYourPrompt')}</DialogDescription>
@@ -117,15 +140,23 @@ export function CardViewerDialog({
           </div>
         )}
         {isStoryteller && promptSubmitted && (
-            <p className="text-center text-muted-foreground">{t('promptAlreadySubmitted')}</p>
+            <p className="text-center text-muted-foreground">{t('storytellerWaitingDescription')}</p>
+        )}
+
+        {/* Player's view */}
+        {!isStoryteller && !promptSubmitted && (
+            <p className="text-center text-muted-foreground">{t('waitingForPromptToSubmit')}</p>
         )}
         {!isStoryteller && promptSubmitted && (
              <DialogFooter>
-                <Button className="w-full" onClick={handlePlayerSubmitCard}>{t('submitCardButton')}</Button>
+                <Button className="w-full" onClick={handlePlayerSubmitCard} disabled={isSubmitting || isCardSubmitted}>
+                    {isSubmitting 
+                        ? <Loader2 className="animate-spin" /> 
+                        : isCardSubmitted 
+                            ? t('cardAlreadySubmitted')
+                            : t('submitCardButton')}
+                </Button>
              </DialogFooter>
-        )}
-         {!isStoryteller && !promptSubmitted && (
-            <p className="text-center text-muted-foreground">{t('waitingForPromptToSubmit')}</p>
         )}
       </DialogContent>
     </Dialog>

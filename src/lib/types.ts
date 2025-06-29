@@ -13,6 +13,11 @@ export type Card = {
   description: string;
 };
 
+export type SubmittedCard = {
+  playerId: string;
+  card: Card;
+};
+
 export type GameSettings = {
   maxScore: number;
   maxRounds: number;
@@ -26,4 +31,5 @@ export type Game = {
     gameCode: string;
     settings?: GameSettings;
     prompt?: string;
+    submittedCards?: SubmittedCard[];
 };

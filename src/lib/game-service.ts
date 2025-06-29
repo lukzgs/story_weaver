@@ -2,7 +2,7 @@
 'use server';
 import { firestore } from './firebase';
 import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
-import type { Player, Game, GameSettings } from './types';
+import type { Player, Game, GameSettings, Card, SubmittedCard } from './types';
 
 /**
  * Generates a unique 4-character game code.
@@ -137,7 +137,9 @@ export async function startGame(gameId: string): Promise<void> {
 
             transaction.update(gameRef, {
                 status: 'playing',
-                players: updatedPlayers
+                players: updatedPlayers,
+                prompt: '',
+                submittedCards: []
             });
         });
     } catch (error) {
@@ -171,21 +173,45 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
 }
 
 /**
- * Updates the game with the storyteller's prompt.
+ * Updates the game with the storyteller's prompt and their chosen card.
  * @param {string} gameId - The ID of the game to update.
+ * @param {string} storytellerId - The ID of the storyteller.
  * @param {string} prompt - The prompt for the current round.
+ * @param {Card} card - The card chosen by the storyteller.
  */
-export async function submitPrompt(gameId: string, prompt: string): Promise<void> {
+export async function submitPrompt(gameId: string, storytellerId: string, prompt: string, card: Card): Promise<void> {
     const gameRef = doc(firestore, 'games', gameId);
     try {
+        const submittedCard: SubmittedCard = { playerId: storytellerId, card };
         await updateDoc(gameRef, {
             prompt: prompt,
+            submittedCards: arrayUnion(submittedCard)
         });
     } catch (error) {
         console.error("Error submitting prompt:", error);
         throw new Error("Could not submit prompt.");
     }
 }
+
+/**
+ * Submits a card from a non-storyteller player.
+ * @param {string} gameId - The ID of the game.
+ * @param {string} playerId - The ID of the player.
+ * @param {Card} card - The card being submitted.
+ */
+export async function submitPlayerCard(gameId: string, playerId: string, card: Card): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        const submittedCard: SubmittedCard = { playerId: playerId, card };
+        await updateDoc(gameRef, {
+            submittedCards: arrayUnion(submittedCard)
+        });
+    } catch (error) {
+        console.error("Error submitting player card:", error);
+        throw new Error("Could not submit card.");
+    }
+}
+
 
 /**
  * Adds a bot player to the game. For testing purposes.
