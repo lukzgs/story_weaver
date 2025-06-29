@@ -16,14 +16,17 @@ export function Scoreboard({ players, spectators, submittedCards }: { players: P
           {players.sort((a,b) => b.score - a.score).map((player) => {
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             return (
-              <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border">
+              <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
                 <Avatar className="h-8 w-8 md:h-10 md:w-10">
                   <AvatarImage src={player.avatar} />
                   <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 overflow-hidden">
                   <p className="font-bold truncate text-sm md:text-base">{player.name}</p>
-                  <p className="text-xs md:text-sm text-muted-foreground">{t('score')} {player.score}</p>
+                  <p className="text-xs md:text-sm text-muted-foreground">
+                    <span className="hidden md:inline">{t('score')} </span>
+                    {player.score}
+                  </p>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">
                   {hasSubmitted && (
@@ -50,7 +53,7 @@ export function Scoreboard({ players, spectators, submittedCards }: { players: P
           <h3 className="font-headline text-lg md:text-2xl font-bold text-center text-primary mb-2">{t('spectators')}</h3>
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3">
               {spectators.map((spectator) => (
-              <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75">
+              <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
                   <Avatar className="h-8 w-8 md:h-10 md:w-10">
                     <AvatarImage src={spectator.avatar} />
                     <AvatarFallback>{spectator.name.charAt(0).toUpperCase()}</AvatarFallback>
