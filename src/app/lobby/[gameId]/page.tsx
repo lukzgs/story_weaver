@@ -159,7 +159,7 @@ export default function LobbyPage() {
                 {t('leaveLobbyButton')}
              </Button>
 
-            <Card className="w-full max-w-2xl shadow-2xl order-2 md:order-1">
+            <Card className="w-full max-w-2xl shadow-2xl mb-8 md:order-1 md:mb-0">
                 <CardHeader>
                     <CardTitle className="text-center text-4xl font-headline text-primary">{t('lobbyTitle')}</CardTitle>
                     <CardDescription className="text-center text-lg">
@@ -244,7 +244,7 @@ export default function LobbyPage() {
                 </CardContent>
             </Card>
 
-            <Card className="w-full max-w-xs shadow-xl order-1 md:order-2 mb-8 md:mb-0">
+            <Card className="w-full max-w-xs shadow-xl md:order-2">
                 <CardHeader>
                     <CardTitle className="flex items-center text-2xl font-headline">
                         <Users className="mr-2 h-6 w-6 text-primary"/>
