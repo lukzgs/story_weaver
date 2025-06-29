@@ -9,7 +9,7 @@ export function Scoreboard({ players, spectators, submittedCards }: { players: P
   const { t } = useLanguage();
 
   return (
-    <aside className="w-64 h-full bg-card border-r p-4 flex flex-col gap-4 overflow-y-auto">
+    <aside className="w-full shrink-0 md:w-64 md:h-full bg-card border-b md:border-r md:border-b-0 p-4 flex flex-col gap-4 overflow-y-auto max-h-[40vh] md:max-h-full">
       <div>
         <h2 className="font-headline text-3xl font-bold text-center text-primary">{t('scoreboardTitle')}</h2>
         
