@@ -104,14 +104,19 @@ export function CardViewerDialog({
 
   if (!card) return null;
 
+  const dialogTitle = viewOnly
+    ? card.description
+    : (isStoryteller ? t('storytellerCard') : t('yourCard'));
+
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-4">
-        {!viewOnly && (
-          <DialogHeader>
-            <DialogTitle>{isStoryteller ? t('storytellerCard') : t('yourCard')}</DialogTitle>
-          </DialogHeader>
-        )}
+        <DialogHeader>
+          <DialogTitle className={viewOnly ? 'sr-only' : ''}>
+            {dialogTitle}
+          </DialogTitle>
+        </DialogHeader>
         <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4">
           <Image
             src={card.imageUrl}
