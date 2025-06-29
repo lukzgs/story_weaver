@@ -6,7 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Crown, Copy, Play } from 'lucide-react';
+import { Loader2, Users, Crown, Copy, Play, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -16,12 +16,13 @@ import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { startGame, updateGameSettings } from '@/lib/game-service';
+import { startGame, updateGameSettings, addBotToGame } from '@/lib/game-service';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
+    const [isAddingBot, setIsAddingBot] = useState(false);
     const router = useRouter();
     const params = useParams();
     const gameId = params.gameId as string;
@@ -99,6 +100,27 @@ export default function LobbyPage() {
             });
         }
     }
+
+    const handleAddBot = async () => {
+        if (!game) return;
+        setIsAddingBot(true);
+        try {
+            await addBotToGame(game.id);
+        } catch (error) {
+            console.error("Error adding bot:", error);
+            let description = "Could not add a bot. Please try again.";
+            if (error instanceof Error) {
+                description = error.message;
+            }
+            toast({
+                variant: 'destructive',
+                title: "Error",
+                description,
+            });
+        } finally {
+            setIsAddingBot(false);
+        }
+    };
 
     if (!game || !user || !currentSettings) {
         return (
@@ -178,14 +200,25 @@ export default function LobbyPage() {
                     )}
 
                     {isHost && (
-                        <Button 
-                            onClick={handleStartGame} 
-                            className="w-full font-headline text-lg" 
-                            disabled={isStarting || game.players.length < 2}
-                        >
-                            {isStarting ? <Loader2 className="animate-spin" /> : <Play />}
-                            {isStarting ? t('startingGameButton') : `${t('startGameButton')} (${game.players.length} ${t('playersCount')})`}
-                        </Button>
+                         <div className="flex flex-col gap-2 mt-4">
+                            <Button
+                                onClick={handleAddBot}
+                                variant="outline"
+                                className="w-full"
+                                disabled={isAddingBot || (game?.players.length ?? 0) >= 8}
+                            >
+                                {isAddingBot ? <Loader2 className="animate-spin" /> : <UserPlus />}
+                                {t('addBotButton')}
+                            </Button>
+                            <Button 
+                                onClick={handleStartGame} 
+                                className="w-full font-headline text-lg" 
+                                disabled={isStarting || game.players.length < 2}
+                            >
+                                {isStarting ? <Loader2 className="animate-spin" /> : <Play />}
+                                {isStarting ? t('startingGameButton') : `${t('startGameButton')} (${game.players.length} ${t('playersCount')})`}
+                            </Button>
+                        </div>
                     )}
                     {!isHost && (
                          <div className="text-center text-muted-foreground">

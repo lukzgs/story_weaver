@@ -177,3 +177,42 @@ export async function submitPrompt(gameId: string, prompt: string): Promise<void
         throw new Error("Could not submit prompt.");
     }
 }
+
+/**
+ * Adds a bot player to the game. For testing purposes.
+ * @param {string} gameId - The ID of the game.
+ */
+export async function addBotToGame(gameId: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) {
+                throw new Error("Game not found.");
+            }
+
+            const gameData = gameSnap.data() as Game;
+            if (gameData.players.length >= 8) { // Max 8 players
+                throw new Error("Lobby is full.");
+            }
+            
+            const botCount = gameData.players.filter(p => p.id.startsWith('bot_')).length;
+            const botId = `bot_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+            const botName = `Bot ${botCount + 1}`;
+
+            const newBot: Player = {
+                id: botId,
+                name: botName,
+                score: 0,
+                avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${botId}`
+            };
+            
+            transaction.update(gameRef, {
+                players: arrayUnion(newBot)
+            });
+        });
+    } catch (error) {
+        console.error("Error adding bot:", error);
+        throw error instanceof Error ? error : new Error("Could not add bot to game.");
+    }
+}

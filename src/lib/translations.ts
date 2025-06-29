@@ -62,6 +62,7 @@ const translations = {
     promptTooShortDescription: 'Please enter a prompt with at least 3 characters.',
     promptErrorTitle: 'Error',
     promptErrorDescription: 'Could not submit your prompt. Please try again.',
+    addBotButton: 'Add Bot',
   },
   pt: {
     or: 'OU',
@@ -125,6 +126,7 @@ const translations = {
     promptTooShortDescription: 'Por favor, digite uma dica com pelo menos 3 caracteres.',
     promptErrorTitle: 'Erro',
     promptErrorDescription: 'Não foi possível enviar sua dica. Por favor, tente novamente.',
+    addBotButton: 'Adicionar Bot',
   },
 };
 
