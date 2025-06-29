@@ -95,7 +95,7 @@ export default function Home() {
   };
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 font-body">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background pt-4 px-12 pb-12 font-body">
       <div className="absolute top-4 right-4 flex items-center gap-2">
         <LanguageToggle />
         <ThemeToggle />
