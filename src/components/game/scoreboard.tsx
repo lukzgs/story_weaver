@@ -8,22 +8,22 @@ export function Scoreboard({ players, spectators, submittedCards }: { players: P
   const { t } = useLanguage();
 
   return (
-    <aside className="w-full shrink-0 md:w-64 md:h-full bg-card border-b md:border-r md:border-b-0 p-4 flex flex-col gap-4 overflow-y-auto max-h-[40vh] md:max-h-full">
+    <aside className="w-full shrink-0 md:w-64 md:h-full bg-card border-b md:border-r md:border-b-0 p-2 md:p-4 flex flex-col gap-4 overflow-y-auto max-h-[25vh] md:max-h-full">
       <div>
         <h2 className="hidden font-headline text-3xl font-bold text-center text-primary md:block">{t('scoreboardTitle')}</h2>
         
-        <div className="flex flex-col gap-3 md:mt-4">
+        <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3 md:mt-4">
           {players.sort((a,b) => b.score - a.score).map((player) => {
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             return (
-              <div key={player.id} className="p-3 bg-background/50 rounded-lg flex items-center gap-3 border">
-                <Avatar>
+              <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border">
+                <Avatar className="h-8 w-8 md:h-10 md:w-10">
                   <AvatarImage src={player.avatar} />
                   <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 overflow-hidden">
-                  <p className="font-bold truncate">{player.name}</p>
-                  <p className="text-sm text-muted-foreground">{t('score')} {player.score}</p>
+                  <p className="font-bold truncate text-sm md:text-base">{player.name}</p>
+                  <p className="text-xs md:text-sm text-muted-foreground">{t('score')} {player.score}</p>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">
                   {hasSubmitted && (
@@ -46,21 +46,21 @@ export function Scoreboard({ players, spectators, submittedCards }: { players: P
       </div>
 
       {spectators && spectators.length > 0 && (
-        <div>
-            <h3 className="hidden font-headline text-2xl font-bold text-center text-primary md:block">{t('spectators')}</h3>
-            <div className="flex flex-col gap-3 md:mt-4">
-                {spectators.map((spectator) => (
-                <div key={spectator.id} className="p-3 bg-background/50 rounded-lg flex items-center gap-3 border opacity-75">
-                    <Avatar>
+        <div className="mt-2 md:mt-0">
+          <h3 className="font-headline text-lg md:text-2xl font-bold text-center text-primary mb-2">{t('spectators')}</h3>
+          <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3">
+              {spectators.map((spectator) => (
+              <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75">
+                  <Avatar className="h-8 w-8 md:h-10 md:w-10">
                     <AvatarImage src={spectator.avatar} />
                     <AvatarFallback>{spectator.name.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 overflow-hidden">
-                    <p className="font-bold truncate">{spectator.name}</p>
-                    </div>
-                </div>
-                ))}
-            </div>
+                  </Avatar>
+                  <div className="flex-1 overflow-hidden">
+                    <p className="font-bold truncate text-sm md:text-base">{spectator.name}</p>
+                  </div>
+              </div>
+              ))}
+          </div>
         </div>
       )}
     </aside>
