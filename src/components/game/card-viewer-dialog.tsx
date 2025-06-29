@@ -29,6 +29,7 @@ interface CardViewerDialogProps {
   userId: string;
   onCardSubmitted: (card: Card) => void;
   isCardSubmitted: boolean;
+  viewOnly?: boolean;
 }
 
 export function CardViewerDialog({
@@ -41,6 +42,7 @@ export function CardViewerDialog({
   userId,
   onCardSubmitted,
   isCardSubmitted,
+  viewOnly = false,
 }: CardViewerDialogProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -106,7 +108,7 @@ export function CardViewerDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-4">
         <DialogHeader>
-          <DialogTitle>{isStoryteller ? t('storytellerCard') : t('yourCard')}</DialogTitle>
+          <DialogTitle>{viewOnly ? card.description : (isStoryteller ? t('storytellerCard') : t('yourCard'))}</DialogTitle>
         </DialogHeader>
         <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4">
           <Image
@@ -119,44 +121,48 @@ export function CardViewerDialog({
           />
         </div>
         
-        {/* Storyteller's view */}
-        {isStoryteller && !promptSubmitted && (
-          <div className="space-y-4">
-              <DialogDescription>{t('enterYourPrompt')}</DialogDescription>
-              <div className="flex w-full items-center space-x-2">
-              <Input
-                type="text"
-                placeholder={t('promptPlaceholder')}
-                value={currentPrompt}
-                onChange={(e) => setCurrentPrompt(e.target.value)}
-                disabled={isSubmitting}
-                maxLength={100}
-                className="text-base"
-              />
-              <Button onClick={handleSubmitPrompt} disabled={isSubmitting || currentPrompt.trim().length < 3}>
-                {isSubmitting ? <Loader2 className="animate-spin" /> : t('submitPromptButton')}
-              </Button>
-            </div>
-          </div>
-        )}
-        {isStoryteller && promptSubmitted && (
-            <p className="text-center text-muted-foreground">{t('storytellerWaitingDescription')}</p>
-        )}
+        {!viewOnly && (
+          <>
+            {/* Storyteller's view */}
+            {isStoryteller && !promptSubmitted && (
+              <div className="space-y-4">
+                  <DialogDescription>{t('enterYourPrompt')}</DialogDescription>
+                  <div className="flex w-full items-center space-x-2">
+                  <Input
+                    type="text"
+                    placeholder={t('promptPlaceholder')}
+                    value={currentPrompt}
+                    onChange={(e) => setCurrentPrompt(e.target.value)}
+                    disabled={isSubmitting}
+                    maxLength={100}
+                    className="text-base"
+                  />
+                  <Button onClick={handleSubmitPrompt} disabled={isSubmitting || currentPrompt.trim().length < 3}>
+                    {isSubmitting ? <Loader2 className="animate-spin" /> : t('submitPromptButton')}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {isStoryteller && promptSubmitted && (
+                <p className="text-center text-muted-foreground">{t('storytellerWaitingDescription')}</p>
+            )}
 
-        {/* Player's view */}
-        {!isStoryteller && !promptSubmitted && (
-            <p className="text-center text-muted-foreground">{t('waitingForPromptToSubmit')}</p>
-        )}
-        {!isStoryteller && promptSubmitted && (
-             <DialogFooter>
-                <Button className="w-full" onClick={handlePlayerSubmitCard} disabled={isSubmitting || isCardSubmitted}>
-                    {isSubmitting 
-                        ? <Loader2 className="animate-spin" /> 
-                        : isCardSubmitted 
-                            ? t('cardAlreadySubmitted')
-                            : t('submitCardButton')}
-                </Button>
-             </DialogFooter>
+            {/* Player's view */}
+            {!isStoryteller && !promptSubmitted && (
+                <p className="text-center text-muted-foreground">{t('waitingForPromptToSubmit')}</p>
+            )}
+            {!isStoryteller && promptSubmitted && (
+                <DialogFooter>
+                    <Button className="w-full" onClick={handlePlayerSubmitCard} disabled={isSubmitting || isCardSubmitted}>
+                        {isSubmitting 
+                            ? <Loader2 className="animate-spin" /> 
+                            : isCardSubmitted 
+                                ? t('cardAlreadySubmitted')
+                                : t('submitCardButton')}
+                    </Button>
+                </DialogFooter>
+            )}
+          </>
         )}
       </DialogContent>
     </Dialog>

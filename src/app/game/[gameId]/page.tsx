@@ -33,7 +33,8 @@ export default function GamePage() {
   const [isSpectator, setIsSpectator] = useState(false);
   const [isGameCodeVisible, setIsGameCodeVisible] = useState(true);
   const [hand, setHand] = useState(mockHand); // TODO: Player hand logic should come from Firestore
-  const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [cardForSubmission, setCardForSubmission] = useState<Card | null>(null);
+  const [viewingCard, setViewingCard] = useState<Card | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -78,10 +79,14 @@ export default function GamePage() {
     }
   };
 
-  const handleSelectCard = (card: Card) => {
-    setSelectedCard(prev => prev?.id === card.id ? null : card);
+  const handlePrepareSubmission = (card: Card) => {
+    setCardForSubmission(prev => prev?.id === card.id ? null : card);
   };
   
+  const handleViewCard = (card: Card) => {
+    setViewingCard(card);
+  };
+
   const handleCardSubmitted = (submittedCard: Card) => {
     setHand(prevHand => prevHand.filter(card => card.id !== submittedCard.id));
   };
@@ -171,20 +176,36 @@ export default function GamePage() {
           <>
             <PlayerHand 
               cards={hand}
-              selectedCard={selectedCard}
-              onSelectCard={handleSelectCard}
+              selectedCard={cardForSubmission}
+              onSelectCard={handlePrepareSubmission}
+              onViewCard={handleViewCard}
               disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt)}
             />
+            {/* Dialog for submitting a card */}
             <CardViewerDialog 
-              card={selectedCard}
-              isOpen={!!selectedCard}
-              onOpenChange={(open) => { if (!open) setSelectedCard(null) }}
+              card={cardForSubmission}
+              isOpen={!!cardForSubmission}
+              onOpenChange={(open) => { if (!open) setCardForSubmission(null) }}
               isStoryteller={amIStoryteller}
               gameId={gameId}
               promptSubmitted={!!game.prompt}
               userId={user.uid}
               onCardSubmitted={handleCardSubmitted}
               isCardSubmitted={hasSubmittedCard}
+            />
+            {/* Dialog for just viewing a card */}
+            <CardViewerDialog
+              card={viewingCard}
+              isOpen={!!viewingCard}
+              onOpenChange={(open) => { if (!open) setViewingCard(null); }}
+              viewOnly={true}
+              // These props are not used in viewOnly mode but are required by the component
+              isStoryteller={false}
+              gameId={gameId}
+              promptSubmitted={false}
+              userId={user.uid}
+              onCardSubmitted={() => {}}
+              isCardSubmitted={false}
             />
           </>
         )}
