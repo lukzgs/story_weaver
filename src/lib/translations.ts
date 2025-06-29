@@ -52,10 +52,6 @@ const translations = {
     gameNotFoundErrorTitle: "Game not found",
     gameNotFoundErrorDescription: "The game you are trying to join does not exist.",
     errorPermissionDeniedDescription: "Permission denied. Please check your Firestore security rules to allow writes.",
-    testConnectionButton: 'Test DB Connection',
-    testingConnection: 'Testing connection...',
-    connectionSuccess: 'Connection successful!',
-    connectionFailed: 'Connection failed. Check console for details.',
   },
   pt: {
     or: 'OU',
@@ -109,10 +105,6 @@ const translations = {
     gameNotFoundErrorTitle: "Jogo não encontrado",
     gameNotFoundErrorDescription: "O jogo que você está tentando entrar não existe.",
     errorPermissionDeniedDescription: "Permissão negada. Verifique suas regras de segurança do Firestore para permitir a escrita.",
-    testConnectionButton: 'Testar Conexão com DB',
-    testingConnection: 'Testando conexão...',
-    connectionSuccess: 'Conexão bem-sucedida!',
-    connectionFailed: 'Falha na conexão. Verifique o console para detalhes.',
   },
 };
 
