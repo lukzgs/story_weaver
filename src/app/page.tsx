@@ -100,12 +100,12 @@ export default function Home() {
         <ThemeToggle />
       </div>
 
-      <Card className="w-full max-w-md bg-card/80 backdrop-blur-md border border-border shadow-2xl">
-        <CardHeader className="text-center p-10">
+      <Card className="w-full max-w-lg bg-card/80 backdrop-blur-md border-2 border-border shadow-2xl">
+        <CardHeader className="text-center p-12">
           <h1 className="font-headline text-5xl font-bold text-primary">Depicta</h1>
           <CardDescription className="font-body text-base pt-2 text-muted-foreground/90">A game of creative storytelling and surreal art.</CardDescription>
         </CardHeader>
-        <CardContent className="p-10 pt-0">
+        <CardContent className="p-12 pt-0">
           <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name" className="text-lg font-semibold text-foreground/90">Your Name</Label>
