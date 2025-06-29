@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { LanguageToggle } from '@/components/language-toggle';
 
 // Component for whimsical floating shapes
 const FloatingShape = ({ className, animationDelay }: { className: string; animationDelay?: string }) => (
@@ -19,6 +21,11 @@ export default function Home() {
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 font-body">
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        <LanguageToggle />
+        <ThemeToggle />
+      </div>
+
       <FloatingShape className="w-64 h-64 top-10 left-10" />
       <FloatingShape className="w-72 h-72 top-1/2 right-10" animationDelay="2s" />
       <FloatingShape className="w-56 h-56 bottom-10 left-1/4" animationDelay="4s" />

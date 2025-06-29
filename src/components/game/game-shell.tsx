@@ -7,6 +7,8 @@ import { PlayerHand } from '@/components/game/player-hand';
 import type { Player, Card } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { LanguageToggle } from '../language-toggle';
+import { ThemeToggle } from '../theme-toggle';
 
 const mockPlayers: Player[] = [
   { id: '1', name: 'Aeliana', score: 12, isStoryteller: true },
@@ -35,10 +37,14 @@ export default function GameShell() {
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">
       <Scoreboard players={players} />
       <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4">
+        <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+          <LanguageToggle />
+          <ThemeToggle />
+        </div>
         <Button asChild variant="outline" size="sm" className="absolute top-4 left-4 z-10">
             <Link href="/">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Voltar
+                Sair do Jogo
             </Link>
         </Button>
         <GameTable 
