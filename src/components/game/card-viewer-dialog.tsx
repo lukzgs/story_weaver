@@ -107,9 +107,11 @@ export function CardViewerDialog({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-4">
-        <DialogHeader>
-          <DialogTitle>{viewOnly ? card.description : (isStoryteller ? t('storytellerCard') : t('yourCard'))}</DialogTitle>
-        </DialogHeader>
+        {!viewOnly && (
+          <DialogHeader>
+            <DialogTitle>{isStoryteller ? t('storytellerCard') : t('yourCard')}</DialogTitle>
+          </DialogHeader>
+        )}
         <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4">
           <Image
             src={card.imageUrl}
