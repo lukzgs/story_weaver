@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -10,6 +11,8 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { LanguageToggle } from '../language-toggle';
 import { ThemeToggle } from '../theme-toggle';
 import { useLanguage } from '@/context/language-context';
+import { auth, firestore } from '@/lib/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -26,25 +29,23 @@ export default function GameShell({ gameId }: { gameId: string }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
+  const user = auth.currentUser;
 
   useEffect(() => {
-    // Mock game data since Firebase is removed
-    const playerName = localStorage.getItem('depicta-playerName') || 'You';
-    const players = [
-      { id: 'player1-id', name: playerName, score: 10, isStoryteller: true },
-      { id: 'player2-id', name: 'Bot Alice', score: 12 },
-      { id: 'player3-id', name: 'Bot Bob', score: 8 },
-    ];
+    if (!gameId) return;
+    const gameRef = doc(firestore, 'games', gameId);
 
-    const mockGame: Game = {
-      id: gameId,
-      gameCode: gameId,
-      hostId: 'player1-id',
-      players: players,
-      status: 'playing',
-    };
-    setGame(mockGame);
-  }, [gameId]);
+    const unsubscribe = onSnapshot(gameRef, (docSnap) => {
+        if (docSnap.exists()) {
+            const gameData = docSnap.data() as Game;
+            setGame(gameData);
+        } else {
+            router.push('/');
+        }
+    });
+
+    return () => unsubscribe();
+  }, [gameId, router]);
 
 
   const storyteller = game?.players.find(p => p.isStoryteller);
@@ -53,7 +54,7 @@ export default function GameShell({ gameId }: { gameId: string }) {
     router.push('/');
   };
 
-  if (!game) {
+  if (!game || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -61,8 +62,7 @@ export default function GameShell({ gameId }: { gameId: string }) {
     );
   }
 
-  // Assume the current player is the storyteller for mock purposes
-  const amIStoryteller = !!game.players.find(p => p.id === 'player1-id' && p.isStoryteller);
+  const amIStoryteller = !!game.players.find(p => p.id === user.uid && p.isStoryteller);
 
   return (
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">

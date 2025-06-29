@@ -11,6 +11,11 @@ import { Loader2, PlusCircle, LogIn } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLanguage } from "@/context/language-context";
+import { auth } from '@/lib/firebase';
+import { onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
+import { createGame, joinGame, getGame } from '@/lib/game-service';
+import type { Player } from '@/lib/types';
+import { useToast } from "@/hooks/use-toast";
 
 interface InitialCardProps {
     playerName: string;
@@ -102,14 +107,32 @@ export default function HomePage() {
   const [joinCode, setJoinCode] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
   const router = useRouter();
   const { t } = useLanguage();
+  const { toast } = useToast();
 
   useEffect(() => {
     const storedName = localStorage.getItem('depicta-playerName');
     if (storedName) {
       setPlayerName(storedName);
     }
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+        if (currentUser) {
+            setUser(currentUser);
+        } else {
+            try {
+                const userCredential = await signInAnonymously(auth);
+                setUser(userCredential.user);
+            } catch (error) {
+                console.error("Anonymous sign-in failed:", error);
+            }
+        }
+        setIsAuthLoading(false);
+    });
+    return () => unsubscribe();
   }, []);
 
   const setAndStorePlayerName = (name: string) => {
@@ -118,20 +141,63 @@ export default function HomePage() {
   };
 
   const handleCreateGame = async () => {
-    if (playerName.trim().length < 3) return;
+    if (playerName.trim().length < 3 || !user) return;
     setIsCreating(true);
-    // Mock navigation
-    router.push(`/lobby/mock-game`);
+    try {
+        const player: Player = {
+            id: user.uid,
+            name: playerName,
+            score: 0,
+        };
+        const gameId = await createGame(player);
+        router.push(`/lobby/${gameId}`);
+    } catch (error) {
+        console.error("Error creating game:", error);
+        toast({
+            variant: "destructive",
+            title: t('errorCreatingGameTitle'),
+            description: t('errorCreatingGameDescription'),
+        });
+        setIsCreating(false);
+    }
   };
 
   const handleJoinGame = async () => {
-    if (!joinCode || playerName.trim().length < 3) return;
+    if (!joinCode || playerName.trim().length < 3 || !user) return;
+    const gameId = joinCode.toLowerCase();
     setIsJoining(true);
-    // Mock navigation
-    router.push(`/lobby/${joinCode.toLowerCase()}`);
+
+    try {
+        const gameExists = await getGame(gameId);
+        if (!gameExists) {
+             toast({
+                variant: "destructive",
+                title: t('gameNotFoundErrorTitle'),
+                description: t('gameNotFoundErrorDescription'),
+            });
+            setIsJoining(false);
+            return;
+        }
+
+        const player: Player = {
+            id: user.uid,
+            name: playerName,
+            score: 0,
+        };
+        await joinGame(gameId, player);
+        router.push(`/lobby/${gameId}`);
+    } catch (error) {
+        console.error("Error joining game:", error);
+        toast({
+            variant: "destructive",
+            title: t('errorJoiningGameTitle'),
+            description: t('errorJoiningGameDescription'),
+        });
+        setIsJoining(false);
+    }
   };
 
-  const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 3;
+  const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 3 || isAuthLoading;
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-8 md:p-12 font-body">
