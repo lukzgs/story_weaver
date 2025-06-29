@@ -3,6 +3,10 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
+import type { Player } from '@/lib/types';
+import { createGame, joinGame } from '@/lib/game-service';
+import { auth } from '@/lib/firebase';
 import { Button } from "@/components/ui/button";
 import { Card as UICard, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +15,7 @@ import { Loader2, PlusCircle, LogIn } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLanguage } from "@/context/language-context";
+import { useToast } from "@/hooks/use-toast";
 
 interface InitialCardProps {
     playerName: string;
@@ -21,6 +26,7 @@ interface InitialCardProps {
     handleJoinGame: () => void;
     isCreating: boolean;
     isJoining: boolean;
+    isAuthReady: boolean;
 }
 
 function InitialCard({
@@ -32,8 +38,10 @@ function InitialCard({
     handleJoinGame,
     isCreating,
     isJoining,
+    isAuthReady,
 }: InitialCardProps) {
     const { t } = useLanguage();
+    const isActionsDisabled = isCreating || isJoining || !isAuthReady || playerName.trim().length < 3;
 
     return (
         <div className="flex flex-col items-center justify-center text-center h-full animate-fade-in">
@@ -50,17 +58,17 @@ function InitialCard({
                             value={playerName}
                             onChange={(e) => setPlayerName(e.target.value)}
                             placeholder={t('yourNamePlaceholder')}
-                            className="mt-2 text-lg bg-background"
+                            className="mt-2 text-lg"
                             maxLength={25}
                         />
-                        {playerName.length > 0 && playerName.trim().length < 3 ? (
+                         {playerName.length > 0 && playerName.trim().length < 3 ? (
                             <p className="text-[11px] text-destructive mt-2">{t('nameMinLengthError')}</p>
                         ) : (
                             <p className="text-[11px] text-muted-foreground mt-2">{t('nameVisibilityHint')}</p>
                         )}
                     </div>
                     <div className="space-y-4">
-                        <Button onClick={handleCreateGame} size="lg" className="w-full text-lg" disabled={isCreating || playerName.trim().length < 3}>
+                        <Button onClick={handleCreateGame} size="lg" className="w-full text-lg" disabled={isActionsDisabled}>
                             {isCreating ? (
                                 <Loader2 className="mr-2 h-6 w-6 animate-spin" />
                             ) : (
@@ -80,10 +88,10 @@ function InitialCard({
                                 value={joinCode}
                                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                                 placeholder={t('joinCodePlaceholder')}
-                                className="text-lg bg-background"
+                                className="text-lg"
                                 maxLength={4}
                             />
-                            <Button onClick={handleJoinGame} size="lg" className="text-lg" disabled={isJoining || !joinCode || playerName.trim().length < 3}>
+                            <Button onClick={handleJoinGame} size="lg" className="text-lg" disabled={isActionsDisabled || !joinCode}>
                                 {isJoining ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <LogIn className="mr-2 h-6 w-6" />} 
                                 {isJoining ? t('joiningGameButton') : t('joinGameButton')}
                             </Button>
@@ -100,16 +108,37 @@ export default function HomePage() {
   const [joinCode, setJoinCode] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
+  const { toast } = useToast();
+  const { t } = useLanguage();
 
   useEffect(() => {
-    // Store player name in localStorage to persist it across navigation
-    // This is a temporary solution since we removed Firebase auth
     const storedName = localStorage.getItem('depicta-playerName');
     if (storedName) {
       setPlayerName(storedName);
     }
-  }, []);
+    
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+        if (currentUser) {
+            setUser(currentUser);
+        } else {
+            try {
+                const userCredential = await signInAnonymously(auth);
+                setUser(userCredential.user);
+            } catch (error) {
+                console.error("Anonymous sign-in failed:", error);
+                 toast({
+                    variant: "destructive",
+                    title: "Authentication Error",
+                    description: "Could not sign in. Please check your Firebase setup and API keys.",
+                });
+            }
+        }
+    });
+
+    return () => unsubscribe();
+  }, [toast]);
 
   const setAndStorePlayerName = (name: string) => {
     setPlayerName(name);
@@ -117,18 +146,47 @@ export default function HomePage() {
   };
 
   const handleCreateGame = async () => {
-    if (playerName.trim().length < 3) return;
+    if (!user || playerName.trim().length < 3) return;
     setIsCreating(true);
-    // Mock game creation
-    const gameId = Math.random().toString(36).substring(2, 6).toUpperCase();
-    router.push(`/lobby/${gameId}`);
+    try {
+        const player: Player = {
+            id: user.uid,
+            name: playerName,
+            score: 0
+        };
+        const gameId = await createGame(player);
+        router.push(`/lobby/${gameId}`);
+    } catch (error) {
+        console.error("Error creating game:", error);
+        toast({
+          variant: "destructive",
+          title: t('errorCreatingGameTitle'),
+          description: t('errorCreatingGameDescription'),
+        });
+        setIsCreating(false);
+    }
   };
 
   const handleJoinGame = async () => {
-    if (!joinCode || playerName.trim().length < 3) return;
+    if (!user || !joinCode || playerName.trim().length < 3) return;
     setIsJoining(true);
-    // Mock game joining
-    router.push(`/lobby/${joinCode}`);
+    try {
+        const player: Player = {
+            id: user.uid,
+            name: playerName,
+            score: 0
+        };
+        await joinGame(joinCode, player);
+        router.push(`/lobby/${joinCode}`);
+    } catch (error) {
+        console.error("Error joining game:", error);
+        toast({
+          variant: "destructive",
+          title: t('errorJoiningGameTitle'),
+          description: t('errorJoiningGameDescription'),
+        });
+        setIsJoining(false);
+    }
   };
 
   return (
@@ -146,6 +204,7 @@ export default function HomePage() {
             handleJoinGame={handleJoinGame}
             isCreating={isCreating}
             isJoining={isJoining}
+            isAuthReady={!!user}
         />
     </main>
   );

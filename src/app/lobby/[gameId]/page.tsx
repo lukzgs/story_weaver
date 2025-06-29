@@ -11,47 +11,83 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, firestore } from '@/lib/firebase';
+import { startGame } from '@/lib/game-service';
+import { useToast } from '@/hooks/use-toast';
 
 
 export default function LobbyPage({ params }: { params: { gameId: string } }) {
     const [game, setGame] = useState<Game | null>(null);
     const [isStarting, setIsStarting] = useState(false);
+    const [user, setUser] = useState<User | null>(null);
+    const [authLoading, setAuthLoading] = useState(true);
     const router = useRouter();
     const gameId = params.gameId;
     const { t } = useLanguage();
+    const { toast } = useToast();
 
     useEffect(() => {
-        // Mock game data since Firebase is removed
-        const playerName = localStorage.getItem('depicta-playerName') || 'Player 1';
-        const mockPlayers: Player[] = [
-            { id: 'player1-id', name: playerName, score: 0 },
-            { id: 'player2-id', name: 'Bot Alice', score: 0 },
-            { id: 'player3-id', name: 'Bot Bob', score: 0 },
-        ];
-        
-        const mockGame: Game = {
-            id: gameId,
-            gameCode: gameId,
-            hostId: 'player1-id', // Assume current user is host
-            players: mockPlayers,
-            status: 'lobby',
-        };
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            if (!currentUser) {
+                // If user is not authenticated, redirect to home.
+                router.push('/');
+            } else {
+                setUser(currentUser);
+            }
+            setAuthLoading(false);
+        });
+        return () => unsubscribe();
+    }, [router]);
 
-        setGame(mockGame);
-    }, [gameId]);
-    
+    useEffect(() => {
+        if (!gameId) return;
+
+        const gameRef = doc(firestore, 'games', gameId);
+        const unsubscribe = onSnapshot(gameRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const gameData = docSnap.data() as Game;
+                // If game has started, redirect to game page.
+                if (gameData.status === 'playing') {
+                    router.push(`/game/${gameId}`);
+                }
+                setGame({ ...gameData, id: docSnap.id });
+            } else {
+                toast({
+                    variant: "destructive",
+                    title: t('gameNotFoundErrorTitle'),
+                    description: t('gameNotFoundErrorDescription'),
+                });
+                router.push('/');
+            }
+        });
+
+        return () => unsubscribe();
+    }, [gameId, router, toast, t]);
+
     const handleStartGame = async () => {
+        if (!game) return;
         setIsStarting(true);
-        router.push(`/game/${gameId}`);
+        try {
+            await startGame(game.id);
+            // Snapshot listener will redirect to game page.
+        } catch (error) {
+            console.error("Error starting game:", error);
+            // Optional: add a toast for this error
+            setIsStarting(false);
+        }
     };
     
     const copyGameCode = () => {
-        navigator.clipboard.writeText(gameId);
-        // Toast is removed, maybe just a console log or nothing
-        console.log(t('gameCodeCopied'));
+        if (!game?.gameCode) return;
+        navigator.clipboard.writeText(game.gameCode);
+        toast({
+            description: t('gameCodeCopied'),
+        })
     }
 
-    if (!game) {
+    if (authLoading || !game) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -60,8 +96,7 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
         );
     }
     
-    // Assume the current user is the host since we can't get the real user ID
-    const isHost = true; 
+    const isHost = user?.uid === game.hostId;
 
     return (
         <main className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4 font-body">
@@ -98,7 +133,6 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
                             {game.players.map((player) => (
                                 <div key={player.id} className="flex items-center gap-3 rounded-md bg-background p-2">
                                     <Avatar>
-                                        <AvatarImage src={player.avatar} />
                                         <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <p className="font-medium">{player.name}</p>

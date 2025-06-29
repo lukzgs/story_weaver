@@ -1,3 +1,4 @@
+
 const translations = {
   en: {
     or: 'OR',
@@ -44,6 +45,12 @@ const translations = {
     light: 'Light',
     dark: 'Dark',
     system: 'System',
+    errorCreatingGameTitle: "Error Creating Game",
+    errorCreatingGameDescription: "Could not create the game. Please try again.",
+    errorJoiningGameTitle: "Error Joining Game",
+    errorJoiningGameDescription: "Could not join the game. Please check the code and try again.",
+    gameNotFoundErrorTitle: "Game not found",
+    gameNotFoundErrorDescription: "The game you are trying to join does not exist.",
   },
   pt: {
     or: 'OU',
@@ -90,6 +97,12 @@ const translations = {
     light: 'Claro',
     dark: 'Escuro',
     system: 'Sistema',
+    errorCreatingGameTitle: "Erro ao Criar Jogo",
+    errorCreatingGameDescription: "Não foi possível criar o jogo. Por favor, tente novamente.",
+    errorJoiningGameTitle: "Erro ao Entrar no Jogo",
+    errorJoiningGameDescription: "Não foi possível entrar no jogo. Verifique o código e tente novamente.",
+    gameNotFoundErrorTitle: "Jogo não encontrado",
+    gameNotFoundErrorDescription: "O jogo que você está tentando entrar não existe.",
   },
 };
 
