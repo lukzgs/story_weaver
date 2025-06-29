@@ -50,6 +50,7 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
           .filter((card): card is SubmittedCard => !!card);
   }, [submittedCards, shuffledPlayerIds]);
 
+  const allPlayersHaveSubmitted = submittedCards?.length === players.length;
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-6">
@@ -71,7 +72,7 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
         ))}
       </div>
        <div className="h-10">
-        {orderedSubmittedCards.length > 0 && (
+        {allPlayersHaveSubmitted && (
             <Button onClick={() => setRevealed(!revealed)}>{revealed ? t('resetRound') : t('revealCards')}</Button>
         )}
        </div>
