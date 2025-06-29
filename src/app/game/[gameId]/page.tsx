@@ -14,6 +14,8 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { leaveGame } from '@/lib/game-service';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -33,6 +35,7 @@ export default function GamePage() {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
+  const { toast } = useToast();
   const user = auth.currentUser;
 
   useEffect(() => {
@@ -59,7 +62,19 @@ export default function GamePage() {
   const storyteller = game?.players.find(p => p.isStoryteller);
 
   const handleLeaveGame = async () => {
-    router.push('/');
+    if (!user) return;
+    try {
+        await leaveGame(gameId, user.uid);
+        localStorage.removeItem('depicta-activeGameId');
+        router.push('/');
+    } catch (error) {
+        console.error("Error leaving game:", error);
+        toast({
+            variant: 'destructive',
+            title: "Error",
+            description: "Could not leave the game.",
+        });
+    }
   };
 
   const handleSelectCard = (card: Card) => {

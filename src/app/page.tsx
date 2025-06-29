@@ -108,6 +108,7 @@ export default function HomePage() {
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isReconnecting, setIsReconnecting] = useState(true);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -136,6 +137,38 @@ export default function HomePage() {
     return () => unsubscribe();
   }, [toast]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    const reconnectToGame = async () => {
+        const activeGameId = localStorage.getItem('depicta-activeGameId');
+        if (activeGameId) {
+            try {
+                const game = await getGame(activeGameId);
+                if (game && (game.status === 'lobby' || game.status === 'playing')) {
+                    const isPlayer = game.players.some(p => p.id === user.uid);
+                    const isSpectator = game.spectators?.some(s => s.id === user.uid);
+
+                    if (isPlayer || isSpectator) {
+                        const targetUrl = game.status === 'lobby' ? `/lobby/${game.id}` : `/game/${game.id}`;
+                        router.replace(targetUrl);
+                        return; // Exit to prevent setting isReconnecting to false
+                    }
+                }
+                // If game not found, or user not in it, clean up
+                localStorage.removeItem('depicta-activeGameId');
+            } catch (error) {
+                console.error("Reconnection failed:", error);
+                localStorage.removeItem('depicta-activeGameId');
+            }
+        }
+        setIsReconnecting(false);
+    };
+
+    reconnectToGame();
+  }, [user, router]);
+
+
   const setAndStorePlayerName = (name: string) => {
     setPlayerName(name);
     localStorage.setItem('depicta-playerName', name);
@@ -154,6 +187,7 @@ export default function HomePage() {
 
     try {
         const gameId = await createGame(player);
+        localStorage.setItem('depicta-activeGameId', gameId);
         router.push(`/lobby/${gameId}`);
     } catch (error) {
         console.error("Error creating game:", error);
@@ -196,6 +230,7 @@ export default function HomePage() {
         };
 
         await joinGame(gameId, player);
+        localStorage.setItem('depicta-activeGameId', gameId);
         router.push(`/lobby/${gameId}`);
     } catch (error) {
         console.error("Error joining game:", error);
@@ -221,6 +256,17 @@ export default function HomePage() {
   };
 
   const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 3 || !user;
+
+  if (isReconnecting) {
+    return (
+        <main className="flex min-h-screen flex-col items-center justify-center p-8 md:p-12 font-body">
+            <div className="flex flex-col items-center justify-center text-center">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                <p className="mt-4 text-lg text-muted-foreground">{t('reconnectingMessage')}</p>
+            </div>
+        </main>
+    );
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-8 md:p-12 font-body">

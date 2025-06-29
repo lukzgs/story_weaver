@@ -217,6 +217,42 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
     }
 }
 
+/**
+ * Removes a player or spectator from a game.
+ * @param {string} gameId - The ID of the game to leave.
+ * @param {string} userId - The ID of the user leaving.
+ * @returns {Promise<void>}
+ */
+export async function leaveGame(gameId: string, userId: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) {
+                return; // Game doesn't exist, nothing to do.
+            }
+
+            const gameData = gameSnap.data() as Game;
+
+            const updatedPlayers = gameData.players.filter(p => p.id !== userId);
+            const updatedSpectators = gameData.spectators?.filter(s => s.id !== userId) ?? [];
+
+            // If the user was actually in the game, update the document.
+            if (updatedPlayers.length < gameData.players.length || updatedSpectators.length < (gameData.spectators?.length ?? 0)) {
+                // If the host leaves, for now we just remove them.
+                // A more complex logic could be to assign a new host or end the game.
+                // If the game becomes empty, it could also be deleted.
+                transaction.update(gameRef, { 
+                    players: updatedPlayers,
+                    spectators: updatedSpectators,
+                });
+            }
+        });
+    } catch (error) {
+        console.error("Error leaving game:", error);
+        throw new Error("Could not leave the game.");
+    }
+}
 
 /**
  * Adds a bot player to the game. For testing purposes.

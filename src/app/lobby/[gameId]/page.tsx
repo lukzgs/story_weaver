@@ -16,7 +16,7 @@ import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { startGame, updateGameSettings, addBotToGame } from '@/lib/game-service';
+import { startGame, updateGameSettings, addBotToGame, leaveGame } from '@/lib/game-service';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
@@ -59,6 +59,22 @@ export default function LobbyPage() {
             setCurrentSettings(game.settings ?? { maxScore: 30, maxRounds: 10 });
         }
     }, [game, currentSettings]);
+
+    const handleLeaveLobby = async () => {
+        if (!user) return;
+        try {
+            await leaveGame(gameId, user.uid);
+            localStorage.removeItem('depicta-activeGameId');
+            router.push('/');
+        } catch (error) {
+            console.error("Error leaving lobby:", error);
+            toast({
+                variant: 'destructive',
+                title: "Error",
+                description: "Could not leave the lobby.",
+            });
+        }
+    };
 
     const handleStartGame = async () => {
         if (!game) return;
@@ -139,7 +155,7 @@ export default function LobbyPage() {
                 <LanguageToggle />
                 <ThemeToggle />
             </div>
-             <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10" onClick={() => router.push('/')}>
+             <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10" onClick={handleLeaveLobby}>
                 {t('leaveLobbyButton')}
              </Button>
 

@@ -72,6 +72,7 @@ const translations = {
     gameIsFullTitle: "Game is Full",
     gameIsFullDescription: "This game cannot accept any more players or spectators.",
     spectators: 'Spectators',
+    reconnectingMessage: 'Checking for an active game...',
   },
   pt: {
     or: 'OU',
@@ -145,6 +146,7 @@ const translations = {
     gameIsFullTitle: "Jogo Cheio",
     gameIsFullDescription: "Este jogo não pode aceitar mais jogadores ou espectadores.",
     spectators: 'Espectadores',
+    reconnectingMessage: 'Verificando se há um jogo ativo...',
   },
 };
 
