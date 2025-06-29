@@ -1,3 +1,4 @@
+
 'use server';
 import { firestore } from './firebase';
 import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
@@ -157,5 +158,22 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
     } catch (error) {
         console.error("Error updating game settings:", error);
         throw new Error("Could not update game settings.");
+    }
+}
+
+/**
+ * Updates the game with the storyteller's prompt.
+ * @param {string} gameId - The ID of the game to update.
+ * @param {string} prompt - The prompt for the current round.
+ */
+export async function submitPrompt(gameId: string, prompt: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await updateDoc(gameRef, {
+            prompt: prompt,
+        });
+    } catch (error) {
+        console.error("Error submitting prompt:", error);
+        throw new Error("Could not submit prompt.");
     }
 }

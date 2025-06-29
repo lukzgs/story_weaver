@@ -79,9 +79,11 @@ export default function GamePage() {
           {t('leaveGameButton')}
         </Button>
         <GameTable 
+          gameId={gameId}
           storyteller={storyteller}
           selectedCardForPrompt={selectedCard}
           amIStoryteller={amIStoryteller}
+          prompt={game.prompt}
         />
         <PlayerHand 
           cards={hand}

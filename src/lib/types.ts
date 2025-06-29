@@ -1,3 +1,4 @@
+
 export type Player = {
   id: string;
   name: string;
@@ -24,4 +25,5 @@ export type Game = {
     status: 'lobby' | 'playing' | 'finished';
     gameCode: string;
     settings?: GameSettings;
+    prompt?: string;
 };

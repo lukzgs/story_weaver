@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -8,9 +9,11 @@ import { Button } from '../ui/button';
 import { useLanguage } from '@/context/language-context';
 
 interface GameTableProps {
+  gameId: string;
   storyteller?: Player;
   selectedCardForPrompt: CardType | null;
   amIStoryteller: boolean;
+  prompt: string | undefined;
 }
 
 const mockPlayedCards: CardType[] = [
@@ -20,7 +23,7 @@ const mockPlayedCards: CardType[] = [
   { id: 'p4', imageUrl: 'https://placehold.co/280x400.png', description: 'mechanical bird' },
 ];
 
-export function GameTable({ storyteller, selectedCardForPrompt, amIStoryteller }: GameTableProps) {
+export function GameTable({ gameId, storyteller, selectedCardForPrompt, amIStoryteller, prompt }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
   const [playedCards, setPlayedCards] = useState(mockPlayedCards);
   const { t } = useLanguage();
@@ -29,8 +32,10 @@ export function GameTable({ storyteller, selectedCardForPrompt, amIStoryteller }
     <div className="flex-1 flex flex-col items-center justify-center gap-6">
       <div className="w-full max-w-2xl">
         <PromptDisplay 
+          gameId={gameId}
           isStoryteller={amIStoryteller}
-          cardDescription={selectedCardForPrompt?.description || 'a mysterious image'}
+          prompt={prompt}
+          isCardSelected={!!selectedCardForPrompt}
         />
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl">
