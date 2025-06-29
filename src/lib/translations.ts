@@ -74,6 +74,7 @@ const translations = {
     spectators: 'Spectators',
     reconnectingMessage: 'Checking for an active game...',
     cardSubmitted: 'Card Submitted',
+    toggleGameCodeVisibility: 'Toggle game code visibility',
   },
   pt: {
     or: 'OU',
@@ -149,6 +150,7 @@ const translations = {
     spectators: 'Espectadores',
     reconnectingMessage: 'Verificando se há um jogo ativo...',
     cardSubmitted: 'Carta Enviada',
+    toggleGameCodeVisibility: 'Alternar visibilidade do código do jogo',
   },
 };
 

@@ -8,7 +8,7 @@ import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Copy } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Eye, EyeOff } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
@@ -31,6 +31,7 @@ export default function GamePage() {
   const gameId = params.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
   const [isSpectator, setIsSpectator] = useState(false);
+  const [isGameCodeVisible, setIsGameCodeVisible] = useState(true);
   const [hand, setHand] = useState(mockHand); // TODO: Player hand logic should come from Firestore
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const router = useRouter();
@@ -137,9 +138,15 @@ export default function GamePage() {
                 </Button>
             </div>
             <div className="flex justify-center">
-                <div className="flex h-10 items-center justify-center gap-2 rounded-lg border bg-muted px-2">
+                <div className="flex h-10 items-center justify-center gap-1 rounded-lg border bg-muted px-2">
                     <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
-                    <p className="text-lg font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
+                    <p className="text-lg font-bold tracking-widest text-foreground px-2">
+                        {isGameCodeVisible ? game.gameCode.toUpperCase() : '****'}
+                    </p>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsGameCodeVisible(!isGameCodeVisible)}>
+                        {isGameCodeVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        <span className="sr-only">{t('toggleGameCodeVisibility')}</span>
+                    </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
                         <Copy className="h-4 w-4" />
                     </Button>
