@@ -9,6 +9,7 @@ import { Button } from '../ui/button';
 interface GameTableProps {
   storyteller?: Player;
   selectedCardForPrompt: CardType | null;
+  amIStoryteller: boolean;
 }
 
 const mockPlayedCards: CardType[] = [
@@ -18,7 +19,7 @@ const mockPlayedCards: CardType[] = [
   { id: 'p4', imageUrl: 'https://placehold.co/280x400.png', description: 'mechanical bird' },
 ];
 
-export function GameTable({ storyteller, selectedCardForPrompt }: GameTableProps) {
+export function GameTable({ storyteller, selectedCardForPrompt, amIStoryteller }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
   const [playedCards, setPlayedCards] = useState(mockPlayedCards);
   
@@ -26,7 +27,7 @@ export function GameTable({ storyteller, selectedCardForPrompt }: GameTableProps
     <div className="flex-1 flex flex-col items-center justify-center gap-6">
       <div className="w-full max-w-2xl">
         <PromptDisplay 
-          isStoryteller={true} // For demo, assuming current user is storyteller
+          isStoryteller={amIStoryteller}
           cardDescription={selectedCardForPrompt?.description || 'a mysterious image'}
         />
       </div>

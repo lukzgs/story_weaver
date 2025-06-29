@@ -11,3 +11,11 @@ export type Card = {
   imageUrl: string;
   description: string;
 };
+
+export type Game = {
+    id: string;
+    hostId: string;
+    players: Player[];
+    status: 'lobby' | 'playing' | 'finished';
+    gameCode: string;
+};
