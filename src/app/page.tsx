@@ -82,7 +82,7 @@ function InitialCard({
                         <hr className="flex-grow border-border" />
                     </div>
                     <div className="space-y-4">
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                             <Input
                                 value={joinCode}
                                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
