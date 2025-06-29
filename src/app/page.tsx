@@ -101,11 +101,11 @@ export default function Home() {
       </div>
 
       <Card className="w-full max-w-md bg-card/80 backdrop-blur-md border border-border/20 shadow-2xl">
-        <CardHeader className="text-center">
-          <h1 className="font-headline text-5xl font-bold text-primary">Story Weaver</h1>
+        <CardHeader className="text-center p-10">
+          <h1 className="font-headline text-5xl font-bold text-primary">Depicta</h1>
           <CardDescription className="font-body text-base pt-2 text-muted-foreground/90">A game of creative storytelling and surreal art.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-10 pt-0">
           <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name" className="text-lg font-semibold text-foreground/90">Your Name</Label>
