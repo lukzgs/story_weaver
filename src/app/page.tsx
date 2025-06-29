@@ -58,9 +58,9 @@ function InitialCard({
                             maxLength={25}
                         />
                         {playerName.length > 0 && playerName.trim().length < 3 ? (
-                            <p className="text-xs text-destructive mt-2">Name must be at least 3 characters.</p>
+                            <p className="text-[11px] text-destructive mt-2">Name must be at least 3 characters.</p>
                         ) : (
-                            <p className="text-xs text-muted-foreground mt-2">Your name will be visible to other players.</p>
+                            <p className="text-[11px] text-muted-foreground mt-2">Your name will be visible to other players.</p>
                         )}
                     </div>
                     <div className="space-y-4">
