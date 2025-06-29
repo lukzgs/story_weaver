@@ -41,7 +41,7 @@ function InitialCard({
 
     return (
         <div className="flex flex-col items-center justify-center text-center h-full animate-fade-in">
-            <UICard className="w-full max-w-lg p-8 shadow-2xl bg-card/80 backdrop-blur-sm">
+            <UICard className="w-full max-w-lg p-8 shadow-2xl bg-card/80 backdrop-blur-sm border-2 border-border">
                 <CardHeader>
                     <h1 className="font-headline text-5xl md:text-6xl font-bold text-primary">Depicta</h1>
                     <CardDescription className="text-muted-foreground text-lg mt-2">A game of imaginative storytelling</CardDescription>
@@ -54,7 +54,7 @@ function InitialCard({
                             value={playerName}
                             onChange={(e) => setPlayerName(e.target.value)}
                             placeholder="Enter your name..."
-                            className="mt-2 text-lg"
+                            className="mt-2 text-lg bg-background"
                             maxLength={25}
                         />
                         {playerName.length > 0 && playerName.trim().length < 3 ? (
@@ -84,7 +84,7 @@ function InitialCard({
                                 value={joinCode}
                                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                                 placeholder="Enter code..."
-                                className="text-lg"
+                                className="text-lg bg-background"
                                 maxLength={4}
                             />
                             <Button onClick={handleJoinGame} size="lg" className="text-lg" disabled={isAuthenticating || !user || !joinCode || playerName.trim().length < 3}>
@@ -136,7 +136,6 @@ export default function HomePage() {
       id: user.uid,
       name: playerName,
       score: 0,
-      avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`
     };
 
     try {
@@ -158,7 +157,6 @@ export default function HomePage() {
       id: user.uid,
       name: playerName,
       score: 0,
-       avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`
     };
 
     try {
@@ -184,7 +182,7 @@ export default function HomePage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-8 md:p-12 lg:p-24 font-body">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-24 font-body">
         <div className="absolute top-4 right-4 flex items-center gap-2">
             <LanguageToggle />
             <ThemeToggle />
