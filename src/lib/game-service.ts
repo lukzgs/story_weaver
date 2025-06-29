@@ -218,7 +218,7 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
 }
 
 /**
- * Removes a player or spectator from a game. If the host leaves, assigns a new host.
+ * Removes a player or spectator from a game. The hostId remains unchanged.
  * @param {string} gameId - The ID of the game to leave.
  * @param {string} userId - The ID of the user leaving.
  * @returns {Promise<void>}
@@ -249,11 +249,7 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
                 spectators: updatedSpectators,
             };
 
-            // If the host left and there are still players...
-            if (wasPlayer && userId === gameData.hostId && updatedPlayers.length > 0) {
-                // ...assign the first player in the list as the new host.
-                updates.hostId = updatedPlayers[0].id;
-            }
+            // The hostId is permanent and does not change, even if the host player leaves.
             
             transaction.update(gameRef, updates);
         });
