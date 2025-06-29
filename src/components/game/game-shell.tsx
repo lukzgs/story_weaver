@@ -1,10 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import type { User } from 'firebase/auth';
-import { onAuthStateChanged } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { auth, firestore } from '@/lib/firebase';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
@@ -13,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { LanguageToggle } from '../language-toggle';
 import { ThemeToggle } from '../theme-toggle';
-import { useToast } from '@/hooks/use-toast';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -26,63 +21,37 @@ const mockHand: Card[] = [
 
 export default function GameShell({ gameId }: { gameId: string }) {
   const [game, setGame] = useState<Game | null>(null);
-  const [hand, setHand] = useState(mockHand); // TODO: Fetch real hand
+  const [hand, setHand] = useState(mockHand);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setCurrentUser(user);
-      } else {
-        router.push('/');
-      }
-    });
-    return () => unsubscribeAuth();
-  }, [router]);
-  
-  useEffect(() => {
-    if (!currentUser) return; // Wait for user to be authenticated
+    // Mock game data since Firebase is removed
+    const playerName = localStorage.getItem('depicta-playerName') || 'You';
+    const players = [
+      { id: 'player1-id', name: playerName, score: 10, isStoryteller: true },
+      { id: 'player2-id', name: 'Bot Alice', score: 12 },
+      { id: 'player3-id', name: 'Bot Bob', score: 8 },
+    ];
 
-    const gameRef = doc(firestore, 'games', gameId);
-    const unsubscribeGame = onSnapshot(gameRef, (docSnap) => {
-        if (docSnap.exists()) {
-            const gameData = docSnap.data() as Game;
-            setGame(gameData);
+    const mockGame: Game = {
+      id: gameId,
+      gameCode: gameId,
+      hostId: 'player1-id',
+      players: players,
+      status: 'playing',
+    };
+    setGame(mockGame);
+  }, [gameId]);
 
-            if (gameData.status === 'lobby') {
-                router.push(`/lobby/${gameId}`);
-            }
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Game not found',
-                description: 'The game session has ended or does not exist.',
-            });
-            router.push('/');
-        }
-        setIsLoading(false);
-    });
 
-    return () => unsubscribeGame();
-  }, [gameId, router, toast, currentUser]);
-
-  const storyteller = game?.players.find(p => p.isStoryteller); // TODO: Set storyteller logic
+  const storyteller = game?.players.find(p => p.isStoryteller);
 
   const handleLeaveGame = async () => {
-    // TODO: Implement logic to remove player from game in Firestore
-    try {
-      await auth.signOut();
-      router.push('/');
-    } catch (error) {
-      console.error("Failed to sign out:", error);
-    }
+    router.push('/');
   };
 
-  if (isLoading || !game) {
+  if (!game) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -90,8 +59,8 @@ export default function GameShell({ gameId }: { gameId: string }) {
     );
   }
 
-  // TODO: This needs to be updated when real storyteller logic is in place
-  const amIStoryteller = !!game.players.find(p => p.id === currentUser?.uid && p.isStoryteller);
+  // Assume the current player is the storyteller for mock purposes
+  const amIStoryteller = !!game.players.find(p => p.id === 'player1-id' && p.isStoryteller);
 
   return (
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">

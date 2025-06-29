@@ -3,12 +3,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import type { User } from "firebase/auth";
-import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import { createGame, joinGame } from "@/lib/game-service";
-import type { Player } from "@/lib/types";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card as UICard, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,8 +18,8 @@ interface InitialCardProps {
     setJoinCode: (code: string) => void;
     handleCreateGame: () => void;
     handleJoinGame: () => void;
-    isAuthenticating: boolean;
-    user: User | null;
+    isCreating: boolean;
+    isJoining: boolean;
 }
 
 function InitialCard({
@@ -35,8 +29,8 @@ function InitialCard({
     setJoinCode,
     handleCreateGame,
     handleJoinGame,
-    isAuthenticating,
-    user
+    isCreating,
+    isJoining,
 }: InitialCardProps) {
 
     return (
@@ -64,13 +58,13 @@ function InitialCard({
                         )}
                     </div>
                     <div className="space-y-4">
-                        <Button onClick={handleCreateGame} size="lg" className="w-full text-lg" disabled={isAuthenticating || !user || playerName.trim().length < 3}>
-                            {isAuthenticating && !user ? (
+                        <Button onClick={handleCreateGame} size="lg" className="w-full text-lg" disabled={isCreating || playerName.trim().length < 3}>
+                            {isCreating ? (
                                 <Loader2 className="mr-2 h-6 w-6 animate-spin" />
                             ) : (
                                 <PlusCircle className="mr-2 h-6 w-6" />
                             )}
-                            {isAuthenticating && !user ? "Connecting..." : "Create Game"}
+                            {isCreating ? "Creating..." : "Create Game"}
                         </Button>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -87,8 +81,9 @@ function InitialCard({
                                 className="text-lg bg-background"
                                 maxLength={4}
                             />
-                            <Button onClick={handleJoinGame} size="lg" className="text-lg" disabled={isAuthenticating || !user || !joinCode || playerName.trim().length < 3}>
-                                <LogIn className="mr-2 h-6 w-6" /> Join Game
+                            <Button onClick={handleJoinGame} size="lg" className="text-lg" disabled={isJoining || !joinCode || playerName.trim().length < 3}>
+                                {isJoining ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <LogIn className="mr-2 h-6 w-6" />} 
+                                Join Game
                             </Button>
                         </div>
                     </div>
@@ -99,103 +94,56 @@ function InitialCard({
 }
 
 export default function HomePage() {
-  const [user, setUser] = useState<User | null>(null);
   const [playerName, setPlayerName] = useState('');
   const [joinCode, setJoinCode] = useState('');
-  const [isAuthenticating, setIsAuthenticating] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isJoining, setIsJoining] = useState(false);
   const router = useRouter();
-  const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!currentUser) {
-        try {
-          const userCredential = await signInAnonymously(auth);
-          setUser(userCredential.user);
-        } catch (error) {
-          console.error("Anonymous sign-in failed:", error);
-          toast({
-            variant: "destructive",
-            title: "Authentication Failed",
-            description: "Could not connect to the server. Please refresh the page.",
-          });
-        }
-      } else {
-        setUser(currentUser);
-      }
-      setIsAuthenticating(false);
-    });
+    // Store player name in localStorage to persist it across navigation
+    // This is a temporary solution since we removed Firebase auth
+    const storedName = localStorage.getItem('depicta-playerName');
+    if (storedName) {
+      setPlayerName(storedName);
+    }
+  }, []);
 
-    return () => unsubscribe();
-  }, [toast]);
+  const setAndStorePlayerName = (name: string) => {
+    setPlayerName(name);
+    localStorage.setItem('depicta-playerName', name);
+  };
 
   const handleCreateGame = async () => {
-    if (!user || playerName.trim().length < 3) return;
-
-    const player: Player = {
-      id: user.uid,
-      name: playerName,
-      score: 0,
-    };
-
-    try {
-      const gameId = await createGame(player);
-      router.push(`/lobby/${gameId}`);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Failed to Create Game",
-        description: "Please try again later.",
-      });
-    }
+    if (playerName.trim().length < 3) return;
+    setIsCreating(true);
+    // Mock game creation
+    const gameId = Math.random().toString(36).substring(2, 6).toUpperCase();
+    router.push(`/lobby/${gameId}`);
   };
 
   const handleJoinGame = async () => {
-    if (!user || !joinCode || playerName.trim().length < 3) return;
-
-    const player: Player = {
-      id: user.uid,
-      name: playerName,
-      score: 0,
-    };
-
-    try {
-      // We use the joinCode as the gameId, as they are the same
-      await joinGame(joinCode, player);
-      router.push(`/lobby/${joinCode}`);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Failed to Join Game",
-        description: "The game code might be invalid. Please check the code and try again.",
-      });
-    }
+    if (!joinCode || playerName.trim().length < 3) return;
+    setIsJoining(true);
+    // Mock game joining
+    router.push(`/lobby/${joinCode}`);
   };
-  
-  if (isAuthenticating && !user) {
-      return (
-          <div className="flex h-screen w-full items-center justify-center bg-background">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="ml-4 text-lg">Connecting...</p>
-          </div>
-      )
-  }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-24 font-body">
+    <main className="flex min-h-screen flex-col items-center justify-center p-24 font-body">
         <div className="absolute top-4 right-4 flex items-center gap-2">
             <LanguageToggle />
             <ThemeToggle />
         </div>
         <InitialCard
             playerName={playerName}
-            setPlayerName={setPlayerName}
+            setPlayerName={setAndStorePlayerName}
             joinCode={joinCode}
             setJoinCode={setJoinCode}
             handleCreateGame={handleCreateGame}
             handleJoinGame={handleJoinGame}
-            isAuthenticating={isAuthenticating}
-            user={user}
+            isCreating={isCreating}
+            isJoining={isJoining}
         />
     </main>
   );
