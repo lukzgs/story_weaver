@@ -29,7 +29,7 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
       <p className="text-center font-headline text-lg mb-2 text-foreground/80">{t('yourHand')}</p>
       
       {/* Desktop View */}
-      <div className="hidden md:flex justify-center items-end gap-2 h-[22vh] min-h-[180px]">
+      <div className="hidden md:flex justify-center items-end gap-2 h-auto">
         {cards.map((card) => (
           <div
             key={card.id}
@@ -67,8 +67,8 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
               </CarouselItem>
             ))}
           </CarouselContent>
-          <CarouselPrevious className="hidden sm:flex" />
-          <CarouselNext className="hidden sm:flex" />
+          <CarouselPrevious className="left-2" />
+          <CarouselNext className="right-2" />
         </Carousel>
       </div>
     </div>
