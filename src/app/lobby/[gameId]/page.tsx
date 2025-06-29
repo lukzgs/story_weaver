@@ -8,13 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Crown, Copy, Play } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { startGame } from '@/lib/game-service';
+import { startGame, updateGameSettings } from '@/lib/game-service';
+import type { GameSettings } from '@/lib/types';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
@@ -74,6 +77,20 @@ export default function LobbyPage() {
         })
     }
 
+    const handleSettingsChange = async (key: keyof GameSettings, value: string) => {
+        if (!game) return;
+        const numericValue = parseInt(value, 10);
+        try {
+            await updateGameSettings(game.id, { [key]: numericValue });
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: "Error",
+                description: "Failed to update game settings.",
+            });
+        }
+    }
+
     if (!game || !user) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -86,7 +103,7 @@ export default function LobbyPage() {
     const isHost = game.hostId === user.uid;
 
     return (
-        <main className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4 font-body">
+        <main className="relative flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 font-body md:flex-row md:items-start md:justify-center md:gap-8 md:pt-24">
             <div className="absolute top-4 right-4 flex items-center gap-2">
                 <LanguageToggle />
                 <ThemeToggle />
@@ -95,7 +112,7 @@ export default function LobbyPage() {
                 {t('leaveLobbyButton')}
              </Button>
 
-            <Card className="w-full max-w-2xl shadow-2xl">
+            <Card className="w-full max-w-2xl shadow-2xl order-2 md:order-1">
                 <CardHeader>
                     <CardTitle className="text-center text-4xl font-headline text-primary">{t('lobbyTitle')}</CardTitle>
                     <CardDescription className="text-center text-lg">
@@ -111,26 +128,49 @@ export default function LobbyPage() {
                         </Button>
                     </div>
 
-                    <div className="space-y-4">
-                        <h3 className="flex items-center text-xl font-semibold">
-                            <Users className="mr-2 h-6 w-6"/>
-                            {t('players')} ({game.players.length})
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border p-4">
-                            {game.players.map((player) => (
-                                <div key={player.id} className="flex items-center gap-3 rounded-md bg-background p-2">
-                                    <Avatar>
-                                        <AvatarImage src={player.avatar} />
-                                        <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
-                                    </Avatar>
-                                    <p className="font-medium">{player.name}</p>
-                                    {player.id === game.hostId && (
-                                        <Crown className="ml-auto h-5 w-5 text-yellow-500" title={t('host')}/>
-                                    )}
+                    {isHost && (
+                        <div className="space-y-4 rounded-lg border bg-background/50 p-4">
+                            <h3 className="font-headline text-xl text-primary">{t('gameSettingsTitle')}</h3>
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="max-score">{t('pointsToWinLabel')}</Label>
+                                    <Select
+                                        disabled={!isHost}
+                                        value={String(game.settings?.maxScore ?? 30)}
+                                        onValueChange={(value) => handleSettingsChange('maxScore', value)}
+                                        >
+                                        <SelectTrigger id="max-score" className="text-base">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="20">20</SelectItem>
+                                            <SelectItem value="30">30</SelectItem>
+                                            <SelectItem value="40">40</SelectItem>
+                                            <SelectItem value="50">50</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
-                            ))}
+                                <div className="space-y-2">
+                                    <Label htmlFor="max-rounds">{t('maxRoundsLabel')}</Label>
+                                    <Select
+                                        disabled={!isHost}
+                                        value={String(game.settings?.maxRounds ?? 10)}
+                                        onValueChange={(value) => handleSettingsChange('maxRounds', value)}
+                                        >
+                                        <SelectTrigger id="max-rounds" className="text-base">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="5">5</SelectItem>
+                                            <SelectItem value="10">10</SelectItem>
+                                            <SelectItem value="15">15</SelectItem>
+                                            <SelectItem value="20">20</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     {isHost && (
                         <Button 
@@ -149,6 +189,30 @@ export default function LobbyPage() {
                     )}
                 </CardContent>
             </Card>
+
+            <Card className="w-full max-w-xs shadow-xl order-1 md:order-2 mb-8 md:mb-0">
+                <CardHeader>
+                    <CardTitle className="flex items-center text-2xl font-headline">
+                        <Users className="mr-2 h-6 w-6 text-primary"/>
+                        {t('players')} ({game.players.length})
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                    {game.players.map((player) => (
+                        <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
+                            <Avatar>
+                                <AvatarImage src={player.avatar} />
+                                <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <p className="font-medium truncate">{player.name}</p>
+                            {player.id === game.hostId && (
+                                <Crown className="ml-auto h-5 w-5 text-yellow-500" title={t('host')}/>
+                            )}
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
+
         </main>
     );
 }

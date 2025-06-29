@@ -1,7 +1,7 @@
 'use server';
 import { firestore } from './firebase';
 import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
-import type { Player, Game } from './types';
+import type { Player, Game, GameSettings } from './types';
 
 /**
  * Generates a unique 4-character game code.
@@ -34,6 +34,10 @@ export async function createGame(host: Player): Promise<string> {
         players: [host],
         status: 'lobby',
         gameCode: gameId,
+        settings: {
+            maxScore: 30,
+            maxRounds: 10,
+        },
     };
 
     try {
@@ -129,5 +133,29 @@ export async function startGame(gameId: string): Promise<void> {
     } catch (error) {
         console.error("Error starting game: ", error);
         throw new Error("Could not start game.");
+    }
+}
+
+/**
+ * Updates the game settings.
+ * @param {string} gameId - The ID of the game to update.
+ * @param {Partial<GameSettings>} settings - The settings to update.
+ */
+export async function updateGameSettings(gameId: string, settings: Partial<GameSettings>): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    const updateData: { [key: string]: any } = {};
+
+    if (settings.maxScore !== undefined) {
+        updateData['settings.maxScore'] = settings.maxScore;
+    }
+    if (settings.maxRounds !== undefined) {
+        updateData['settings.maxRounds'] = settings.maxRounds;
+    }
+
+    try {
+        await updateDoc(gameRef, updateData);
+    } catch (error) {
+        console.error("Error updating game settings:", error);
+        throw new Error("Could not update game settings.");
     }
 }

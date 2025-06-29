@@ -12,10 +12,16 @@ export type Card = {
   description: string;
 };
 
+export type GameSettings = {
+  maxScore: number;
+  maxRounds: number;
+};
+
 export type Game = {
     id: string;
     hostId: string;
     players: Player[];
     status: 'lobby' | 'playing' | 'finished';
     gameCode: string;
+    settings?: GameSettings;
 };
