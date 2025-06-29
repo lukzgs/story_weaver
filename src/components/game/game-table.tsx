@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -54,18 +53,18 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
   const allPlayersHaveSubmitted = submittedCards?.length === players.length;
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-6">
+    <div className="flex-1 flex flex-col items-center justify-between gap-4">
       <div className="w-full max-w-2xl">
         <PromptDisplay 
           isStoryteller={amIStoryteller}
           prompt={prompt}
         />
       </div>
-      <div className="flex justify-center items-center flex-wrap gap-6 w-full max-w-5xl min-h-[30vh] px-4">
+      <div className="flex justify-center items-center flex-wrap gap-6 w-full max-w-6xl min-h-[35vh] px-4">
         {orderedSubmittedCards.map(({ card }, index) => (
           <div 
             key={card.id}
-            className="w-48 animate-fade-in-card"
+            className="w-52 animate-fade-in-card"
             style={{ animationDelay: `${index * 100}ms` }}
           >
             <DepictaCard card={card} isFaceDown={!revealed} />

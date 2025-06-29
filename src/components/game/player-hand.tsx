@@ -34,7 +34,7 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
           <div
             key={card.id}
             className={cn(
-                "w-1/6 max-w-[140px] transition-transform duration-300 cursor-pointer",
+                "w-1/6 max-w-[160px] transition-transform duration-300 cursor-pointer",
                 !disabled && "hover:-translate-y-4"
             )}
             onClick={() => handleCardClick(card)}
