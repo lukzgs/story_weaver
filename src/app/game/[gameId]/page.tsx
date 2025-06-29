@@ -124,26 +124,33 @@ export default function GamePage() {
         spectators={game.spectators} 
         submittedCards={game.submittedCards}
       />
-      <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 flex h-10 items-center justify-center gap-2 rounded-lg border bg-muted px-2 z-10">
-          <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
-          <p className="text-lg font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
-              <Copy className="h-4 w-4" />
-          </Button>
-        </div>
-        <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
-          <LanguageToggle />
-          <ThemeToggle />
-        </div>
-        <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10 hidden md:inline-flex" onClick={handleLeaveGame}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {t('leaveGameButton')}
-        </Button>
-        <Button variant="outline" size="icon" className="absolute top-4 left-4 z-10 md:hidden" onClick={handleLeaveGame}>
-          <ArrowLeft className="h-4 w-4" />
-          <span className="sr-only">{t('leaveGameButton')}</span>
-        </Button>
+      <main className="flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
+        <header className="grid grid-cols-3 items-center w-full">
+            <div className="flex justify-start">
+                <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={handleLeaveGame}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    {t('leaveGameButton')}
+                </Button>
+                <Button variant="outline" size="icon" className="md:hidden h-10 w-10" onClick={handleLeaveGame}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">{t('leaveGameButton')}</span>
+                </Button>
+            </div>
+            <div className="flex justify-center">
+                <div className="flex h-10 items-center justify-center gap-2 rounded-lg border bg-muted px-2">
+                    <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
+                    <p className="text-lg font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
+                        <Copy className="h-4 w-4" />
+                    </Button>
+                </div>
+            </div>
+            <div className="flex justify-end items-center gap-2">
+                <LanguageToggle />
+                <ThemeToggle />
+            </div>
+        </header>
+        
         <GameTable 
           gameId={gameId}
           storyteller={storyteller}
