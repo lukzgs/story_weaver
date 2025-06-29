@@ -51,6 +51,7 @@ const translations = {
     errorJoiningGameDescription: "Could not join the game. Please check the code and try again.",
     gameNotFoundErrorTitle: "Game not found",
     gameNotFoundErrorDescription: "The game you are trying to join does not exist.",
+    errorPermissionDeniedDescription: "Permission denied. Please check your Firestore security rules to allow writes.",
   },
   pt: {
     or: 'OU',
@@ -103,6 +104,7 @@ const translations = {
     errorJoiningGameDescription: "Não foi possível entrar no jogo. Verifique o código e tente novamente.",
     gameNotFoundErrorTitle: "Jogo não encontrado",
     gameNotFoundErrorDescription: "O jogo que você está tentando entrar não existe.",
+    errorPermissionDeniedDescription: "Permissão negada. Verifique suas regras de segurança do Firestore para permitir a escrita.",
   },
 };
 

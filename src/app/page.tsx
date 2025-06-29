@@ -157,10 +157,14 @@ export default function HomePage() {
         router.push(`/lobby/${gameId}`);
     } catch (error) {
         console.error("Error creating game:", error);
+        let description = t('errorCreatingGameDescription');
+        if (error instanceof Error && (error as any).code === 'permission-denied') {
+            description = t('errorPermissionDeniedDescription');
+        }
         toast({
             variant: 'destructive',
             title: t('errorCreatingGameTitle'),
-            description: t('errorCreatingGameDescription'),
+            description,
         });
         setIsCreating(false);
     }
@@ -195,10 +199,14 @@ export default function HomePage() {
         router.push(`/lobby/${gameId}`);
     } catch (error) {
         console.error("Error joining game:", error);
+        let description = t('errorJoiningGameDescription');
+        if (error instanceof Error && (error as any).code === 'permission-denied') {
+            description = t('errorPermissionDeniedDescription');
+        }
         toast({
             variant: 'destructive',
             title: t('errorJoiningGameTitle'),
-            description: t('errorJoiningGameDescription'),
+            description,
         });
         setIsJoining(false);
     }
