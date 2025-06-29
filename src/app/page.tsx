@@ -3,24 +3,15 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguageToggle } from '@/components/language-toggle';
 import { auth } from '@/lib/firebase';
 import { signInAnonymously, updateProfile } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ArrowRight, PlusCircle } from 'lucide-react';
 import { createGame, joinGame, getGame } from '@/lib/game-service';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
-// Component for whimsical floating shapes
-const FloatingShape = ({ className, animationDelay }: { className: string; animationDelay?: string }) => (
-  <div
-    className={`absolute rounded-full bg-accent/20 blur-2xl -z-10 animate-blob ${className}`}
-    style={{ animationDelay }}
-  />
-);
 
 export default function Home() {
   const [playerName, setPlayerName] = useState('');
@@ -109,60 +100,51 @@ export default function Home() {
         <ThemeToggle />
       </div>
 
-      <FloatingShape className="w-64 h-64 top-10 left-10" />
-      <FloatingShape className="w-72 h-72 top-1/2 right-10" animationDelay="2s" />
-      <FloatingShape className="w-56 h-56 bottom-10 left-1/4" animationDelay="4s" />
-
-      <Card className="w-full max-w-md shadow-2xl backdrop-blur-sm bg-card/80 border-2 border-primary/20">
+      <Card className="w-full max-w-md bg-card/80 backdrop-blur-md border border-border/20 shadow-2xl">
         <CardHeader className="text-center">
-          <h1 className="font-headline text-6xl font-bold" style={{ color: 'hsl(var(--primary))' }}>Depicta</h1>
-          <CardDescription className="font-body text-lg pt-2">A game of imaginative storytelling</CardDescription>
+          <h1 className="font-headline text-5xl font-bold text-primary">Story Weaver</h1>
+          <CardDescription className="font-body text-base pt-2 text-muted-foreground/90">A game of creative storytelling and surreal art.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="name" className="font-body">Enter your name</Label>
+              <Label htmlFor="name" className="text-lg font-semibold text-foreground/90">Your Name</Label>
               <Input 
                 id="name" 
-                placeholder="Storyteller" 
-                className="font-body text-base"
+                placeholder="Enter your name..." 
+                className="font-body text-base bg-background/50 border-border/50 placeholder:text-muted-foreground/80"
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
                 aria-label="Player Name"
               />
+              <p className="text-xs text-muted-foreground">Your session is anonymous. No personal account needed.</p>
             </div>
-            <Tabs defaultValue="create" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="create">Create Game</TabsTrigger>
-                <TabsTrigger value="join">Join Game</TabsTrigger>
-              </TabsList>
-              <TabsContent value="create">
-                  <CardFooter className="px-0 pt-6">
-                    <Button onClick={handleCreateGame} className="w-full font-headline text-lg" disabled={!playerName.trim() || isLoading}>
-                        {isLoading && loadingAction === 'create' ? <Loader2 className="animate-spin" /> : 'Create a New Game'}
-                    </Button>
-                  </CardFooter>
-              </TabsContent>
-              <TabsContent value="join">
-                <div className="space-y-4 pt-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="game-code">Game Code</Label>
-                        <Input 
-                            id="game-code" 
-                            placeholder="ABCDE" 
-                            value={gameCode}
-                            onChange={(e) => setGameCode(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleJoinGame()}
-                        />
-                    </div>
-                </div>
-                <CardFooter className="px-0 pt-6">
-                    <Button onClick={handleJoinGame} className="w-full font-headline text-lg" disabled={!playerName.trim() || !gameCode.trim() || isLoading}>
-                        {isLoading && loadingAction === 'join' ? <Loader2 className="animate-spin" /> : 'Join Existing Game'}
-                    </Button>
-                </CardFooter>
-              </TabsContent>
-            </Tabs>
+            
+            <Button onClick={handleCreateGame} className="w-full text-lg" disabled={!playerName.trim() || isLoading}>
+                {isLoading && loadingAction === 'create' ? <Loader2 className="animate-spin" /> : <PlusCircle />}
+                Create Game
+            </Button>
+
+            <div className="flex items-center gap-2">
+              <div className="h-px flex-1 bg-border/50" />
+              <span className="text-xs text-muted-foreground">OR</span>
+              <div className="h-px flex-1 bg-border/50" />
+            </div>
+            
+            <div className="flex w-full items-center gap-2">
+                <Input 
+                    id="game-code" 
+                    placeholder="Enter 4-letter game code..." 
+                    className="font-body text-base bg-background/50 border-border/50 placeholder:text-muted-foreground/80"
+                    value={gameCode}
+                    onChange={(e) => setGameCode(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleJoinGame()}
+                />
+                <Button onClick={handleJoinGame} disabled={!playerName.trim() || !gameCode.trim() || isLoading}>
+                    {isLoading && loadingAction === 'join' ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+                    Join Game
+                </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
