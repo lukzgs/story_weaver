@@ -29,10 +29,19 @@ async function generateUniqueGameCode(): Promise<string> {
 export async function createGame(host: Player): Promise<string> {
     const gameId = await generateUniqueGameCode();
 
+    // Create a new, clean player object for the host on the server-side.
+    // This makes the logic more robust and ensures the host identity is permanent.
+    const hostPlayer: Player = {
+        id: host.id,
+        name: host.name,
+        score: 0,
+        avatar: host.avatar,
+    };
+
     const newGame: Game = {
         id: gameId,
-        hostId: host.id,
-        players: [host],
+        hostId: hostPlayer.id, // Explicitly use the clean object's ID.
+        players: [hostPlayer], // Add the clean object to the players array.
         status: 'lobby',
         gameCode: gameId,
         settings: {
