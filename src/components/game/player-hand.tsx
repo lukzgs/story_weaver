@@ -49,7 +49,7 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
 
       {/* Mobile Carousel View */}
       <div className="md:hidden flex justify-center">
-        <Carousel className="w-full max-w-sm">
+        <Carousel className="w-full max-w-sm" opts={{ loop: true }}>
           <CarouselContent className="-ml-1">
             {cards.map((card) => (
               <CarouselItem key={card.id} className="pl-1 basis-1/2">
