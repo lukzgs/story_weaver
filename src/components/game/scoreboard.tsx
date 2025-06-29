@@ -1,10 +1,10 @@
 'use client';
 import type { Player, SubmittedCard } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Crown, CheckCircle } from 'lucide-react';
+import { Crown, CheckCircle, BookOpen } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 
-export function Scoreboard({ players, spectators, submittedCards }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[] }) {
+export function Scoreboard({ players, spectators, submittedCards, hostId }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[], hostId: string }) {
   const { t } = useLanguage();
 
   return (
@@ -35,9 +35,15 @@ export function Scoreboard({ players, spectators, submittedCards }: { players: P
                       <span className="sr-only">{t('cardSubmitted')}</span>
                     </div>
                   )}
+                   {player.id === hostId && (
+                    <div title={t('host')}>
+                      <Crown className="w-5 h-5 text-yellow-500" />
+                      <span className="sr-only">{t('host')}</span>
+                    </div>
+                  )}
                   {player.isStoryteller && (
                     <div title={t('storytellerLabel')}>
-                      <Crown className="w-5 h-5 text-yellow-500" />
+                      <BookOpen className="w-5 h-5 text-primary" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
                     </div>
                   )}

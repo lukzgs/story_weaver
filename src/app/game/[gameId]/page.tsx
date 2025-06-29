@@ -127,6 +127,7 @@ export default function GamePage() {
     <div className="flex flex-col md:flex-row h-screen w-full bg-background font-body">
       <Scoreboard 
         players={game.players} 
+        hostId={game.hostId}
         spectators={game.spectators} 
         submittedCards={game.submittedCards}
       />
