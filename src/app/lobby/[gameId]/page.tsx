@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import type { Game, Player } from '@/lib/types';
+import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Crown, Copy, Play } from 'lucide-react';
@@ -17,10 +17,10 @@ import { useToast } from '@/hooks/use-toast';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { startGame, updateGameSettings } from '@/lib/game-service';
-import type { GameSettings } from '@/lib/types';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
+    const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const router = useRouter();
     const params = useParams();
@@ -53,6 +53,12 @@ export default function LobbyPage() {
         return () => unsubscribe();
     }, [gameId, router, t, toast]);
 
+    useEffect(() => {
+        if (game && !currentSettings) {
+            setCurrentSettings(game.settings ?? { maxScore: 30, maxRounds: 10 });
+        }
+    }, [game, currentSettings]);
+
     const handleStartGame = async () => {
         if (!game) return;
         setIsStarting(true);
@@ -77,7 +83,11 @@ export default function LobbyPage() {
         })
     }
 
-    const handleSettingsChange = async (key: keyof GameSettings, value: number) => {
+    const handleSettingsChange = (key: keyof GameSettings, value: number) => {
+        setCurrentSettings(prev => prev ? { ...prev, [key]: value } : null);
+    }
+    
+    const handleSettingsCommit = async (key: keyof GameSettings, value: number) => {
         if (!game) return;
         try {
             await updateGameSettings(game.id, { [key]: value });
@@ -90,7 +100,7 @@ export default function LobbyPage() {
         }
     }
 
-    if (!game || !user) {
+    if (!game || !user || !currentSettings) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -134,13 +144,14 @@ export default function LobbyPage() {
                                 <div className="space-y-3">
                                     <div className="flex justify-between items-center">
                                         <Label htmlFor="max-score">{t('pointsToWinLabel')}</Label>
-                                        <span className="w-12 text-center font-bold text-primary text-lg">{game.settings?.maxScore ?? 30}</span>
+                                        <span className="w-12 text-center font-bold text-primary text-lg">{currentSettings.maxScore}</span>
                                     </div>
                                     <Slider
                                         id="max-score"
                                         disabled={!isHost}
-                                        value={[game.settings?.maxScore ?? 30]}
-                                        onValueCommit={(value) => handleSettingsChange('maxScore', value[0])}
+                                        value={[currentSettings.maxScore]}
+                                        onValueChange={(value) => handleSettingsChange('maxScore', value[0])}
+                                        onValueCommit={(value) => handleSettingsCommit('maxScore', value[0])}
                                         max={50}
                                         min={20}
                                         step={5}
@@ -149,13 +160,14 @@ export default function LobbyPage() {
                                 <div className="space-y-3">
                                      <div className="flex justify-between items-center">
                                         <Label htmlFor="max-rounds">{t('maxRoundsLabel')}</Label>
-                                        <span className="w-12 text-center font-bold text-primary text-lg">{game.settings?.maxRounds ?? 10}</span>
+                                        <span className="w-12 text-center font-bold text-primary text-lg">{currentSettings.maxRounds}</span>
                                     </div>
                                     <Slider
                                         id="max-rounds"
                                         disabled={!isHost}
-                                        value={[game.settings?.maxRounds ?? 10]}
-                                        onValueCommit={(value) => handleSettingsChange('maxRounds', value[0])}
+                                        value={[currentSettings.maxRounds]}
+                                        onValueChange={(value) => handleSettingsChange('maxRounds', value[0])}
+                                        onValueCommit={(value) => handleSettingsCommit('maxRounds', value[0])}
                                         max={25}
                                         min={5}
                                         step={1}
