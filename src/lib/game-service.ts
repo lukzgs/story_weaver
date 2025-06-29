@@ -133,8 +133,8 @@ export async function startGame(gameId: string): Promise<void> {
 
             const gameData = gameSnap.data() as Game;
 
-            // Randomly select the first storyteller
-            const storytellerIndex = Math.floor(Math.random() * gameData.players.length);
+            // For testing, the host is always the first storyteller.
+            const storytellerIndex = gameData.players.findIndex(p => p.id === gameData.hostId);
             const updatedPlayers = gameData.players.map((p, index) => ({
                 ...p,
                 isStoryteller: index === storytellerIndex
