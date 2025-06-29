@@ -11,9 +11,14 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Initialize Firebase for SSR
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const firestore = getFirestore(app);
-const auth = getAuth(app);
+// To prevent crashes when Firebase credentials are not set, initialization is commented out.
+// To enable Firebase, please fill in your credentials in the .env file and uncomment the lines below.
 
-export { app, firestore, auth };
+// const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+// const firestore = app ? getFirestore(app) : null;
+// const auth = app ? getAuth(app) : null;
+
+// Mock exports to prevent breaking imports across the app.
+export const app = null;
+export const firestore = null;
+export const auth = null;
