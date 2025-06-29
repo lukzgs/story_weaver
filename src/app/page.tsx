@@ -1,3 +1,4 @@
+
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -112,7 +113,7 @@ export default function Home() {
               <Input 
                 id="name" 
                 placeholder="Enter your name..." 
-                className="font-body text-base bg-background/50 border-border/50 placeholder:text-muted-foreground/80"
+                className="font-body text-base bg-background border-border/50 placeholder:text-muted-foreground/80"
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
                 aria-label="Player Name"
@@ -135,7 +136,7 @@ export default function Home() {
                 <Input 
                     id="game-code" 
                     placeholder="Enter 4-letter game code..." 
-                    className="font-body text-base bg-background/50 border-border/50 placeholder:text-muted-foreground/80"
+                    className="font-body text-base bg-background border-border/50 placeholder:text-muted-foreground/80"
                     value={gameCode}
                     onChange={(e) => setGameCode(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleJoinGame()}

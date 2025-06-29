@@ -1,10 +1,11 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 240 100% 98%;
+    --background: 280 8% 90%;
     --foreground: 240 10% 3.9%;
     --card: 240 67% 97%;
     --card-foreground: 240 10% 3.9%;
