@@ -100,7 +100,7 @@ export default function Home() {
         <ThemeToggle />
       </div>
 
-      <Card className="w-full max-w-md bg-card/80 backdrop-blur-md border border-border/20 shadow-2xl">
+      <Card className="w-full max-w-md bg-card/80 backdrop-blur-md border border-border shadow-2xl">
         <CardHeader className="text-center p-10">
           <h1 className="font-headline text-5xl font-bold text-primary">Depicta</h1>
           <CardDescription className="font-body text-base pt-2 text-muted-foreground/90">A game of creative storytelling and surreal art.</CardDescription>
