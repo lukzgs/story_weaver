@@ -61,11 +61,11 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
           prompt={prompt}
         />
       </div>
-      <div className="flex justify-center items-center flex-wrap gap-4 w-full max-w-5xl min-h-[25vh] px-4">
+      <div className="flex justify-center items-center flex-wrap gap-6 w-full max-w-5xl min-h-[30vh] px-4">
         {orderedSubmittedCards.map(({ card }, index) => (
           <div 
             key={card.id}
-            className="w-36 animate-fade-in-card"
+            className="w-48 animate-fade-in-card"
             style={{ animationDelay: `${index * 100}ms` }}
           >
             <DepictaCard card={card} isFaceDown={!revealed} />
