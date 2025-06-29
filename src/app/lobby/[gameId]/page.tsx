@@ -152,7 +152,7 @@ export default function LobbyPage() {
                                         value={[currentSettings.maxScore]}
                                         onValueChange={(value) => handleSettingsChange('maxScore', value[0])}
                                         onValueCommit={(value) => handleSettingsCommit('maxScore', value[0])}
-                                        max={50}
+                                        max={150}
                                         min={20}
                                         step={5}
                                     />
