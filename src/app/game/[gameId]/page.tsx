@@ -7,7 +7,7 @@ import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
@@ -83,6 +83,14 @@ export default function GamePage() {
   const handleCardSubmitted = (submittedCard: Card) => {
     setHand(prevHand => prevHand.filter(card => card.id !== submittedCard.id));
   };
+  
+  const copyGameCode = () => {
+    if (!game?.gameCode) return;
+    navigator.clipboard.writeText(game.gameCode.toUpperCase());
+    toast({
+        description: t('gameCodeCopied'),
+    })
+  }
 
 
   if (!game || !user) {
@@ -114,9 +122,15 @@ export default function GamePage() {
         players={game.players} 
         spectators={game.spectators} 
         submittedCards={game.submittedCards}
-        gameCode={game.gameCode}
       />
       <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4">
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center justify-center gap-2 rounded-lg border bg-muted p-2 z-10">
+          <p className="text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
+          <p className="text-lg font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
+              <Copy className="h-4 w-4" />
+          </Button>
+        </div>
         <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
           <LanguageToggle />
           <ThemeToggle />

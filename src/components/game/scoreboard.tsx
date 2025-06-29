@@ -2,38 +2,17 @@
 'use client';
 import type { Player, SubmittedCard } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Crown, CheckCircle, Copy } from 'lucide-react';
+import { Crown, CheckCircle } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
 
-export function Scoreboard({ players, spectators, submittedCards, gameCode }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[], gameCode?: string }) {
+export function Scoreboard({ players, spectators, submittedCards }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[] }) {
   const { t } = useLanguage();
-  const { toast } = useToast();
-
-  const copyGameCode = () => {
-    if (!gameCode) return;
-    navigator.clipboard.writeText(gameCode.toUpperCase());
-    toast({
-        description: t('gameCodeCopied'),
-    })
-  }
 
   return (
     <aside className="w-64 h-full bg-card border-r p-4 flex flex-col gap-4 overflow-y-auto">
       <div>
         <h2 className="font-headline text-3xl font-bold text-center text-primary">{t('scoreboardTitle')}</h2>
         
-        {gameCode && (
-          <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border bg-muted p-2">
-              <p className="text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
-              <p className="text-lg font-bold tracking-widest text-foreground">{gameCode.toUpperCase()}</p>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
-                  <Copy className="h-4 w-4" />
-              </Button>
-          </div>
-        )}
-
         <div className="flex flex-col gap-3 mt-4">
           {players.sort((a,b) => b.score - a.score).map((player) => {
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
