@@ -1,9 +1,12 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
 import type { Player, Card } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
 const mockPlayers: Player[] = [
   { id: '1', name: 'Aeliana', score: 12, isStoryteller: true },
@@ -31,7 +34,13 @@ export default function GameShell() {
   return (
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">
       <Scoreboard players={players} />
-      <main className="flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4">
+      <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4">
+        <Button asChild variant="outline" size="sm" className="absolute top-4 left-4 z-10">
+            <Link href="/">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Voltar
+            </Link>
+        </Button>
         <GameTable 
           storyteller={storyteller}
           selectedCardForPrompt={selectedCard}
