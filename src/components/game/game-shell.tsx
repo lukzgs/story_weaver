@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { LanguageToggle } from '../language-toggle';
 import { ThemeToggle } from '../theme-toggle';
+import { useLanguage } from '@/context/language-context';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -24,6 +25,7 @@ export default function GameShell({ gameId }: { gameId: string }) {
   const [hand, setHand] = useState(mockHand);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const router = useRouter();
+  const { t } = useLanguage();
 
   useEffect(() => {
     // Mock game data since Firebase is removed
@@ -72,7 +74,7 @@ export default function GameShell({ gameId }: { gameId: string }) {
         </div>
         <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10" onClick={handleLeaveGame}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Leave Game
+          {t('leaveGameButton')}
         </Button>
         <GameTable 
           storyteller={storyteller}

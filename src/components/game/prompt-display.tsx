@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast"
 import { Wand2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
+import { useLanguage } from '@/context/language-context';
 
 interface PromptDisplayProps {
   isStoryteller: boolean;
@@ -12,16 +13,15 @@ interface PromptDisplayProps {
 }
 
 export function PromptDisplay({ isStoryteller, cardDescription }: PromptDisplayProps) {
-  const [prompt, setPrompt] = useState('The storyteller is choosing a prompt...');
+  const { t } = useLanguage();
+  const [prompt, setPrompt] = useState(t('storytellerChoosingPrompt'));
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    // Reset prompt if not storyteller
-    if (!isStoryteller) {
-        setPrompt('The storyteller is choosing a prompt...');
-    }
-  }, [isStoryteller]);
+    // Reset prompt if not storyteller or when language changes
+    setPrompt(t('storytellerChoosingPrompt'));
+  }, [isStoryteller, t]);
 
   const handleGeneratePrompt = async () => {
     setIsLoading(true);
@@ -35,10 +35,10 @@ export function PromptDisplay({ isStoryteller, cardDescription }: PromptDisplayP
       console.error('Failed to generate prompt:', error);
       toast({
         variant: "destructive",
-        title: "Oh no! Something went wrong.",
-        description: "The AI failed to generate a prompt. Please try again.",
+        title: t('promptErrorTitle'),
+        description: t('promptErrorDescription'),
       });
-      setPrompt('Could not generate a prompt. Please try again.');
+      setPrompt(t('promptGenerationFailed'));
     }
     setIsLoading(false);
   };
@@ -57,7 +57,7 @@ export function PromptDisplay({ isStoryteller, cardDescription }: PromptDisplayP
       {isStoryteller && (
         <Button onClick={handleGeneratePrompt} disabled={isLoading} size="sm" className="mt-2">
           <Wand2 className="mr-2 h-4 w-4" />
-          {isLoading ? 'Generating...' : 'Generate AI Prompt'}
+          {isLoading ? t('generatingPrompt') : t('generateAIPrompt')}
         </Button>
       )}
     </div>

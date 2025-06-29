@@ -5,6 +5,7 @@ import type { Player, Card as CardType } from '@/lib/types';
 import { PromptDisplay } from './prompt-display';
 import { DepictaCard } from './depicta-card';
 import { Button } from '../ui/button';
+import { useLanguage } from '@/context/language-context';
 
 interface GameTableProps {
   storyteller?: Player;
@@ -22,6 +23,7 @@ const mockPlayedCards: CardType[] = [
 export function GameTable({ storyteller, selectedCardForPrompt, amIStoryteller }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
   const [playedCards, setPlayedCards] = useState(mockPlayedCards);
+  const { t } = useLanguage();
   
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-6">
@@ -40,7 +42,7 @@ export function GameTable({ storyteller, selectedCardForPrompt, amIStoryteller }
       </div>
        <div className="h-10">
         {playedCards.length > 0 && (
-            <Button onClick={() => setRevealed(!revealed)}>{revealed ? 'Reset Round' : 'Reveal Cards'}</Button>
+            <Button onClick={() => setRevealed(!revealed)}>{revealed ? t('resetRound') : t('revealCards')}</Button>
         )}
        </div>
     </div>

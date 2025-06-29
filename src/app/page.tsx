@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, PlusCircle, LogIn } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useLanguage } from "@/context/language-context";
 
 interface InitialCardProps {
     playerName: string;
@@ -32,29 +33,30 @@ function InitialCard({
     isCreating,
     isJoining,
 }: InitialCardProps) {
+    const { t } = useLanguage();
 
     return (
         <div className="flex flex-col items-center justify-center text-center h-full animate-fade-in">
             <UICard className="w-full max-w-lg p-8 shadow-2xl bg-card/80 backdrop-blur-sm border-2 border-border">
                 <CardHeader>
-                    <h1 className="font-headline text-5xl md:text-6xl font-bold text-primary">Depicta</h1>
-                    <CardDescription className="text-muted-foreground text-lg mt-2">A game of imaginative storytelling</CardDescription>
+                    <h1 className="font-headline text-5xl md:text-6xl font-bold text-primary">{t('homeTitle')}</h1>
+                    <CardDescription className="text-muted-foreground text-lg mt-2">{t('homeDescription')}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="text-left">
-                        <Label htmlFor="playerName" className="font-headline text-xl">Your Name</Label>
+                        <Label htmlFor="playerName" className="font-headline text-xl">{t('yourNameLabel')}</Label>
                         <Input
                             id="playerName"
                             value={playerName}
                             onChange={(e) => setPlayerName(e.target.value)}
-                            placeholder="Enter your name..."
+                            placeholder={t('yourNamePlaceholder')}
                             className="mt-2 text-lg bg-background"
                             maxLength={25}
                         />
                         {playerName.length > 0 && playerName.trim().length < 3 ? (
-                            <p className="text-[11px] text-destructive mt-2">Name must be at least 3 characters.</p>
+                            <p className="text-[11px] text-destructive mt-2">{t('nameMinLengthError')}</p>
                         ) : (
-                            <p className="text-[11px] text-muted-foreground mt-2">Your name will be visible to other players.</p>
+                            <p className="text-[11px] text-muted-foreground mt-2">{t('nameVisibilityHint')}</p>
                         )}
                     </div>
                     <div className="space-y-4">
@@ -64,12 +66,12 @@ function InitialCard({
                             ) : (
                                 <PlusCircle className="mr-2 h-6 w-6" />
                             )}
-                            {isCreating ? "Creating..." : "Create Game"}
+                            {isCreating ? t('creatingGameButton') : t('createGameButton')}
                         </Button>
                     </div>
                     <div className="flex items-center space-x-2">
                         <hr className="flex-grow border-border" />
-                        <span className="text-muted-foreground">OR</span>
+                        <span className="text-muted-foreground">{t('or')}</span>
                         <hr className="flex-grow border-border" />
                     </div>
                     <div className="space-y-4">
@@ -77,13 +79,13 @@ function InitialCard({
                             <Input
                                 value={joinCode}
                                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                                placeholder="Enter code..."
+                                placeholder={t('joinCodePlaceholder')}
                                 className="text-lg bg-background"
                                 maxLength={4}
                             />
                             <Button onClick={handleJoinGame} size="lg" className="text-lg" disabled={isJoining || !joinCode || playerName.trim().length < 3}>
                                 {isJoining ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <LogIn className="mr-2 h-6 w-6" />} 
-                                Join Game
+                                {isJoining ? t('joiningGameButton') : t('joinGameButton')}
                             </Button>
                         </div>
                     </div>

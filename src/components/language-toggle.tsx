@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Languages } from "lucide-react"
+import { useLanguage } from "@/context/language-context"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -12,23 +13,22 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 export function LanguageToggle() {
-  // A lógica de internacionalização (i18n) seria adicionada aqui.
-  // Por enquanto, este é um componente de UI.
+  const { setLanguage, t } = useLanguage()
   
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon">
           <Languages className="h-[1.2rem] w-[1.2rem]" />
-          <span className="sr-only">Escolher idioma</span>
+          <span className="sr-only">{t('toggleLanguage')}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => alert("Language set to English")}>
-          English
+        <DropdownMenuItem onClick={() => setLanguage('en')}>
+          {t('english')}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => alert("Idioma definido para Português")}>
-          Português
+        <DropdownMenuItem onClick={() => setLanguage('pt')}>
+          {t('portuguese')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

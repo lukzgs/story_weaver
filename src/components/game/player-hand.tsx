@@ -1,6 +1,7 @@
 'use client';
 import type { Card as CardType } from '@/lib/types';
 import { DepictaCard } from './depicta-card';
+import { useLanguage } from '@/context/language-context';
 
 interface PlayerHandProps {
   cards: CardType[];
@@ -9,9 +10,10 @@ interface PlayerHandProps {
 }
 
 export function PlayerHand({ cards, selectedCard, onSelectCard }: PlayerHandProps) {
+  const { t } = useLanguage();
   return (
     <div className="w-full pb-4">
-      <p className="text-center font-headline text-lg mb-2 text-foreground/80">Your Hand</p>
+      <p className="text-center font-headline text-lg mb-2 text-foreground/80">{t('yourHand')}</p>
       <div className="flex justify-center items-end gap-2 h-[22vh] min-h-[180px]">
         {cards.map((card) => (
           <div
