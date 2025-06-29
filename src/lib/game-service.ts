@@ -218,7 +218,7 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
 }
 
 /**
- * Removes a player or spectator from a game.
+ * Removes a player or spectator from a game. If the host leaves, assigns a new host.
  * @param {string} gameId - The ID of the game to leave.
  * @param {string} userId - The ID of the user leaving.
  * @returns {Promise<void>}
@@ -233,20 +233,29 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
             }
 
             const gameData = gameSnap.data() as Game;
-
+            
+            const wasPlayer = gameData.players.some(p => p.id === userId);
             const updatedPlayers = gameData.players.filter(p => p.id !== userId);
             const updatedSpectators = gameData.spectators?.filter(s => s.id !== userId) ?? [];
 
-            // If the user was actually in the game, update the document.
-            if (updatedPlayers.length < gameData.players.length || updatedSpectators.length < (gameData.spectators?.length ?? 0)) {
-                // If the host leaves, for now we just remove them.
-                // A more complex logic could be to assign a new host or end the game.
-                // If the game becomes empty, it could also be deleted.
-                transaction.update(gameRef, { 
-                    players: updatedPlayers,
-                    spectators: updatedSpectators,
-                });
+            const wasSpectator = (gameData.spectators?.length ?? 0) > updatedSpectators.length;
+
+            if (!wasPlayer && !wasSpectator) {
+                return; // User was not in the game.
             }
+
+            const updates: { [key: string]: any } = {
+                players: updatedPlayers,
+                spectators: updatedSpectators,
+            };
+
+            // If the host left and there are still players...
+            if (wasPlayer && userId === gameData.hostId && updatedPlayers.length > 0) {
+                // ...assign the first player in the list as the new host.
+                updates.hostId = updatedPlayers[0].id;
+            }
+            
+            transaction.update(gameRef, updates);
         });
     } catch (error) {
         console.error("Error leaving game:", error);
