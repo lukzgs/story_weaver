@@ -6,7 +6,7 @@ const firebaseConfig = {
   apiKey: "AIzaSyCIpNiXnbNwXTlPE2LQiEq7lJzSDzO7tTs",
   authDomain: "depicta.firebaseapp.com",
   projectId: "depicta",
-  storageBucket: "depicta.appspot.com",
+  storageBucket: "depicta.firebasestorage.app",
   messagingSenderId: "491974960753",
   appId: "1:491974960753:web:718340c60d361956a11dd0"
 };

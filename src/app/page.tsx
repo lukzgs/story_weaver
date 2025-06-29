@@ -85,7 +85,7 @@ function InitialCard({
                         <div className="flex gap-2">
                             <Input
                                 value={joinCode}
-                                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                                onChange={(e) => setJoinCode(e.target.value.toLowerCase())}
                                 placeholder={t('joinCodePlaceholder')}
                                 className="text-lg"
                                 maxLength={4}
@@ -124,12 +124,17 @@ export default function HomePage() {
         } else {
             signInAnonymously(auth).catch(error => {
                 console.error("Anonymous sign-in failed", error);
+                toast({
+                    variant: 'destructive',
+                    title: 'Authentication Error',
+                    description: 'Could not sign you in. Please refresh the page.',
+                });
             });
         }
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
 
   const setAndStorePlayerName = (name: string) => {
     setPlayerName(name);

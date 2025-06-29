@@ -4,7 +4,7 @@ import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion } from 'firebase
 import type { Player, Game } from './types';
 
 function generateGameCode() {
-    return Math.random().toString(36).substring(2, 6).toUpperCase();
+    return Math.random().toString(36).substring(2, 6).toLowerCase();
 }
 
 export async function createGame(host: Player): Promise<string> {
