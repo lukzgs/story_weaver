@@ -7,40 +7,62 @@ import type { Game, Player } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Crown, Copy, Play } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
-
-const mockPlayers: Player[] = [
-    { id: '1', name: 'Alice', score: 0 },
-    { id: '2', name: 'Bob', score: 0 },
-    { id: '3', name: 'Charlie', score: 0 },
-];
-
-const mockGame: Game = {
-    id: 'mock-game',
-    hostId: '1',
-    players: mockPlayers,
-    status: 'lobby',
-    gameCode: 'MOCK'
-}
+import { auth, firestore } from '@/lib/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { startGame } from '@/lib/game-service';
 
 export default function LobbyPage({ params }: { params: { gameId: string } }) {
-    const [game, setGame] = useState<Game | null>(mockGame);
+    const [game, setGame] = useState<Game | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const router = useRouter();
     const gameId = params.gameId;
     const { t } = useLanguage();
     const { toast } = useToast();
+    const user = auth.currentUser;
+
+    useEffect(() => {
+        if (!gameId) return;
+        const gameRef = doc(firestore, 'games', gameId);
+
+        const unsubscribe = onSnapshot(gameRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const gameData = docSnap.data() as Game;
+                setGame(gameData);
+                if (gameData.status === 'playing') {
+                    router.replace(`/game/${gameId}`);
+                }
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: t('gameNotFoundErrorTitle'),
+                    description: t('gameNotFoundErrorDescription'),
+                });
+                router.push('/');
+            }
+        });
+
+        return () => unsubscribe();
+    }, [gameId, router, t, toast]);
 
     const handleStartGame = async () => {
+        if (!game) return;
         setIsStarting(true);
-        // Simulate a delay for starting the game
-        setTimeout(() => {
-            router.push(`/game/${gameId}`);
-        }, 1000);
+        try {
+            await startGame(game.id);
+        } catch (error) {
+            console.error("Error starting game:", error);
+            toast({
+                variant: 'destructive',
+                title: "Error",
+                description: "Could not start the game. Please try again.",
+            });
+            setIsStarting(false);
+        }
     };
     
     const copyGameCode = () => {
@@ -51,7 +73,7 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
         })
     }
 
-    if (!game) {
+    if (!game || !user) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -60,8 +82,7 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
         );
     }
     
-    // In mock mode, we can assume the user is the host for demonstration
-    const isHost = true;
+    const isHost = game.hostId === user.uid;
 
     return (
         <main className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4 font-body">
@@ -98,6 +119,7 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
                             {game.players.map((player) => (
                                 <div key={player.id} className="flex items-center gap-3 rounded-md bg-background p-2">
                                     <Avatar>
+                                        <AvatarImage src={player.avatar} />
                                         <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <p className="font-medium">{player.name}</p>

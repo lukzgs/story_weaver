@@ -11,21 +11,8 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
-
-const mockPlayers: Player[] = [
-    { id: '1', name: 'Alice', score: 10, isStoryteller: true },
-    { id: '2', name: 'Bob', score: 12 },
-    { id: '3', name: 'Charlie', score: 8 },
-    { id: '4', name: 'Diana', score: 15 },
-];
-
-const mockGame: Game = {
-    id: 'mock-game',
-    hostId: '1',
-    players: mockPlayers,
-    status: 'playing',
-    gameCode: 'MOCK'
-}
+import { auth, firestore } from '@/lib/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -36,15 +23,31 @@ const mockHand: Card[] = [
   { id: 'c6', imageUrl: 'https://placehold.co/280x400.png', description: 'moonlit garden' },
 ];
 
-export default function GameShell({ gameId }: { gameId: string }) {
-  const [game, setGame] = useState<Game | null>(mockGame);
-  const [hand, setHand] = useState(mockHand);
+export default function GamePage({ params }: { params: { gameId: string } }) {
+  const { gameId } = params;
+  const [game, setGame] = useState<Game | null>(null);
+  const [hand, setHand] = useState(mockHand); // Player hand logic not implemented yet
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
-  
-  // Mock user, assuming user ID is '1' (Alice, the host)
-  const mockUserId = '1';
+  const user = auth.currentUser;
+
+  useEffect(() => {
+    if (!gameId || !firestore) return;
+    const gameRef = doc(firestore, 'games', gameId);
+
+    const unsubscribe = onSnapshot(gameRef, (docSnap) => {
+        if (docSnap.exists()) {
+            const gameData = docSnap.data() as Game;
+            setGame(gameData);
+        } else {
+            router.push('/');
+        }
+    });
+
+    return () => unsubscribe();
+  }, [gameId, router]);
+
 
   const storyteller = game?.players.find(p => p.isStoryteller);
 
@@ -52,7 +55,7 @@ export default function GameShell({ gameId }: { gameId: string }) {
     router.push('/');
   };
 
-  if (!game) {
+  if (!game || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -60,7 +63,7 @@ export default function GameShell({ gameId }: { gameId: string }) {
     );
   }
 
-  const amIStoryteller = !!game.players.find(p => p.id === mockUserId && p.isStoryteller);
+  const amIStoryteller = !!game.players.find(p => p.id === user.uid && p.isStoryteller);
 
   return (
     <div className="flex h-screen w-full bg-background font-body overflow-hidden">

@@ -12,6 +12,10 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLanguage } from "@/context/language-context";
 import { useToast } from "@/hooks/use-toast";
+import { auth } from "@/lib/firebase";
+import { signInAnonymously, onAuthStateChanged, type User } from "firebase/auth";
+import { createGame, joinGame, getGame } from "@/lib/game-service";
+import type { Player } from "@/lib/types";
 
 interface InitialCardProps {
     playerName: string;
@@ -103,6 +107,7 @@ export default function HomePage() {
   const [joinCode, setJoinCode] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -112,6 +117,18 @@ export default function HomePage() {
     if (storedName) {
       setPlayerName(storedName);
     }
+
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        if (currentUser) {
+            setUser(currentUser);
+        } else {
+            signInAnonymously(auth).catch(error => {
+                console.error("Anonymous sign-in failed", error);
+            });
+        }
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const setAndStorePlayerName = (name: string) => {
@@ -120,24 +137,69 @@ export default function HomePage() {
   };
 
   const handleCreateGame = async () => {
-    if (playerName.trim().length < 3) return;
+    if (playerName.trim().length < 3 || !user) return;
     setIsCreating(true);
-    // Simulate API call and redirect
-    setTimeout(() => {
-        router.push(`/lobby/mock-game`);
-    }, 1000);
+
+    const player: Player = {
+        id: user.uid,
+        name: playerName,
+        score: 0,
+        avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`
+    };
+
+    try {
+        const gameId = await createGame(player);
+        router.push(`/lobby/${gameId}`);
+    } catch (error) {
+        console.error("Error creating game:", error);
+        toast({
+            variant: 'destructive',
+            title: t('errorCreatingGameTitle'),
+            description: t('errorCreatingGameDescription'),
+        });
+        setIsCreating(false);
+    }
   };
 
   const handleJoinGame = async () => {
-    if (!joinCode || playerName.trim().length < 3) return;
+    if (!joinCode || playerName.trim().length < 3 || !user) return;
     setIsJoining(true);
-    // Simulate API call and redirect
-    setTimeout(() => {
-        router.push(`/lobby/${joinCode.toLowerCase()}`);
-    }, 1000);
+    
+    const gameId = joinCode.toLowerCase();
+
+    try {
+        const gameExists = await getGame(gameId);
+        if (!gameExists) {
+             toast({
+                variant: 'destructive',
+                title: t('gameNotFoundErrorTitle'),
+                description: t('gameNotFoundErrorDescription'),
+            });
+            setIsJoining(false);
+            return;
+        }
+
+        const player: Player = {
+            id: user.uid,
+            name: playerName,
+            score: 0,
+            avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`
+        };
+
+        await joinGame(gameId, player);
+        router.push(`/lobby/${gameId}`);
+    } catch (error) {
+        console.error("Error joining game:", error);
+        toast({
+            variant: 'destructive',
+            title: t('errorJoiningGameTitle'),
+            description: t('errorJoiningGameDescription'),
+        });
+        setIsJoining(false);
+    }
   };
 
-  const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 3;
+  const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 3 || !user;
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-8 md:p-12 font-body">
