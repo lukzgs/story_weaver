@@ -63,6 +63,11 @@ const translations = {
     promptErrorTitle: 'Error',
     promptErrorDescription: 'Could not submit your prompt. Please try again.',
     addBotButton: 'Add Bot',
+    storytellerCard: 'Your Storyteller Card',
+    yourCard: 'Your Card',
+    submitCardButton: 'Submit this Card',
+    promptAlreadySubmitted: 'You have already submitted a prompt for this round.',
+    waitingForPromptToSubmit: 'Waiting for the storyteller to submit a prompt before you can play a card.',
   },
   pt: {
     or: 'OU',
@@ -127,6 +132,11 @@ const translations = {
     promptErrorTitle: 'Erro',
     promptErrorDescription: 'Não foi possível enviar sua dica. Por favor, tente novamente.',
     addBotButton: 'Adicionar Bot',
+    storytellerCard: 'Sua Carta de Narrador',
+    yourCard: 'Sua Carta',
+    submitCardButton: 'Enviar esta Carta',
+    promptAlreadySubmitted: 'Você já enviou uma dica para esta rodada.',
+    waitingForPromptToSubmit: 'Aguardando o narrador enviar a dica para que você possa jogar uma carta.',
   },
 };
 

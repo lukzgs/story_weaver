@@ -11,7 +11,6 @@ import { useLanguage } from '@/context/language-context';
 interface GameTableProps {
   gameId: string;
   storyteller?: Player;
-  selectedCardForPrompt: CardType | null;
   amIStoryteller: boolean;
   prompt: string | undefined;
 }
@@ -23,7 +22,7 @@ const mockPlayedCards: CardType[] = [
   { id: 'p4', imageUrl: 'https://placehold.co/280x400.png', description: 'mechanical bird' },
 ];
 
-export function GameTable({ gameId, storyteller, selectedCardForPrompt, amIStoryteller, prompt }: GameTableProps) {
+export function GameTable({ gameId, storyteller, amIStoryteller, prompt }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
   const [playedCards, setPlayedCards] = useState(mockPlayedCards);
   const { t } = useLanguage();
@@ -32,10 +31,8 @@ export function GameTable({ gameId, storyteller, selectedCardForPrompt, amIStory
     <div className="flex-1 flex flex-col items-center justify-center gap-6">
       <div className="w-full max-w-2xl">
         <PromptDisplay 
-          gameId={gameId}
           isStoryteller={amIStoryteller}
           prompt={prompt}
-          isCardSelected={!!selectedCardForPrompt}
         />
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl">

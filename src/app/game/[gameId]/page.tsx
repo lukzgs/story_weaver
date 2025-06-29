@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
+import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
@@ -85,7 +86,6 @@ export default function GamePage() {
         <GameTable 
           gameId={gameId}
           storyteller={storyteller}
-          selectedCardForPrompt={selectedCard}
           amIStoryteller={amIStoryteller}
           prompt={game.prompt}
         />
@@ -93,6 +93,14 @@ export default function GamePage() {
           cards={hand}
           selectedCard={selectedCard}
           onSelectCard={handleSelectCard}
+        />
+        <CardViewerDialog 
+          card={selectedCard}
+          isOpen={!!selectedCard}
+          onOpenChange={(open) => { if (!open) setSelectedCard(null) }}
+          isStoryteller={amIStoryteller}
+          gameId={gameId}
+          promptSubmitted={!!game.prompt}
         />
       </main>
     </div>
