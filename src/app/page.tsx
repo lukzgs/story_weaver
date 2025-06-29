@@ -85,7 +85,7 @@ function InitialCard({
                         <div className="flex gap-2">
                             <Input
                                 value={joinCode}
-                                onChange={(e) => setJoinCode(e.target.value.toLowerCase())}
+                                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                                 placeholder={t('joinCodePlaceholder')}
                                 className="text-lg"
                                 maxLength={4}

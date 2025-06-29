@@ -77,7 +77,7 @@ export default function LobbyPage() {
     
     const copyGameCode = () => {
         if (!game?.gameCode) return;
-        navigator.clipboard.writeText(game.gameCode);
+        navigator.clipboard.writeText(game.gameCode.toUpperCase());
         toast({
             description: t('gameCodeCopied'),
         })
@@ -131,7 +131,7 @@ export default function LobbyPage() {
                 <CardContent className="space-y-6">
                     <div className="flex items-center justify-center gap-4 rounded-lg border bg-muted p-4">
                         <p className="text-sm font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
-                        <p className="text-2xl font-bold tracking-widest text-foreground">{game.gameCode}</p>
+                        <p className="text-2xl font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
                         <Button variant="ghost" size="icon" onClick={copyGameCode}>
                             <Copy className="h-5 w-5" />
                         </Button>
