@@ -103,32 +103,31 @@ export default function Home() {
 
       <Card className="w-full max-w-lg bg-card/80 backdrop-blur-md border-2 border-border shadow-2xl">
         <CardHeader className="text-center p-12">
-          <h1 className="font-headline text-5xl font-bold text-primary">Depicta</h1>
-          <CardDescription className="font-body text-base pt-2 text-muted-foreground/90">A game of creative storytelling and surreal art.</CardDescription>
+          <h1 className="font-headline text-5xl font-bold text-primary md:text-6xl">Depicta</h1>
+          <CardDescription className="font-body text-lg pt-2 text-muted-foreground/90">A game of creative storytelling and surreal art.</CardDescription>
         </CardHeader>
         <CardContent className="p-12 pt-0">
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-lg font-semibold text-foreground/90">Your Name</Label>
+              <Label htmlFor="name" className="font-headline text-xl font-medium text-foreground">Your Name</Label>
               <Input 
                 id="name" 
                 placeholder="Enter your name..." 
-                className="font-body text-base bg-background border-border/50 placeholder:text-muted-foreground/80"
+                className="font-body text-lg bg-background border-border/50 placeholder:text-muted-foreground"
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
                 aria-label="Player Name"
               />
-              <p className="text-xs text-muted-foreground">Your session is anonymous. No personal account needed.</p>
             </div>
             
-            <Button onClick={handleCreateGame} className="w-full text-lg" disabled={!playerName.trim() || isLoading}>
+            <Button onClick={handleCreateGame} className="w-full text-lg font-medium font-body" disabled={!playerName.trim() || isLoading}>
                 {isLoading && loadingAction === 'create' ? <Loader2 className="animate-spin" /> : <PlusCircle />}
                 Create Game
             </Button>
 
             <div className="flex items-center gap-2">
               <div className="h-px flex-1 bg-border/50" />
-              <span className="text-xs text-muted-foreground">OR</span>
+              <span className="font-body text-sm text-muted-foreground">OR</span>
               <div className="h-px flex-1 bg-border/50" />
             </div>
             
@@ -136,12 +135,12 @@ export default function Home() {
                 <Input 
                     id="game-code" 
                     placeholder="Enter 4-letter game code..." 
-                    className="font-body text-base bg-background border-border/50 placeholder:text-muted-foreground/80"
+                    className="font-body text-lg bg-background border-border/50 placeholder:text-muted-foreground"
                     value={gameCode}
                     onChange={(e) => setGameCode(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleJoinGame()}
                 />
-                <Button onClick={handleJoinGame} disabled={!playerName.trim() || !gameCode.trim() || isLoading}>
+                <Button onClick={handleJoinGame} className="font-body text-lg font-medium" disabled={!playerName.trim() || !gameCode.trim() || isLoading}>
                     {isLoading && loadingAction === 'join' ? <Loader2 className="animate-spin" /> : <ArrowRight />}
                     Join Game
                 </Button>
