@@ -1,22 +1,39 @@
 'use server';
 import { firestore } from './firebase';
-import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
 import type { Player, Game } from './types';
 
-function generateGameCode() {
-    return Math.random().toString(36).substring(2, 6).toLowerCase();
+/**
+ * Generates a unique 4-character game code.
+ * It ensures the code is not already in use.
+ * @returns {Promise<string>} A unique game code.
+ */
+async function generateUniqueGameCode(): Promise<string> {
+    let gameCode = '';
+    let codeExists = true;
+    while (codeExists) {
+        gameCode = Math.random().toString(36).substring(2, 6).toLowerCase();
+        const gameRef = doc(firestore, 'games', gameCode);
+        const gameSnap = await getDoc(gameRef);
+        codeExists = gameSnap.exists();
+    }
+    return gameCode;
 }
 
+/**
+ * Creates a new game in Firestore.
+ * @param {Player} host - The player creating the game.
+ * @returns {Promise<string>} The ID of the newly created game.
+ */
 export async function createGame(host: Player): Promise<string> {
-    const gameCode = generateGameCode();
-    const gameId = gameCode; 
+    const gameId = await generateUniqueGameCode();
 
     const newGame: Game = {
         id: gameId,
         hostId: host.id,
         players: [host],
         status: 'lobby',
-        gameCode: gameCode,
+        gameCode: gameId,
     };
 
     try {
@@ -24,34 +41,55 @@ export async function createGame(host: Player): Promise<string> {
         return gameId;
     } catch (error) {
         console.error("Error creating game:", error);
-        throw new Error("Could not create game.");
+        throw new Error("Could not create game in the database.");
     }
 }
 
+/**
+ * Adds a player to an existing game.
+ * @param {string} gameId - The ID of the game to join.
+ * @param {Player} player - The player joining the game.
+ * @returns {Promise<void>}
+ */
 export async function joinGame(gameId: string, player: Player): Promise<void> {
     const gameRef = doc(firestore, 'games', gameId);
     try {
-        const gameSnap = await getDoc(gameRef);
-        if (!gameSnap.exists()) {
-            throw new Error("Game not found.");
-        }
-        
-        const gameData = gameSnap.data() as Game;
-        const playerExists = gameData.players.some(p => p.id === player.id);
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) {
+                throw new Error("Game not found.");
+            }
 
-        if (!playerExists) {
-            await updateDoc(gameRef, {
+            const gameData = gameSnap.data() as Game;
+
+            if (gameData.status !== 'lobby') {
+                throw new Error("This game has already started.");
+            }
+
+            const playerExists = gameData.players.some(p => p.id === player.id);
+            if (playerExists) {
+                // Player is already in the game, no need to do anything.
+                return;
+            }
+
+            transaction.update(gameRef, {
                 players: arrayUnion(player)
             });
-        }
+        });
     } catch (error) {
         console.error("Error joining game:", error);
-        throw error;
+        // Re-throw the specific error message from the transaction or a generic one.
+        throw error instanceof Error ? error : new Error("Could not join game.");
     }
 }
 
+/**
+ * Retrieves a game document from Firestore.
+ * @param {string} gameId - The ID of the game to retrieve.
+ * @returns {Promise<Game | null>} The game data or null if not found.
+ */
 export async function getGame(gameId: string): Promise<Game | null> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = doc(firestore, 'games', gameId.toLowerCase());
     const gameSnap = await getDoc(gameRef);
 
     if (gameSnap.exists()) {
@@ -61,13 +99,34 @@ export async function getGame(gameId: string): Promise<Game | null> {
     }
 }
 
-export async function startGame(gameId: string) {
+/**
+ * Starts the game by changing its status to 'playing' and assigning a storyteller.
+ * @param {string} gameId - The ID of the game to start.
+ */
+export async function startGame(gameId: string): Promise<void> {
     const gameRef = doc(firestore, 'games', gameId);
     try {
-        await updateDoc(gameRef, {
-            status: 'playing'
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) {
+                throw new Error("Game not found.");
+            }
+
+            const gameData = gameSnap.data() as Game;
+
+            // Randomly select the first storyteller
+            const storytellerIndex = Math.floor(Math.random() * gameData.players.length);
+            const updatedPlayers = gameData.players.map((p, index) => ({
+                ...p,
+                isStoryteller: index === storytellerIndex
+            }));
+
+            transaction.update(gameRef, {
+                status: 'playing',
+                players: updatedPlayers
+            });
         });
-    } catch(error) {
+    } catch (error) {
         console.error("Error starting game: ", error);
         throw new Error("Could not start game.");
     }
