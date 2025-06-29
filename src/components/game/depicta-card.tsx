@@ -19,7 +19,7 @@ export function DepictaCard({ card, isSelected, isFaceDown }: DepictaCardProps) 
   );
 
   return (
-    <div className={cn(cardClasses, "h-full")}>
+    <div className={cardClasses}>
       {isFaceDown ? (
         <WandSparkles className="h-16 w-16 text-primary-foreground/50" />
       ) : (
