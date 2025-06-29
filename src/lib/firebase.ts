@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCIpNiXnbNwXTlPE2LQiEq7lJzSDzO7tTs",
@@ -12,7 +12,14 @@ const firebaseConfig = {
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const firestore = getFirestore(app);
+
+// Using initializeFirestore to enable long-polling as a potential workaround
+// for stubborn connectivity issues, and ignoring undefined properties as a good practice.
+const firestore = initializeFirestore(app, {
+  experimentalForceLongPolling: true,
+  ignoreUndefinedProperties: true,
+});
+
 const auth = getAuth(app);
 
 export { app, firestore, auth };
