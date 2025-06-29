@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Loader2, Users, Crown, Copy, Play } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
@@ -77,11 +77,10 @@ export default function LobbyPage() {
         })
     }
 
-    const handleSettingsChange = async (key: keyof GameSettings, value: string) => {
+    const handleSettingsChange = async (key: keyof GameSettings, value: number) => {
         if (!game) return;
-        const numericValue = parseInt(value, 10);
         try {
-            await updateGameSettings(game.id, { [key]: numericValue });
+            await updateGameSettings(game.id, { [key]: value });
         } catch (error) {
              toast({
                 variant: 'destructive',
@@ -131,42 +130,36 @@ export default function LobbyPage() {
                     {isHost && (
                         <div className="space-y-4 rounded-lg border bg-background/50 p-4">
                             <h3 className="font-headline text-xl text-primary">{t('gameSettingsTitle')}</h3>
-                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="max-score">{t('pointsToWinLabel')}</Label>
-                                    <Select
+                             <div className="grid grid-cols-1 gap-6 pt-2">
+                                <div className="space-y-3">
+                                    <div className="flex justify-between items-center">
+                                        <Label htmlFor="max-score">{t('pointsToWinLabel')}</Label>
+                                        <span className="w-12 text-center font-bold text-primary text-lg">{game.settings?.maxScore ?? 30}</span>
+                                    </div>
+                                    <Slider
+                                        id="max-score"
                                         disabled={!isHost}
-                                        value={String(game.settings?.maxScore ?? 30)}
-                                        onValueChange={(value) => handleSettingsChange('maxScore', value)}
-                                        >
-                                        <SelectTrigger id="max-score" className="text-base">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="20">20</SelectItem>
-                                            <SelectItem value="30">30</SelectItem>
-                                            <SelectItem value="40">40</SelectItem>
-                                            <SelectItem value="50">50</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                                        value={[game.settings?.maxScore ?? 30]}
+                                        onValueCommit={(value) => handleSettingsChange('maxScore', value[0])}
+                                        max={50}
+                                        min={20}
+                                        step={5}
+                                    />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="max-rounds">{t('maxRoundsLabel')}</Label>
-                                    <Select
+                                <div className="space-y-3">
+                                     <div className="flex justify-between items-center">
+                                        <Label htmlFor="max-rounds">{t('maxRoundsLabel')}</Label>
+                                        <span className="w-12 text-center font-bold text-primary text-lg">{game.settings?.maxRounds ?? 10}</span>
+                                    </div>
+                                    <Slider
+                                        id="max-rounds"
                                         disabled={!isHost}
-                                        value={String(game.settings?.maxRounds ?? 10)}
-                                        onValueChange={(value) => handleSettingsChange('maxRounds', value)}
-                                        >
-                                        <SelectTrigger id="max-rounds" className="text-base">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="5">5</SelectItem>
-                                            <SelectItem value="10">10</SelectItem>
-                                            <SelectItem value="15">15</SelectItem>
-                                            <SelectItem value="20">20</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                                        value={[game.settings?.maxRounds ?? 10]}
+                                        onValueCommit={(value) => handleSettingsChange('maxRounds', value[0])}
+                                        max={25}
+                                        min={5}
+                                        step={1}
+                                    />
                                 </div>
                             </div>
                         </div>
