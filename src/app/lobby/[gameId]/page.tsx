@@ -7,76 +7,50 @@ import type { Game, Player } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Crown, Copy, Play } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { auth, firestore } from '@/lib/firebase';
-import { startGame } from '@/lib/game-service';
 import { useToast } from '@/hooks/use-toast';
 
 
 export default function LobbyPage({ params }: { params: { gameId: string } }) {
     const [game, setGame] = useState<Game | null>(null);
     const [isStarting, setIsStarting] = useState(false);
-    const [user, setUser] = useState<User | null>(null);
-    const [authLoading, setAuthLoading] = useState(true);
     const router = useRouter();
     const gameId = params.gameId;
     const { t } = useLanguage();
     const { toast } = useToast();
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            if (!currentUser) {
-                // If user is not authenticated, redirect to home.
-                router.push('/');
-            } else {
-                setUser(currentUser);
-            }
-            setAuthLoading(false);
-        });
-        return () => unsubscribe();
-    }, [router]);
+        // Mock game data since Firebase is disabled
+        const playerName = localStorage.getItem('depicta-playerName') || 'You';
+        const players = [
+            { id: 'player1-id', name: playerName, score: 0 },
+            { id: 'player2-id', name: 'Bot Alice', score: 0 },
+            { id: 'player3-id', name: 'Bot Bob', score: 0 },
+        ];
+        const mockGame: Game = {
+            id: gameId,
+            gameCode: gameId.toUpperCase(),
+            hostId: 'player1-id',
+            players: players,
+            status: 'lobby',
+        };
+        setGame(mockGame);
 
-    useEffect(() => {
-        if (!gameId) return;
+        // If the game was supposed to be playing, redirect
+        if (game?.status === 'playing') {
+            router.push(`/game/${gameId}`);
+        }
+    }, [gameId, router, game?.status]);
 
-        const gameRef = doc(firestore, 'games', gameId);
-        const unsubscribe = onSnapshot(gameRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const gameData = docSnap.data() as Game;
-                // If game has started, redirect to game page.
-                if (gameData.status === 'playing') {
-                    router.push(`/game/${gameId}`);
-                }
-                setGame({ ...gameData, id: docSnap.id });
-            } else {
-                toast({
-                    variant: "destructive",
-                    title: t('gameNotFoundErrorTitle'),
-                    description: t('gameNotFoundErrorDescription'),
-                });
-                router.push('/');
-            }
-        });
-
-        return () => unsubscribe();
-    }, [gameId, router, toast, t]);
 
     const handleStartGame = async () => {
-        if (!game) return;
         setIsStarting(true);
-        try {
-            await startGame(game.id);
-            // Snapshot listener will redirect to game page.
-        } catch (error) {
-            console.error("Error starting game:", error);
-            // Optional: add a toast for this error
-            setIsStarting(false);
-        }
+        // In a real scenario, this would update Firebase.
+        // Here, we just navigate.
+        router.push(`/game/${gameId}`);
     };
     
     const copyGameCode = () => {
@@ -87,7 +61,7 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
         })
     }
 
-    if (authLoading || !game) {
+    if (!game) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -96,7 +70,8 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
         );
     }
     
-    const isHost = user?.uid === game.hostId;
+    // For mock purposes, assume the first player is always the host.
+    const isHost = true;
 
     return (
         <main className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4 font-body">
@@ -130,13 +105,13 @@ export default function LobbyPage({ params }: { params: { gameId: string } }) {
                             {t('players')} ({game.players.length})
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border p-4">
-                            {game.players.map((player) => (
+                            {game.players.map((player, index) => (
                                 <div key={player.id} className="flex items-center gap-3 rounded-md bg-background p-2">
                                     <Avatar>
                                         <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <p className="font-medium">{player.name}</p>
-                                    {game.hostId === player.id && (
+                                    {index === 0 && (
                                         <Crown className="ml-auto h-5 w-5 text-yellow-500" title={t('host')}/>
                                     )}
                                 </div>
