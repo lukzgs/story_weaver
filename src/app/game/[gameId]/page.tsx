@@ -56,6 +56,10 @@ export default function GamePage() {
     router.push('/');
   };
 
+  const handleSelectCard = (card: Card) => {
+    setSelectedCard(prev => prev?.id === card.id ? null : card);
+  };
+
   if (!game || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -88,7 +92,7 @@ export default function GamePage() {
         <PlayerHand 
           cards={hand}
           selectedCard={selectedCard}
-          onSelectCard={setSelectedCard}
+          onSelectCard={handleSelectCard}
         />
       </main>
     </div>
