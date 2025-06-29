@@ -125,7 +125,7 @@ export default function GamePage() {
       />
       <main className="relative flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
         <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center justify-center gap-2 rounded-lg border bg-muted p-2 z-10">
-          <p className="text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
+          <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
           <p className="text-lg font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
               <Copy className="h-4 w-4" />
@@ -135,9 +135,13 @@ export default function GamePage() {
           <LanguageToggle />
           <ThemeToggle />
         </div>
-        <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10" onClick={handleLeaveGame}>
+        <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10 hidden md:inline-flex" onClick={handleLeaveGame}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           {t('leaveGameButton')}
+        </Button>
+        <Button variant="outline" size="icon" className="absolute top-4 left-4 z-10 h-9 w-9 md:hidden" onClick={handleLeaveGame}>
+          <ArrowLeft className="h-4 w-4" />
+          <span className="sr-only">{t('leaveGameButton')}</span>
         </Button>
         <GameTable 
           gameId={gameId}
