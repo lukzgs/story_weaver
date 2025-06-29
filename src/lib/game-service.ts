@@ -234,24 +234,23 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
 
             const gameData = gameSnap.data() as Game;
             
-            const wasPlayer = gameData.players.some(p => p.id === userId);
+            // Filter out the leaving user from players and spectators arrays.
+            // The hostId property of the game is NOT modified. The original host remains the host.
             const updatedPlayers = gameData.players.filter(p => p.id !== userId);
             const updatedSpectators = gameData.spectators?.filter(s => s.id !== userId) ?? [];
 
+            // Check if the user was actually in the game to avoid unnecessary writes.
+            const wasPlayer = gameData.players.length > updatedPlayers.length;
             const wasSpectator = (gameData.spectators?.length ?? 0) > updatedSpectators.length;
 
             if (!wasPlayer && !wasSpectator) {
-                return; // User was not in the game.
+                return; // User was not in the game, do nothing.
             }
-
-            const updates: { [key: string]: any } = {
+            
+            transaction.update(gameRef, {
                 players: updatedPlayers,
                 spectators: updatedSpectators,
-            };
-
-            // The hostId is permanent and does not change, even if the host player leaves.
-            
-            transaction.update(gameRef, updates);
+            });
         });
     } catch (error) {
         console.error("Error leaving game:", error);
