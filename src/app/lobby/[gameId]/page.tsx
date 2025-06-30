@@ -85,8 +85,8 @@ export default function LobbyPage() {
             console.error("Error starting game:", error);
             toast({
                 variant: 'destructive',
-                title: "Error",
-                description: "Could not start the game. Please try again.",
+                title: "Error starting game",
+                description: error instanceof Error ? error.message : "Could not start the game. Please try again.",
             });
             setIsStarting(false);
         }
@@ -229,7 +229,7 @@ export default function LobbyPage() {
                             <Button 
                                 onClick={handleStartGame} 
                                 className="w-full font-headline text-lg" 
-                                disabled={isStarting || game.players.length < 2}
+                                disabled={isStarting || game.players.length < 3}
                             >
                                 {isStarting ? <Loader2 className="animate-spin" /> : <Play />}
                                 {isStarting ? t('startingGameButton') : `${t('startGameButton')} (${game.players.length} ${t('playersCount')})`}
@@ -255,7 +255,6 @@ export default function LobbyPage() {
                     {game.players.map((player) => (
                         <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
                             <Avatar className="h-9 w-9">
-                                <AvatarImage src={player.avatar} />
                                 <AvatarFallback>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <p className="font-medium truncate">{player.name}</p>

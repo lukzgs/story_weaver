@@ -132,6 +132,10 @@ export async function startGame(gameId: string): Promise<void> {
 
             const gameData = gameSnap.data() as Game;
 
+            if (gameData.players.length < 3) {
+                throw new Error("A minimum of 3 players is required to start the game.");
+            }
+
             // For testing, the host is always the first storyteller.
             const storytellerIndex = gameData.players.findIndex(p => p.id === gameData.hostId);
             const updatedPlayers = gameData.players.map((p, index) => ({
@@ -150,6 +154,7 @@ export async function startGame(gameId: string): Promise<void> {
         });
     } catch (error) {
         console.error("Error starting game: ", error);
+        if (error instanceof Error) throw error;
         throw new Error("Could not start game.");
     }
 }
