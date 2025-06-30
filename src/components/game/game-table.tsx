@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -81,7 +80,7 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
         <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
             <CarouselContent>
                 {orderedSubmittedCards.map(({ card }, index) => (
-                    <CarouselItem key={card.id} className="basis-2/3">
+                    <CarouselItem key={card.id} className="basis-full">
                         <div className="p-1 animate-fade-in-card" style={{ animationDelay: `${index * 100}ms` }}>
                             <DepictaCard card={card} isFaceDown={!revealed} />
                         </div>
