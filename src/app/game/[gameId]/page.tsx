@@ -6,14 +6,14 @@ import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
-import type { Player, Card, Game } from '@/lib/types';
+import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Copy, Eye, EyeOff } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, arrayUnion } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { leaveGame } from '@/lib/game-service';
 
@@ -99,6 +99,59 @@ export default function GamePage() {
     })
   }
 
+  const handleAddTestCard = async () => {
+    if (!game) return;
+
+    // Find a player who hasn't submitted a card yet
+    const submittedPlayerIds = game.submittedCards?.map(sc => sc.playerId) || [];
+    
+    // Determine which players are eligible to submit
+    let eligiblePlayers: Player[];
+    if (!game.prompt) {
+      // If no prompt, only the storyteller can submit (and only if they haven't already)
+      const storyteller = game.players.find(p => p.isStoryteller);
+      eligiblePlayers = storyteller && !submittedPlayerIds.includes(storyteller.id) ? [storyteller] : [];
+    } else {
+      // If prompt exists, all non-storytellers who haven't submitted can play
+      eligiblePlayers = game.players.filter(p => !p.isStoryteller && !submittedPlayerIds.includes(p.id));
+    }
+    
+    const playerToSubmit = eligiblePlayers[0];
+
+    if (!playerToSubmit) {
+      toast({
+        title: "Test",
+        description: "No eligible players to submit a card right now.",
+      });
+      return;
+    }
+
+    const testCard: Card = {
+      id: `test_${Date.now()}`,
+      imageUrl: 'https://placehold.co/280x400.png',
+      description: 'test card',
+    };
+
+    try {
+      const gameRef = doc(firestore, 'games', gameId);
+      const submittedCard: SubmittedCard = { playerId: playerToSubmit.id, card: testCard };
+      await updateDoc(gameRef, {
+          submittedCards: arrayUnion(submittedCard)
+      });
+       toast({
+        title: "Test",
+        description: `Added card for ${playerToSubmit.name}.`,
+      });
+    } catch (error) {
+       console.error("Error adding test card:", error);
+       toast({
+        variant: 'destructive',
+        title: "Test Error",
+        description: "Could not add test card.",
+      });
+    }
+  };
+
 
   if (!game || !user) {
     return (
@@ -143,7 +196,7 @@ export default function GamePage() {
                     <span className="sr-only">{t('leaveGameButton')}</span>
                 </Button>
             </div>
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center justify-center gap-2">
                 <div className="flex h-10 items-center justify-center gap-1 rounded-lg border bg-muted px-2">
                     <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
                     <p className="text-lg font-bold tracking-widest text-foreground px-2">
@@ -157,6 +210,7 @@ export default function GamePage() {
                         <Copy className="h-4 w-4" />
                     </Button>
                 </div>
+                <Button onClick={handleAddTestCard} variant="secondary" size="sm">Add Test Card</Button>
             </div>
             <div className="flex justify-end items-center gap-2">
                 <LanguageToggle />
