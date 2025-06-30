@@ -152,6 +152,37 @@ export default function GamePage() {
     }
   };
 
+  const handleRemoveTestCard = async () => {
+    if (!game || !game.submittedCards || game.submittedCards.length === 0) {
+      toast({
+        title: "Test",
+        description: "No submitted cards to remove.",
+      });
+      return;
+    }
+  
+    try {
+      const gameRef = doc(firestore, 'games', gameId);
+      // Create a new array without the last card
+      const newSubmittedCards = game.submittedCards.slice(0, -1);
+      
+      await updateDoc(gameRef, {
+          submittedCards: newSubmittedCards
+      });
+       toast({
+        title: "Test",
+        description: "Removed the last submitted card.",
+      });
+    } catch (error) {
+       console.error("Error removing test card:", error);
+       toast({
+        variant: 'destructive',
+        title: "Test Error",
+        description: "Could not remove the test card.",
+      });
+    }
+  };
+
 
   if (!game || !user) {
     return (
@@ -210,7 +241,10 @@ export default function GamePage() {
                         <Copy className="h-4 w-4" />
                     </Button>
                 </div>
-                <Button onClick={handleAddTestCard} variant="secondary" size="sm">Add Test Card</Button>
+                <div className="flex gap-2">
+                    <Button onClick={handleAddTestCard} variant="secondary" size="sm">Add Test Card</Button>
+                    <Button onClick={handleRemoveTestCard} variant="outline" size="sm">Remove Card</Button>
+                </div>
             </div>
             <div className="flex justify-end items-center gap-2">
                 <LanguageToggle />
