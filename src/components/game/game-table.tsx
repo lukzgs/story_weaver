@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -63,11 +64,11 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
       </div>
 
       {/* Grid for Desktop */}
-      <div className="hidden md:flex justify-center items-center flex-wrap gap-4 md:gap-6 lg:gap-8 fhd:gap-10 w-full max-w-6xl lg:max-w-7xl fhd:max-w-screen-xl flex-1 px-4">
+      <div className="hidden md:flex justify-center items-center flex-wrap gap-4 md:gap-6 lg:gap-8 xl:gap-9 2xl:gap-10 fhd:gap-12 qhd:gap-14 w-full max-w-6xl lg:max-w-7xl fhd:max-w-screen-xl flex-1 px-4">
         {orderedSubmittedCards.map(({ card }, index) => (
           <div 
             key={card.id}
-            className="w-48 md:w-52 lg:w-56 xl:w-60 fhd:w-64 qhd:w-72 animate-fade-in-card"
+            className="w-48 md:w-52 lg:w-56 xl:w-60 2xl:w-64 fhd:w-72 qhd:w-80 animate-fade-in-card"
             style={{ animationDelay: `${index * 100}ms` }}
           >
             <DepictaCard card={card} isFaceDown={!revealed} />
