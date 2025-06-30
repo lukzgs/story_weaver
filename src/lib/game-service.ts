@@ -33,7 +33,6 @@ export async function createGame(host: Player): Promise<string> {
         id: host.id,
         name: host.name,
         score: 0,
-        avatar: host.avatar,
     };
 
     const newGame: Game = {
@@ -284,7 +283,6 @@ export async function addBotToGame(gameId: string): Promise<void> {
                 id: botId,
                 name: botName,
                 score: 0,
-                avatar: `https://api.dicebear.com/8.x/open-peeps/svg?seed=${botId}`
             };
             
             transaction.update(gameRef, {
