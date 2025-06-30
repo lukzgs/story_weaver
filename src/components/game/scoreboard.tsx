@@ -18,7 +18,7 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             return (
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
-                <Avatar className="h-8 w-8 md:h-10 md:w-10 xl:h-12 xl:w-12 2xl:h-14 2xl:w-14">
+                <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
                   <AvatarImage src={player.avatar} />
                   <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
@@ -30,6 +30,12 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">
+                  {player.id === hostId && (
+                    <div title={t('host')}>
+                      <Crown className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-yellow-500" />
+                      <span className="sr-only">{t('host')}</span>
+                    </div>
+                  )}
                   {hasSubmitted && (
                     <div title={t('cardSubmitted')}>
                       <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-green-500" />
@@ -40,12 +46,6 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
                     <div title={t('storytellerLabel')}>
                       <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-primary" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
-                    </div>
-                  )}
-                   {player.id === hostId && (
-                    <div title={t('host')}>
-                      <Crown className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-yellow-500" />
-                      <span className="sr-only">{t('host')}</span>
                     </div>
                   )}
                 </div>
@@ -61,7 +61,7 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3">
               {spectators.map((spectator) => (
               <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
-                  <Avatar className="h-8 w-8 md:h-10 md:w-10 xl:h-12 xl:w-12 2xl:h-14 2xl:w-14">
+                  <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
                     <AvatarImage src={spectator.avatar} />
                     <AvatarFallback>{spectator.name.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>

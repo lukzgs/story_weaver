@@ -254,7 +254,7 @@ export default function LobbyPage() {
                 <CardContent className="space-y-3">
                     {game.players.map((player) => (
                         <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
-                            <Avatar>
+                            <Avatar className="h-9 w-9">
                                 <AvatarImage src={player.avatar} />
                                 <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
