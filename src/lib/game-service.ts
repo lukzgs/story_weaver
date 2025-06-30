@@ -284,7 +284,7 @@ export async function addBotToGame(gameId: string): Promise<void> {
                 id: botId,
                 name: botName,
                 score: 0,
-                avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${botId}`
+                avatar: `https://api.dicebear.com/8.x/open-peeps/svg?seed=${botId}`
             };
             
             transaction.update(gameRef, {

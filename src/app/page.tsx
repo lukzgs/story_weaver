@@ -182,7 +182,7 @@ export default function HomePage() {
         id: user.uid,
         name: playerName,
         score: 0,
-        avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`
+        avatar: `https://api.dicebear.com/8.x/open-peeps/svg?seed=${user.uid}`
     };
 
     try {
@@ -226,7 +226,7 @@ export default function HomePage() {
             id: user.uid,
             name: playerName,
             score: 0,
-            avatar: `https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`
+            avatar: `https://api.dicebear.com/8.x/open-peeps/svg?seed=${user.uid}`
         };
 
         await joinGame(gameId, player);
