@@ -63,8 +63,8 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
     'hidden md:flex flex-wrap justify-center w-full max-w-7xl px-4',
     'gap-4 md:gap-6 lg:gap-8',
     {
-      'flex-1 items-center': numCards > 0 && numCards <= 4, // Center vertically for 1-4 cards
-      'items-start': numCards > 4, // Align to top when wrapping
+      'flex-1 items-center': numCards > 0 && numCards <= 5, // Center vertically for 1-5 cards
+      'items-start': numCards > 5, // Align to top when wrapping
     }
   );
 
