@@ -56,17 +56,19 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
   }, [submittedCards, shuffledPlayerIds]);
 
   const numCards = orderedSubmittedCards.length;
-  // If we have more than 6 cards, they will shrink to fit better.
-  const isCrowded = numCards > 6;
-
+  
   const tableContainerClasses = cn(
-    'hidden md:flex flex-wrap justify-center w-full max-w-7xl px-4',
-    'gap-4 md:gap-6 lg:gap-8',
+    'hidden w-full max-w-7xl px-4 flex-1',
     {
-      'flex-1 items-center': numCards > 0 && numCards <= 5, // Center vertically for 1-5 cards
-      'items-start': numCards > 5, // Align to top when wrapping
+      // For 1-4 cards, use flexbox to center them perfectly
+      'md:flex flex-wrap justify-center items-center gap-4 md:gap-6 lg:gap-8': numCards <= 4,
+      // For 5+ cards, use grid to enforce 4 columns and align to top
+      'md:grid grid-cols-4 content-start justify-items-center gap-4 md:gap-6 lg:gap-8': numCards > 4,
     }
   );
+
+  // If we have more than 8 cards (2 full rows), they will shrink to fit better.
+  const isCrowded = numCards > 8;
 
   return (
     <div className="flex-1 flex flex-col items-center justify-start gap-4 pt-4">
