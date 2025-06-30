@@ -24,7 +24,12 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId 
                   <AvatarFallback>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 overflow-hidden">
-                  <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{player.name}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{player.name}</p>
+                    {player.id === hostId && (
+                        <Crown className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-yellow-500 shrink-0" title={t('host')} />
+                    )}
+                  </div>
                   <p className="text-xs md:text-sm xl:text-base 2xl:text-lg text-muted-foreground">
                     <span className="hidden md:inline">{t('score')} </span>
                     {player.score}
@@ -47,12 +52,6 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId 
                     <div title={t('storytellerLabel')}>
                       <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-primary" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
-                    </div>
-                  )}
-                  {player.id === hostId && (
-                    <div title={t('host')}>
-                      <Crown className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-yellow-500" />
-                      <span className="sr-only">{t('host')}</span>
                     </div>
                   )}
                 </div>

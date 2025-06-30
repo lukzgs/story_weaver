@@ -257,10 +257,12 @@ export default function LobbyPage() {
                             <Avatar className="h-9 w-9">
                                 <AvatarFallback>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                             </Avatar>
-                            <p className="font-medium truncate">{player.name}</p>
-                            {player.id === game.hostId && (
-                                <Crown className="ml-auto h-5 w-5 text-yellow-500" title={t('host')}/>
-                            )}
+                            <div className="flex items-center gap-2 overflow-hidden">
+                              <p className="font-medium truncate">{player.name}</p>
+                              {player.id === game.hostId && (
+                                  <Crown className="h-5 w-5 text-yellow-500 shrink-0" title={t('host')}/>
+                              )}
+                            </div>
                         </div>
                     ))}
                 </CardContent>
