@@ -27,6 +27,12 @@ const shuffleArray = <T,>(array: T[]): T[] => {
     return newArray;
 };
 
+// Helper function to break an array into chunks of a specific size
+const chunk = <T,>(arr: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(arr.length / size) }, (v, i) =>
+    arr.slice(i * size, i * size + size)
+  );
+
 export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards, players, isSpectator }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
 
@@ -57,18 +63,19 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
 
   const numCards = orderedSubmittedCards.length;
   
-  const tableContainerClasses = cn(
-    'hidden w-full max-w-7xl px-4 flex-1',
+  // Chunk cards into rows of 4 for the desktop layout
+  const cardRows = useMemo(() => chunk(orderedSubmittedCards, 4), [orderedSubmittedCards]);
+
+  // Main container for the game table area
+  const desktopViewContainerClasses = cn(
+    'hidden md:flex flex-1 flex-col w-full max-w-7xl px-4',
     {
-      // For 1-4 cards, use flexbox to center them perfectly
-      'md:flex flex-wrap justify-center items-center gap-4 md:gap-6 lg:gap-8': numCards <= 4,
-      // For 5+ cards, use grid to enforce 4 columns and align to top
-      'md:grid grid-cols-4 content-start justify-items-center gap-4 md:gap-6 lg:gap-8': numCards > 4,
+      // Center vertically and horizontally for a single row
+      'items-center justify-center': numCards <= 4,
+      // Align to top for multiple rows
+      'items-center justify-start pt-8': numCards > 4,
     }
   );
-
-  // If we have more than 8 cards (2 full rows), they will shrink to fit better.
-  const isCrowded = numCards > 8;
 
   return (
     <div className="flex-1 flex flex-col items-center justify-start gap-4 pt-4">
@@ -79,22 +86,23 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
         />
       </div>
 
-      {/* Grid for Desktop */}
-      <div className={tableContainerClasses}>
-        {orderedSubmittedCards.map(({ card }, index) => (
-          <div 
-            key={card.id}
-            className={cn(
-                "animate-fade-in-card transition-all duration-300",
-                isCrowded 
-                    ? 'w-40 lg:w-44 xl:w-48' 
-                    : 'w-48 lg:w-52 xl:w-56'
-            )}
-            style={{ animationDelay: `${index * 100}ms` }}
-          >
-            <DepictaCard card={card} isFaceDown={!revealed} />
-          </div>
-        ))}
+      {/* Desktop View with new row logic */}
+      <div className={desktopViewContainerClasses}>
+        <div className="flex flex-col items-center gap-4 md:gap-6 lg:gap-8">
+            {cardRows.map((row, rowIndex) => (
+                <div key={rowIndex} className="flex justify-center items-center gap-4 md:gap-6 lg:gap-8 flex-nowrap">
+                    {row.map(({ card }, cardIndex) => (
+                        <div
+                            key={card.id}
+                            className="animate-fade-in-card w-48 lg:w-52 xl:w-56"
+                            style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
+                        >
+                            <DepictaCard card={card} isFaceDown={!revealed} />
+                        </div>
+                    ))}
+                </div>
+            ))}
+        </div>
       </div>
       
       {/* Carousel for Mobile */}
