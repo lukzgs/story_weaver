@@ -36,16 +36,16 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
                       <span className="sr-only">{t('cardSubmitted')}</span>
                     </div>
                   )}
-                   {player.id === hostId && (
-                    <div title={t('host')}>
-                      <Crown className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-yellow-500" />
-                      <span className="sr-only">{t('host')}</span>
-                    </div>
-                  )}
                   {player.isStoryteller && (
                     <div title={t('storytellerLabel')}>
                       <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-primary" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
+                    </div>
+                  )}
+                   {player.id === hostId && (
+                    <div title={t('host')}>
+                      <Crown className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-yellow-500" />
+                      <span className="sr-only">{t('host')}</span>
                     </div>
                   )}
                 </div>
