@@ -200,6 +200,7 @@ export default function GamePage() {
         hostId={game.hostId}
         spectators={game.spectators} 
         submittedCards={game.submittedCards}
+        votes={game.votes}
       />
       <main className="flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
         <header className="grid grid-cols-3 items-center w-full">
