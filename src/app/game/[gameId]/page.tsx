@@ -35,6 +35,7 @@ export default function GamePage() {
   const [hand, setHand] = useState(mockHand); // TODO: Player hand logic should come from Firestore
   const [cardForSubmission, setCardForSubmission] = useState<Card | null>(null);
   const [viewingCard, setViewingCard] = useState<Card | null>(null);
+  const [cardForVoting, setCardForVoting] = useState<SubmittedCard | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -98,6 +99,30 @@ export default function GamePage() {
         description: t('gameCodeCopied'),
     })
   }
+
+  const handleTableCardClick = (cardData: SubmittedCard) => {
+    if (game?.roundState !== 'VOTING') return;
+
+    const amIStoryteller = !!game.players.find(p => p.id === user?.uid && p.isStoryteller);
+    if (amIStoryteller) return;
+
+    const hasVoted = !!game.votes?.some(v => v.voterId === user?.uid);
+    if (hasVoted) {
+        toast({ description: "You have already voted this round." });
+        return;
+    }
+
+    const isMyCard = cardData.playerId === user?.uid;
+    if (isMyCard) {
+        toast({
+            variant: 'destructive',
+            title: "You can't vote for your own card",
+        });
+        return;
+    }
+    
+    setCardForVoting(cardData);
+  };
 
   const handleAddTestCard = async () => {
     if (!game) return;
@@ -202,6 +227,7 @@ export default function GamePage() {
 
   const amIStoryteller = !!game.players.find(p => p.id === user.uid && p.isStoryteller);
   const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
+  const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
 
 
   return (
@@ -257,6 +283,10 @@ export default function GamePage() {
           submittedCards={game.submittedCards}
           players={game.players}
           isSpectator={isSpectator}
+          roundState={game.roundState}
+          userId={user.uid}
+          onCardClick={handleTableCardClick}
+          hasVoted={hasVoted}
         />
         {!isSpectator && (
           <>
@@ -267,7 +297,7 @@ export default function GamePage() {
               onViewCard={handleViewCard}
               disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt)}
             />
-            {/* Dialog for submitting a card */}
+            {/* Dialog for submitting a card from hand */}
             <CardViewerDialog 
               card={cardForSubmission}
               isOpen={!!cardForSubmission}
@@ -279,19 +309,30 @@ export default function GamePage() {
               onCardSubmitted={handleCardSubmitted}
               isCardSubmitted={hasSubmittedCard}
             />
-            {/* Dialog for just viewing a card */}
+            {/* Dialog for just viewing a card from hand */}
             <CardViewerDialog
               card={viewingCard}
               isOpen={!!viewingCard}
               onOpenChange={(open) => { if (!open) setViewingCard(null); }}
               viewOnly={true}
-              // These props are not used in viewOnly mode but are required by the component
-              isStoryteller={false}
+              isStoryteller={false} gameId={gameId} promptSubmitted={false} userId={user.uid} onCardSubmitted={() => {}} isCardSubmitted={false}
+            />
+             {/* Dialog for voting on a card from the table */}
+             <CardViewerDialog
+              isOpen={!!cardForVoting}
+              onOpenChange={(open) => { if (!open) setCardForVoting(null); }}
+              isVotingSession={true}
+              submittedCardForVote={cardForVoting}
+              card={cardForVoting?.card ?? null}
+              hasVoted={hasVoted}
+              amIStoryteller={amIStoryteller}
               gameId={gameId}
-              promptSubmitted={false}
               userId={user.uid}
+              // Unused props for this mode
+              isStoryteller={amIStoryteller}
               onCardSubmitted={() => {}}
               isCardSubmitted={false}
+              promptSubmitted={false}
             />
           </>
         )}

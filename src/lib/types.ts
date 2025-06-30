@@ -18,6 +18,11 @@ export type SubmittedCard = {
   card: Card;
 };
 
+export type Vote = {
+  voterId: string; // The player who voted
+  votedCardPlayerId: string; // The owner of the card that was voted for
+};
+
 export type GameSettings = {
   maxScore: number;
   maxRounds: number;
@@ -29,8 +34,10 @@ export type Game = {
     players: Player[];
     spectators?: Player[];
     status: 'lobby' | 'playing' | 'finished';
+    roundState?: 'STORYTELLER_PROMPT' | 'PLAYER_SUBMISSIONS' | 'VOTING' | 'SCORING';
     gameCode: string;
     settings?: GameSettings;
     prompt?: string;
     submittedCards?: SubmittedCard[];
+    votes?: Vote[];
 };

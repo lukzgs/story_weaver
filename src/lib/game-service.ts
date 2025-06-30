@@ -2,7 +2,7 @@
 'use server';
 import { firestore } from './firebase';
 import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
-import type { Player, Game, GameSettings, Card, SubmittedCard } from './types';
+import type { Player, Game, GameSettings, Card, SubmittedCard, Vote } from './types';
 
 /**
  * Generates a unique 4-character game code.
@@ -141,9 +141,11 @@ export async function startGame(gameId: string): Promise<void> {
 
             transaction.update(gameRef, {
                 status: 'playing',
+                roundState: 'STORYTELLER_PROMPT',
                 players: updatedPlayers,
                 prompt: '',
-                submittedCards: []
+                submittedCards: [],
+                votes: [],
             });
         });
     } catch (error) {
@@ -189,7 +191,8 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
         const submittedCard: SubmittedCard = { playerId: storytellerId, card };
         await updateDoc(gameRef, {
             prompt: prompt,
-            submittedCards: arrayUnion(submittedCard)
+            submittedCards: arrayUnion(submittedCard),
+            roundState: 'PLAYER_SUBMISSIONS'
         });
     } catch (error) {
         console.error("Error submitting prompt:", error);
@@ -206,13 +209,72 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
 export async function submitPlayerCard(gameId: string, playerId: string, card: Card): Promise<void> {
     const gameRef = doc(firestore, 'games', gameId);
     try {
-        const submittedCard: SubmittedCard = { playerId: playerId, card };
-        await updateDoc(gameRef, {
-            submittedCards: arrayUnion(submittedCard)
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) {
+                throw new Error("Game not found.");
+            }
+            const gameData = gameSnap.data() as Game;
+
+            const submittedCard: SubmittedCard = { playerId, card };
+            const updatedSubmittedCards = [...(gameData.submittedCards || []), submittedCard];
+
+            const updates: { [key: string]: any } = {
+                submittedCards: updatedSubmittedCards
+            };
+
+            // If all players have submitted, move to voting phase
+            if (updatedSubmittedCards.length === gameData.players.length) {
+                updates.roundState = 'VOTING';
+            }
+
+            transaction.update(gameRef, updates);
         });
     } catch (error) {
         console.error("Error submitting player card:", error);
         throw new Error("Could not submit card.");
+    }
+}
+
+/**
+ * Submits a vote for a card.
+ * @param gameId The ID of the game.
+ * @param voterId The ID of the player voting.
+ * @param votedForPlayerId The ID of the player who owns the card being voted for.
+ */
+export async function submitVote(gameId: string, voterId: string, votedForPlayerId: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) throw new Error("Game not found.");
+            
+            const gameData = gameSnap.data() as Game;
+            const { players, votes = [] } = gameData;
+            const storyteller = players.find(p => p.isStoryteller);
+
+            if (voterId === storyteller?.id) throw new Error("Storyteller cannot vote.");
+            if (voterId === votedForPlayerId) throw new Error("You cannot vote for your own card.");
+            if (votes.some(v => v.voterId === voterId)) throw new Error("You have already voted.");
+
+            const newVote: Vote = { voterId, votedCardPlayerId: votedForPlayerId };
+            const updatedVotes = [...votes, newVote];
+            
+            const updates: { [key: string]: any } = {
+                votes: updatedVotes
+            };
+
+            const nonStorytellers = players.filter(p => !p.isStoryteller);
+            if (updatedVotes.length === nonStorytellers.length) {
+                updates.roundState = 'SCORING';
+            }
+
+            transaction.update(gameRef, updates);
+        });
+    } catch (error) {
+        console.error("Error submitting vote:", error);
+        if (error instanceof Error) throw error;
+        throw new Error("Could not submit vote.");
     }
 }
 

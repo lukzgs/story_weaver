@@ -2,11 +2,12 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import type { Player, SubmittedCard } from '@/lib/types';
+import type { Player, SubmittedCard, Game } from '@/lib/types';
 import { PromptDisplay } from './prompt-display';
 import { DepictaCard } from './depicta-card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface GameTableProps {
   gameId: string;
@@ -16,6 +17,10 @@ interface GameTableProps {
   submittedCards: SubmittedCard[] | undefined;
   players: Player[];
   isSpectator: boolean;
+  roundState?: Game['roundState'];
+  userId: string;
+  onCardClick: (card: SubmittedCard) => void;
+  hasVoted: boolean;
 }
 
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -33,7 +38,19 @@ const chunk = <T,>(arr: T[], size: number): T[][] =>
     arr.slice(i * size, i * size + size)
   );
 
-export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards, players, isSpectator }: GameTableProps) {
+export function GameTable({ 
+  gameId, 
+  storyteller, 
+  amIStoryteller, 
+  prompt, 
+  submittedCards, 
+  players, 
+  isSpectator,
+  roundState,
+  userId,
+  onCardClick,
+  hasVoted
+}: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
@@ -66,14 +83,17 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
   // Chunk cards into rows of 4 for the desktop layout
   const cardRows = useMemo(() => chunk(orderedSubmittedCards, 4), [orderedSubmittedCards]);
 
+  const isVotingPhase = roundState === 'VOTING';
+  const canPlayerVote = !amIStoryteller && !hasVoted && !isSpectator;
+
   // Main container for the game table area
   const desktopViewContainerClasses = cn(
     'hidden md:flex flex-1 flex-col w-full max-w-7xl px-4',
     {
       // Center vertically and horizontally for a single row
-      'items-center justify-center': numCards <= 4,
+      'items-center justify-center': cardRows.length <= 1,
       // Align to top for multiple rows
-      'items-center justify-start pt-8': numCards > 4,
+      'items-center justify-start pt-8': cardRows.length > 1,
     }
   );
 
@@ -91,15 +111,24 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
         <div className="flex flex-col items-center gap-4 md:gap-6 lg:gap-8">
             {cardRows.map((row, rowIndex) => (
                 <div key={rowIndex} className="flex justify-center items-center gap-4 md:gap-6 lg:gap-8 flex-nowrap">
-                    {row.map(({ card }, cardIndex) => (
+                    {row.map((submittedCard, cardIndex) => {
+                      const isMyCard = submittedCard.playerId === userId;
+                      const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
+
+                      return (
                         <div
-                            key={card.id}
-                            className="animate-fade-in-card w-48 lg:w-52 xl:w-56"
+                            key={submittedCard.card.id}
+                            className={cn(
+                              "animate-fade-in-card w-48 lg:w-52 xl:w-56",
+                              isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105"
+                            )}
                             style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
+                            onClick={() => onCardClick(submittedCard)}
                         >
-                            <DepictaCard card={card} isFaceDown={!revealed} />
+                            <DepictaCard card={submittedCard.card} isFaceDown={!revealed} />
                         </div>
-                    ))}
+                      )
+                    })}
                 </div>
             ))}
         </div>
@@ -109,13 +138,26 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
       <div className="md:hidden w-full flex-1 flex items-center justify-center">
         <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
             <CarouselContent>
-                {orderedSubmittedCards.map(({ card }, index) => (
-                    <CarouselItem key={card.id} className="basis-full">
-                        <div className="p-1 animate-fade-in-card" style={{ animationDelay: `${index * 100}ms` }}>
-                            <DepictaCard card={card} isFaceDown={!revealed} />
+                {orderedSubmittedCards.map((submittedCard, index) => {
+                  const isMyCard = submittedCard.playerId === userId;
+                  const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
+
+                  return (
+                    <CarouselItem key={submittedCard.card.id} className="basis-full">
+                        <div 
+                          className="p-1 animate-fade-in-card" 
+                          style={{ animationDelay: `${index * 100}ms` }}
+                          onClick={() => onCardClick(submittedCard)}
+                        >
+                            <DepictaCard 
+                              card={submittedCard.card} 
+                              isFaceDown={!revealed} 
+                              isSelected={isClickable} // Using isSelected to show a hint
+                            />
                         </div>
                     </CarouselItem>
-                ))}
+                  )
+                })}
             </CarouselContent>
             <CarouselPrevious />
             <CarouselNext />

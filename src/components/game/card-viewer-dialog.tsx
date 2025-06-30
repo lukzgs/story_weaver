@@ -14,10 +14,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
-import type { Card } from '@/lib/types';
+import type { Card, SubmittedCard } from '@/lib/types';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
-import { submitPrompt, submitPlayerCard } from '@/lib/game-service';
+import { submitPrompt, submitPlayerCard, submitVote } from '@/lib/game-service';
 
 interface CardViewerDialogProps {
   card: Card | null;
@@ -25,11 +25,18 @@ interface CardViewerDialogProps {
   onOpenChange: (open: boolean) => void;
   isStoryteller: boolean;
   gameId: string;
-  promptSubmitted: boolean;
   userId: string;
-  onCardSubmitted: (card: Card) => void;
-  isCardSubmitted: boolean;
   viewOnly?: boolean;
+  
+  // For hand submission
+  promptSubmitted?: boolean;
+  onCardSubmitted?: (card: Card) => void;
+  isCardSubmitted?: boolean;
+
+  // For voting
+  isVotingSession?: boolean;
+  submittedCardForVote?: SubmittedCard | null;
+  hasVoted?: boolean;
 }
 
 export function CardViewerDialog({
@@ -38,21 +45,25 @@ export function CardViewerDialog({
   onOpenChange,
   isStoryteller,
   gameId,
-  promptSubmitted,
   userId,
-  onCardSubmitted,
-  isCardSubmitted,
   viewOnly = false,
+  promptSubmitted,
+  onCardSubmitted = () => {},
+  isCardSubmitted,
+  isVotingSession,
+  submittedCardForVote,
+  hasVoted,
 }: CardViewerDialogProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
   const [currentPrompt, setCurrentPrompt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Reset prompt when card changes or dialog opens
+  // Reset internal state when dialog opens
   useEffect(() => {
     if (isOpen) {
         setCurrentPrompt('');
+        setIsSubmitting(false);
     }
   }, [isOpen]);
 
@@ -100,35 +111,60 @@ export function CardViewerDialog({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleVote = async () => {
+    if (!submittedCardForVote) return;
+    setIsSubmitting(true);
+    try {
+      await submitVote(gameId, userId, submittedCardForVote.playerId);
+      onOpenChange(false);
+      toast({
+        description: "Your vote has been submitted!",
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Error Voting',
+        description: error instanceof Error ? error.message : "Could not submit your vote.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const cardToDisplay = isVotingSession ? submittedCardForVote?.card : card;
+
+  if (!cardToDisplay) return null;
+
+  const getDialogTitle = () => {
+    if (viewOnly) return cardToDisplay.description;
+    if (isVotingSession) return "Vote for this card";
+    if (isStoryteller) return t('storytellerCard');
+    return t('yourCard');
   }
-
-  if (!card) return null;
-
-  const dialogTitle = viewOnly
-    ? card.description
-    : (isStoryteller ? t('storytellerCard') : t('yourCard'));
-
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-4">
         <DialogHeader>
           <DialogTitle className={viewOnly ? 'sr-only' : ''}>
-            {dialogTitle}
+            {getDialogTitle()}
           </DialogTitle>
         </DialogHeader>
         <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4">
           <Image
-            src={card.imageUrl}
-            alt={card.description}
+            src={cardToDisplay.imageUrl}
+            alt={cardToDisplay.description}
             fill
             className="object-cover"
             sizes="50vw"
-            data-ai-hint={card.description}
+            data-ai-hint={cardToDisplay.description}
           />
         </div>
         
-        {!viewOnly && (
+        {!viewOnly && !isVotingSession && (
           <>
             {/* Storyteller's view */}
             {isStoryteller && !promptSubmitted && (
@@ -170,6 +206,18 @@ export function CardViewerDialog({
                 </DialogFooter>
             )}
           </>
+        )}
+
+        {isVotingSession && (
+          <DialogFooter>
+            <Button 
+              className="w-full" 
+              onClick={handleVote}
+              disabled={isSubmitting || hasVoted || isStoryteller || submittedCardForVote?.playerId === userId}
+            >
+              {isSubmitting ? <Loader2 className="animate-spin" /> : "Vote for this Card"}
+            </Button>
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>
