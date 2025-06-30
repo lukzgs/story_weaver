@@ -102,26 +102,23 @@ export default function GamePage() {
   const handleAddTestCard = async () => {
     if (!game) return;
 
-    // Find a player who hasn't submitted a card yet
     const submittedPlayerIds = game.submittedCards?.map(sc => sc.playerId) || [];
     
-    // Determine which players are eligible to submit
-    let eligiblePlayers: Player[];
-    if (!game.prompt) {
-      // If no prompt, only the storyteller can submit (and only if they haven't already)
-      const storyteller = game.players.find(p => p.isStoryteller);
-      eligiblePlayers = storyteller && !submittedPlayerIds.includes(storyteller.id) ? [storyteller] : [];
-    } else {
-      // If prompt exists, all non-storytellers who haven't submitted can play
-      eligiblePlayers = game.players.filter(p => !p.isStoryteller && !submittedPlayerIds.includes(p.id));
-    }
+    // Find any player who hasn't submitted a card yet.
+    // Prioritize bots for testing purposes.
+    const nonSubmitters = game.players.filter(p => !submittedPlayerIds.includes(p.id));
     
-    const playerToSubmit = eligiblePlayers[0];
+    let playerToSubmit = nonSubmitters.find(p => p.id.startsWith('bot_'));
+
+    // If no non-submitting bot is found, take any non-submitting player.
+    if (!playerToSubmit) {
+      playerToSubmit = nonSubmitters[0];
+    }
 
     if (!playerToSubmit) {
       toast({
         title: "Test",
-        description: "No eligible players to submit a card right now.",
+        description: "All players have submitted a card.",
       });
       return;
     }
