@@ -13,9 +13,9 @@ import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
-import { doc, onSnapshot, updateDoc, arrayUnion } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { leaveGame } from '@/lib/game-service';
+import { leaveGame, botSubmitCard, botVote } from '@/lib/game-service';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -36,6 +36,8 @@ export default function GamePage() {
   const [cardForSubmission, setCardForSubmission] = useState<Card | null>(null);
   const [viewingCard, setViewingCard] = useState<Card | null>(null);
   const [cardForVoting, setCardForVoting] = useState<SubmittedCard | null>(null);
+  const [isBotSubmitting, setIsBotSubmitting] = useState(false);
+  const [isBotVoting, setIsBotVoting] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -124,84 +126,45 @@ export default function GamePage() {
     setCardForVoting(cardData);
   };
 
-  const handleAddTestCard = async () => {
+  const handleBotSubmitCard = async () => {
     if (!game) return;
-
-    const submittedPlayerIds = game.submittedCards?.map(sc => sc.playerId) || [];
-    
-    // Find any player who hasn't submitted a card yet.
-    // Prioritize bots for testing purposes.
-    const nonSubmitters = game.players.filter(p => !submittedPlayerIds.includes(p.id));
-    
-    let playerToSubmit = nonSubmitters.find(p => p.id.startsWith('bot_'));
-
-    // If no non-submitting bot is found, take any non-submitting player.
-    if (!playerToSubmit) {
-      playerToSubmit = nonSubmitters[0];
-    }
-
-    if (!playerToSubmit) {
+    setIsBotSubmitting(true);
+    try {
+      await botSubmitCard(gameId);
       toast({
         title: "Test",
-        description: "All players have submitted a card.",
-      });
-      return;
-    }
-
-    const testCard: Card = {
-      id: `test_${Date.now()}`,
-      imageUrl: 'https://placehold.co/280x400.png',
-      description: 'test card',
-    };
-
-    try {
-      const gameRef = doc(firestore, 'games', gameId);
-      const submittedCard: SubmittedCard = { playerId: playerToSubmit.id, card: testCard };
-      await updateDoc(gameRef, {
-          submittedCards: arrayUnion(submittedCard)
-      });
-       toast({
-        title: "Test",
-        description: `Added card for ${playerToSubmit.name}.`,
+        description: "A bot has submitted a card.",
       });
     } catch (error) {
-       console.error("Error adding test card:", error);
-       toast({
+      console.error("Error with bot submission:", error);
+      toast({
         variant: 'destructive',
         title: "Test Error",
-        description: "Could not add test card.",
+        description: error instanceof Error ? error.message : "Could not make bot submit card.",
       });
+    } finally {
+      setIsBotSubmitting(false);
     }
   };
 
-  const handleRemoveTestCard = async () => {
-    if (!game || !game.submittedCards || game.submittedCards.length === 0) {
-      toast({
-        title: "Test",
-        description: "No submitted cards to remove.",
-      });
-      return;
-    }
-  
+  const handleBotVote = async () => {
+    if (!game) return;
+    setIsBotVoting(true);
     try {
-      const gameRef = doc(firestore, 'games', gameId);
-      // Create a new array without the last card
-      const newSubmittedCards = game.submittedCards.slice(0, -1);
-      
-      await updateDoc(gameRef, {
-          submittedCards: newSubmittedCards
-      });
+      await botVote(gameId);
        toast({
         title: "Test",
-        description: "Removed the last submitted card.",
+        description: "A bot has voted.",
       });
     } catch (error) {
-       console.error("Error removing test card:", error);
-       toast({
+      console.error("Error with bot voting:", error);
+      toast({
         variant: 'destructive',
         title: "Test Error",
-        description: "Could not remove the test card.",
+        description: error instanceof Error ? error.message : "Could not make bot vote.",
       });
+    } finally {
+      setIsBotVoting(false);
     }
   };
 
@@ -265,8 +228,12 @@ export default function GamePage() {
                     </Button>
                 </div>
                 <div className="flex gap-2">
-                    <Button onClick={handleAddTestCard} variant="secondary" size="sm">Add Test Card</Button>
-                    <Button onClick={handleRemoveTestCard} variant="outline" size="sm">Remove Card</Button>
+                    <Button onClick={handleBotSubmitCard} variant="secondary" size="sm" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
+                        {isBotSubmitting ? <Loader2 className="animate-spin" /> : "Bot: Submit Card"}
+                    </Button>
+                    <Button onClick={handleBotVote} variant="outline" size="sm" disabled={isBotVoting || game.roundState !== 'VOTING'}>
+                        {isBotVoting ? <Loader2 className="animate-spin" /> : "Bot: Vote"}
+                    </Button>
                 </div>
             </div>
             <div className="flex justify-end items-center gap-2">

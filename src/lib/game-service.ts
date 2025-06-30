@@ -356,3 +356,109 @@ export async function addBotToGame(gameId: string): Promise<void> {
         throw error instanceof Error ? error : new Error("Could not add bot to game.");
     }
 }
+
+/**
+ * Makes one available bot submit a card. For testing purposes.
+ * @param {string} gameId - The ID of the game.
+ */
+export async function botSubmitCard(gameId: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) throw new Error("Game not found.");
+            
+            const gameData = gameSnap.data() as Game;
+            if (gameData.roundState !== 'PLAYER_SUBMISSIONS') {
+                throw new Error("It's not the player submission phase.");
+            }
+
+            const submittedPlayerIds = gameData.submittedCards?.map(sc => sc.playerId) || [];
+            const botToAct = gameData.players.find(p => p.id.startsWith('bot_') && !submittedPlayerIds.includes(p.id));
+
+            if (!botToAct) {
+                throw new Error("No available bot to submit a card.");
+            }
+
+            const testCard: Card = {
+              id: `bot_card_${Date.now()}`,
+              imageUrl: 'https://placehold.co/280x400.png',
+              description: 'bot card submission',
+            };
+
+            const submittedCard: SubmittedCard = { playerId: botToAct.id, card: testCard };
+            const updatedSubmittedCards = [...(gameData.submittedCards || []), submittedCard];
+
+            const updates: { [key: string]: any } = {
+                submittedCards: updatedSubmittedCards
+            };
+
+            // If all players have submitted, move to voting phase
+            if (updatedSubmittedCards.length === gameData.players.length) {
+                updates.roundState = 'VOTING';
+            }
+
+            transaction.update(gameRef, updates);
+        });
+    } catch (error) {
+        console.error("Error with bot card submission:", error);
+        if (error instanceof Error) throw error;
+        throw new Error("Could not make bot submit card.");
+    }
+}
+
+/**
+ * Makes one available bot vote for a card. For testing purposes.
+ * @param {string} gameId - The ID of the game.
+ */
+export async function botVote(gameId: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) throw new Error("Game not found.");
+            
+            const gameData = gameSnap.data() as Game;
+            if (gameData.roundState !== 'VOTING') {
+                throw new Error("It's not the voting phase.");
+            }
+            if (!gameData.submittedCards || gameData.submittedCards.length < gameData.players.length) {
+                throw new Error("Not all cards have been submitted yet.");
+            }
+
+            const voterIds = gameData.votes?.map(v => v.voterId) || [];
+            const botToAct = gameData.players.find(p => p.id.startsWith('bot_') && !voterIds.includes(p.id) && !p.isStoryteller);
+
+            if (!botToAct) {
+                throw new Error("No available bot to vote.");
+            }
+
+            // Find a card to vote for that is not the bot's own card.
+            const votableCards = gameData.submittedCards.filter(sc => sc.playerId !== botToAct.id);
+
+            if (votableCards.length === 0) {
+                 throw new Error("No valid card for the bot to vote for.");
+            }
+
+            const cardToVoteFor = votableCards[Math.floor(Math.random() * votableCards.length)];
+
+            const newVote: Vote = { voterId: botToAct.id, votedCardPlayerId: cardToVoteFor.playerId };
+            const updatedVotes = [...(gameData.votes || []), newVote];
+            
+            const updates: { [key:string]: any } = {
+                votes: updatedVotes
+            };
+
+            const nonStorytellers = gameData.players.filter(p => !p.isStoryteller);
+            if (updatedVotes.length === nonStorytellers.length) {
+                updates.roundState = 'SCORING';
+            }
+
+            transaction.update(gameRef, updates);
+        });
+    } catch (error) {
+        console.error("Error with bot voting:", error);
+        if (error instanceof Error) throw error;
+        throw new Error("Could not make bot vote.");
+    }
+}
