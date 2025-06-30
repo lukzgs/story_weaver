@@ -6,6 +6,7 @@ import type { Player, SubmittedCard } from '@/lib/types';
 import { PromptDisplay } from './prompt-display';
 import { DepictaCard } from './depicta-card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { cn } from '@/lib/utils';
 
 interface GameTableProps {
   gameId: string;
@@ -54,8 +55,12 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
           .filter((card): card is SubmittedCard => !!card);
   }, [submittedCards, shuffledPlayerIds]);
 
+  const numCards = orderedSubmittedCards.length;
+  // If we have more than 6 cards, they will shrink to fit better.
+  const isCrowded = numCards > 6;
+
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-4 overflow-hidden">
+    <div className="flex-1 flex flex-col items-center justify-start gap-4 pt-4">
       <div className="w-full max-w-2xl">
         <PromptDisplay 
           isStoryteller={amIStoryteller}
@@ -64,11 +69,16 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
       </div>
 
       {/* Grid for Desktop */}
-      <div className="hidden md:flex justify-center items-center flex-wrap gap-4 md:gap-6 lg:gap-8 xl:gap-9 2xl:gap-10 fhd:gap-12 qhd:gap-14 w-full max-w-6xl lg:max-w-7xl fhd:max-w-screen-xl flex-1 px-4">
+      <div className="hidden md:flex justify-center items-center flex-wrap gap-4 md:gap-6 lg:gap-8 w-full max-w-7xl px-4">
         {orderedSubmittedCards.map(({ card }, index) => (
           <div 
             key={card.id}
-            className="w-48 md:w-52 lg:w-56 xl:w-60 2xl:w-64 fhd:w-72 qhd:w-80 animate-fade-in-card"
+            className={cn(
+                "animate-fade-in-card transition-all duration-300",
+                isCrowded 
+                    ? 'w-40 lg:w-44 xl:w-48' 
+                    : 'w-48 lg:w-52 xl:w-56'
+            )}
             style={{ animationDelay: `${index * 100}ms` }}
           >
             <DepictaCard card={card} isFaceDown={!revealed} />
