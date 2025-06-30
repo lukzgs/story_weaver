@@ -59,6 +59,15 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
   // If we have more than 6 cards, they will shrink to fit better.
   const isCrowded = numCards > 6;
 
+  const tableContainerClasses = cn(
+    'hidden md:flex flex-wrap justify-center w-full max-w-7xl px-4',
+    'gap-4 md:gap-6 lg:gap-8',
+    {
+      'flex-1 items-center': numCards > 0 && numCards <= 4, // Center vertically for 1-4 cards
+      'items-start': numCards > 4, // Align to top when wrapping
+    }
+  );
+
   return (
     <div className="flex-1 flex flex-col items-center justify-start gap-4 pt-4">
       <div className="w-full max-w-2xl">
@@ -69,7 +78,7 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
       </div>
 
       {/* Grid for Desktop */}
-      <div className="hidden md:flex justify-center items-center flex-wrap gap-4 md:gap-6 lg:gap-8 w-full max-w-7xl px-4">
+      <div className={tableContainerClasses}>
         {orderedSubmittedCards.map(({ card }, index) => (
           <div 
             key={card.id}
