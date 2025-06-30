@@ -1,11 +1,11 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
 import type { Player, SubmittedCard } from '@/lib/types';
 import { PromptDisplay } from './prompt-display';
 import { DepictaCard } from './depicta-card';
-import { Button } from '../ui/button';
-import { useLanguage } from '@/context/language-context';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
 interface GameTableProps {
   gameId: string;
@@ -28,17 +28,21 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 
 export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submittedCards, players, isSpectator }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
-  const { t } = useLanguage();
 
-  // Reset revealed state when a new round starts
   useEffect(() => {
-    if (submittedCards && submittedCards.length === 0) {
+    const allPlayersHaveSubmitted = submittedCards && players && submittedCards.length === players.length && players.length > 0;
+
+    if (allPlayersHaveSubmitted) {
+      // Add a short delay for suspense before revealing
+      const timer = setTimeout(() => setRevealed(true), 1500);
+      return () => clearTimeout(timer);
+    } else {
+      // Reset for the next round
       setRevealed(false);
     }
-  }, [submittedCards]);
+  }, [submittedCards, players]);
 
   // Create a stable, shuffled list of all player IDs. This determines the card order on the table.
-  // It only re-shuffles if the player list itself changes (e.g., someone joins/leaves).
   const shuffledPlayerIds = useMemo(() => shuffleArray(players.map(p => p.id)), [players]);
 
   // Map the submitted cards to the stable shuffled order.
@@ -50,17 +54,17 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
           .filter((card): card is SubmittedCard => !!card);
   }, [submittedCards, shuffledPlayerIds]);
 
-  const allPlayersHaveSubmitted = submittedCards?.length === players.length;
-
   return (
-    <div className="flex-1 flex flex-col items-center justify-between gap-4">
+    <div className="flex-1 flex flex-col items-center justify-center gap-4 overflow-hidden">
       <div className="w-full max-w-2xl">
         <PromptDisplay 
           isStoryteller={amIStoryteller}
           prompt={prompt}
         />
       </div>
-      <div className="flex justify-center items-center flex-wrap gap-6 w-full max-w-6xl min-h-[35vh] px-4">
+
+      {/* Grid for Desktop */}
+      <div className="hidden md:flex justify-center items-center flex-wrap gap-6 w-full max-w-6xl flex-1 px-4">
         {orderedSubmittedCards.map(({ card }, index) => (
           <div 
             key={card.id}
@@ -71,11 +75,24 @@ export function GameTable({ gameId, storyteller, amIStoryteller, prompt, submitt
           </div>
         ))}
       </div>
-       <div className="h-10">
-        {allPlayersHaveSubmitted && (
-            <Button onClick={() => setRevealed(!revealed)} disabled={isSpectator}>{revealed ? t('resetRound') : t('revealCards')}</Button>
-        )}
-       </div>
+      
+      {/* Carousel for Mobile */}
+      <div className="md:hidden w-full flex-1 flex items-center justify-center">
+        <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
+            <CarouselContent>
+                {orderedSubmittedCards.map(({ card }, index) => (
+                    <CarouselItem key={card.id} className="basis-2/3">
+                        <div className="p-1 animate-fade-in-card" style={{ animationDelay: `${index * 100}ms` }}>
+                            <DepictaCard card={card} isFaceDown={!revealed} />
+                        </div>
+                    </CarouselItem>
+                ))}
+            </CarouselContent>
+            <CarouselPrevious />
+            <CarouselNext />
+        </Carousel>
+      </div>
+
     </div>
   );
 }
