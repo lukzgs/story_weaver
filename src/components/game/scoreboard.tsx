@@ -8,22 +8,22 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
   const { t } = useLanguage();
 
   return (
-    <aside className="w-full shrink-0 md:w-64 md:h-full bg-card border-b md:border-r md:border-b-0 p-2 md:p-4 flex flex-col gap-4 overflow-y-auto max-h-[20vh] md:max-h-full">
+    <aside className="w-full shrink-0 md:w-64 lg:w-72 xl:w-80 fhd:w-96 md:h-full bg-card border-b md:border-r md:border-b-0 p-2 md:p-4 flex flex-col gap-4 overflow-y-auto max-h-[20vh] md:max-h-full">
       <div>
-        <h2 className="hidden font-headline text-3xl font-bold text-center text-primary md:block">{t('scoreboardTitle')}</h2>
+        <h2 className="hidden font-headline text-3xl xl:text-4xl font-bold text-center text-primary md:block">{t('scoreboardTitle')}</h2>
         
         <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3 md:mt-4">
           {players.sort((a,b) => b.score - a.score).map((player) => {
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             return (
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
-                <Avatar className="h-8 w-8 md:h-10 md:w-10">
+                <Avatar className="h-8 w-8 md:h-10 md:w-10 xl:h-12 xl:w-12">
                   <AvatarImage src={player.avatar} />
                   <AvatarFallback>{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 overflow-hidden">
-                  <p className="font-bold truncate text-sm md:text-base">{player.name}</p>
-                  <p className="text-xs md:text-sm text-muted-foreground">
+                  <p className="font-bold truncate text-sm md:text-base xl:text-lg">{player.name}</p>
+                  <p className="text-xs md:text-sm xl:text-base text-muted-foreground">
                     <span className="hidden md:inline">{t('score')} </span>
                     {player.score}
                   </p>
@@ -31,19 +31,19 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
                 <div className="flex items-center gap-1.5 ml-auto">
                   {hasSubmitted && (
                     <div title={t('cardSubmitted')}>
-                      <CheckCircle className="w-5 h-5 text-green-500" />
+                      <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 text-green-500" />
                       <span className="sr-only">{t('cardSubmitted')}</span>
                     </div>
                   )}
                    {player.id === hostId && (
                     <div title={t('host')}>
-                      <Crown className="w-5 h-5 text-yellow-500" />
+                      <Crown className="w-5 h-5 xl:w-6 xl:h-6 text-yellow-500" />
                       <span className="sr-only">{t('host')}</span>
                     </div>
                   )}
                   {player.isStoryteller && (
                     <div title={t('storytellerLabel')}>
-                      <BookOpen className="w-5 h-5 text-primary" />
+                      <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 text-primary" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
                     </div>
                   )}
@@ -56,16 +56,16 @@ export function Scoreboard({ players, spectators, submittedCards, hostId }: { pl
 
       {spectators && spectators.length > 0 && (
         <div className="mt-2 md:mt-0">
-          <h3 className="font-headline text-lg md:text-2xl font-bold text-center text-primary mb-2">{t('spectators')}</h3>
+          <h3 className="font-headline text-lg md:text-2xl xl:text-3xl font-bold text-center text-primary mb-2">{t('spectators')}</h3>
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3">
               {spectators.map((spectator) => (
               <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
-                  <Avatar className="h-8 w-8 md:h-10 md:w-10">
+                  <Avatar className="h-8 w-8 md:h-10 md:w-10 xl:h-12 xl:w-12">
                     <AvatarImage src={spectator.avatar} />
                     <AvatarFallback>{spectator.name.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 overflow-hidden">
-                    <p className="font-bold truncate text-sm md:text-base">{spectator.name}</p>
+                    <p className="font-bold truncate text-sm md:text-base xl:text-lg">{spectator.name}</p>
                   </div>
               </div>
               ))}

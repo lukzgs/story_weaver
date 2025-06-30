@@ -15,7 +15,7 @@ export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
       return (
         <div className="p-4 rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[120px] flex flex-col justify-center items-center gap-2">
             <p className="text-sm text-muted-foreground">{t('yourPrompt')}</p>
-            <p className="font-headline text-2xl text-foreground">"{prompt}"</p>
+            <p className="font-headline text-2xl lg:text-3xl fhd:text-4xl text-foreground">"{prompt}"</p>
             <p className="text-sm text-muted-foreground mt-2">{t('waitingForPlayers')}</p>
         </div>
       );
@@ -25,7 +25,7 @@ export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
     return (
       <div className="p-4 rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[120px] flex flex-col justify-center items-center">
         <div className="flex flex-col gap-2">
-          <p className="font-headline text-2xl text-foreground">{t('storytellerInstruction')}</p>
+          <p className="font-headline text-2xl lg:text-3xl fhd:text-4xl text-foreground">{t('storytellerInstruction')}</p>
           <p className="text-sm text-muted-foreground">{t('storytellerHint')}</p>
         </div>
       </div>
@@ -37,7 +37,7 @@ export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
     return (
       <div className="p-4 rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[120px] flex flex-col justify-center items-center gap-2">
          <p className="text-sm text-muted-foreground">{t('storytellerPrompt')}</p>
-        <p className="font-headline text-2xl text-foreground">"{prompt}"</p>
+        <p className="font-headline text-2xl lg:text-3xl fhd:text-4xl text-foreground">"{prompt}"</p>
       </div>
     );
   }
@@ -45,7 +45,7 @@ export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
   // Non-storyteller, waiting for prompt
   return (
     <div className="p-4 rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[120px] flex flex-col justify-center items-center">
-      <p className="font-headline text-2xl text-foreground">{t('storytellerChoosingPrompt')}</p>
+      <p className="font-headline text-2xl lg:text-3xl fhd:text-4xl text-foreground">{t('storytellerChoosingPrompt')}</p>
     </div>
   );
 }
