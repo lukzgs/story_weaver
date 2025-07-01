@@ -28,7 +28,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                   <div className="flex items-center gap-1.5">
                     <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{player.name}</p>
                     {player.id === hostId && (
-                        <Crown className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-yellow-500 shrink-0" title={t('host')} />
+                        <Crown className="w-4 h-4 text-yellow-500 shrink-0" title={t('host')} />
                     )}
                   </div>
                   <p className="text-xs md:text-sm xl:text-base 2xl:text-lg text-muted-foreground">
@@ -39,25 +39,25 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                 <div className="flex items-center gap-1.5 ml-auto">
                   {player.isStoryteller && (
                     <div title={t('storytellerLabel')}>
-                      <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-primary" />
+                      <BookOpen className="w-4 h-4 text-primary" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
                     </div>
                   )}
                   {isReady && (
                     <div title={t('playerReadyForNextRound')}>
-                      <FastForward className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-purple-500" />
+                      <FastForward className="w-4 h-4 text-purple-500" />
                       <span className="sr-only">{t('playerReadyForNextRound')}</span>
                     </div>
                   )}
                   {hasVoted && (
                     <div title={t('playerVoted')}>
-                      <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-blue-500" />
+                      <CheckCircle className="w-4 h-4 text-blue-500" />
                       <span className="sr-only">{t('playerVoted')}</span>
                     </div>
                   )}
                   {hasSubmitted && (
                     <div title={t('cardSubmitted')}>
-                      <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-green-500" />
+                      <CheckCircle className="w-4 h-4 text-green-500" />
                       <span className="sr-only">{t('cardSubmitted')}</span>
                     </div>
                   )}
