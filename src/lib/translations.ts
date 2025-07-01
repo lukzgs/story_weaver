@@ -79,6 +79,9 @@ const translations = {
     playerReadyForNextRound: 'Ready for next round',
     readyForNextRoundButton: 'Ready for Next Round',
     waitingForOthersButton: 'Waiting for others...',
+    botSubmitCardButton: 'Bot: Submit Card',
+    botVoteButton: 'Bot: Vote',
+    botNextRoundButton: 'Bot: Next Rnd',
   },
   pt: {
     or: 'OU',
@@ -159,6 +162,9 @@ const translations = {
     playerReadyForNextRound: 'Pronto para a próxima rodada',
     readyForNextRoundButton: 'Pronto para a Próxima Rodada',
     waitingForOthersButton: 'Aguardando os outros...',
+    botSubmitCardButton: 'Bot: Enviar Carta',
+    botVoteButton: 'Bot: Votar',
+    botNextRoundButton: 'Bot: Próx Rodada',
   },
 };
 

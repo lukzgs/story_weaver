@@ -15,7 +15,7 @@ import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound } from '@/lib/game-service';
+import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound } from '@/lib/game-service';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -38,6 +38,7 @@ export default function GamePage() {
   const [cardForVoting, setCardForVoting] = useState<SubmittedCard | null>(null);
   const [isBotSubmitting, setIsBotSubmitting] = useState(false);
   const [isBotVoting, setIsBotVoting] = useState(false);
+  const [isBotGettingReady, setIsBotGettingReady] = useState(false);
   const [isSettingReady, setIsSettingReady] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
@@ -169,6 +170,27 @@ export default function GamePage() {
     }
   };
   
+  const handleBotReady = async () => {
+    if (!game) return;
+    setIsBotGettingReady(true);
+    try {
+      await botReadyForNextRound(gameId);
+       toast({
+        title: "Test",
+        description: "A bot has signaled it's ready for the next round.",
+      });
+    } catch (error) {
+      console.error("Error with bot readying for next round:", error);
+      toast({
+        variant: 'destructive',
+        title: "Test Error",
+        description: error instanceof Error ? error.message : "Could not make bot ready up.",
+      });
+    } finally {
+      setIsBotGettingReady(false);
+    }
+  };
+
   const handlePlayerReady = async () => {
     if (!user) return;
     setIsSettingReady(true);
@@ -262,10 +284,13 @@ export default function GamePage() {
                 </div>
                 <div className="flex gap-2">
                     <Button onClick={handleBotSubmitCard} variant="secondary" size="sm" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
-                        {isBotSubmitting ? <Loader2 className="animate-spin" /> : "Bot: Submit Card"}
+                        {isBotSubmitting ? <Loader2 className="animate-spin" /> : t('botSubmitCardButton')}
                     </Button>
                     <Button onClick={handleBotVote} variant="outline" size="sm" disabled={isBotVoting || game.roundState !== 'VOTING'}>
-                        {isBotVoting ? <Loader2 className="animate-spin" /> : "Bot: Vote"}
+                        {isBotVoting ? <Loader2 className="animate-spin" /> : t('botVoteButton')}
+                    </Button>
+                    <Button onClick={handleBotReady} variant="secondary" size="sm" disabled={isBotGettingReady || game.roundState !== 'REVEAL'}>
+                        {isBotGettingReady ? <Loader2 className="animate-spin" /> : t('botNextRoundButton')}
                     </Button>
                 </div>
             </div>

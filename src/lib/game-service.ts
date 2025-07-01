@@ -469,6 +469,33 @@ export async function botVote(gameId: string): Promise<void> {
 }
 
 /**
+ * Makes one available bot signal they are ready for the next round. For testing purposes.
+ * @param {string} gameId - The ID of the game.
+ */
+export async function botReadyForNextRound(gameId: string): Promise<void> {
+    try {
+        const game = await getGame(gameId);
+        if (!game) throw new Error("Game not found.");
+        if (game.roundState !== 'REVEAL') throw new Error("It's not the round reveal phase.");
+        
+        const readyPlayerIds = game.readyForNextRound || [];
+        const botToAct = game.players.find(p => p.id.startsWith('bot_') && !readyPlayerIds.includes(p.id));
+
+        if (!botToAct) {
+            throw new Error("No available bot to signal readiness.");
+        }
+
+        // This function contains its own transaction and handles all the logic.
+        await playerReadyForNextRound(gameId, botToAct.id);
+
+    } catch (error) {
+        console.error("Error with bot readying up:", error);
+        if (error instanceof Error) throw error;
+        throw new Error("Could not make bot ready up.");
+    }
+}
+
+/**
  * Marks a player as ready for the next round. If all players are ready,
  * it calculates scores, updates player stats, and sets up the next round.
  * @param {string} gameId - The ID of the game.
