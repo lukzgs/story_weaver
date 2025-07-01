@@ -583,9 +583,13 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
             // 2. Check for game winner
             const winner = updatedPlayers.find(p => p.score >= (settings?.maxScore ?? 30));
             if (winner) {
+                const expirationDate = new Date();
+                expirationDate.setDate(expirationDate.getDate() + 1); // Set to expire in 24 hours
+
                 transaction.update(gameRef, {
                     players: updatedPlayers,
                     status: 'finished',
+                    expireAt: expirationDate,
                 });
                 return;
             }

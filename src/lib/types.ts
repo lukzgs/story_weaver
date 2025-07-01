@@ -45,4 +45,5 @@ export type Game = {
     submittedCards?: SubmittedCard[];
     votes?: Vote[];
     readyForNextRound?: string[];
+    expireAt?: any; // Field for Firestore TTL policy
 };
