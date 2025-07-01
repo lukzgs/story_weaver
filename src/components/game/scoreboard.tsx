@@ -14,7 +14,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
         <h2 className="hidden font-headline text-3xl xl:text-4xl 2xl:text-5xl font-bold text-center text-primary md:block">{t('scoreboardTitle')}</h2>
         
         <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3 md:mt-4">
-          {players.sort((a,b) => b.score - a.score).map((player) => {
+          {players.map((player) => {
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             const hasVoted = votes?.some(v => v.voterId === player.id);
             const isReady = readyForNextRound?.includes(player.id);
