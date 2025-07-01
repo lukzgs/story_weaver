@@ -236,14 +236,7 @@ export default function LobbyPage() {
                                 <h4 className="mb-4 text-sm font-medium text-muted-foreground">{t('winConditions')}</h4>
                                 <div className="grid grid-cols-1 gap-y-6">
                                     {/* Max Score */}
-                                    <div className="flex items-start gap-4">
-                                        <Checkbox
-                                            id="useMaxScore"
-                                            checked={currentSettings.useMaxScore}
-                                            onCheckedChange={() => handleConditionToggle('useMaxScore')}
-                                            disabled={!isHost}
-                                            className="mt-1"
-                                        />
+                                    <div className="flex items-center gap-4">
                                         <div className="grid gap-2 w-full">
                                             <div className="flex justify-between items-center">
                                                 <Label htmlFor="max-score" className={!currentSettings.useMaxScore ? 'text-muted-foreground/50' : ''}>
@@ -263,17 +256,16 @@ export default function LobbyPage() {
                                                 max={150} min={20} step={5}
                                             />
                                         </div>
+                                        <Checkbox
+                                            id="useMaxScore"
+                                            checked={currentSettings.useMaxScore}
+                                            onCheckedChange={() => handleConditionToggle('useMaxScore')}
+                                            disabled={!isHost}
+                                        />
                                     </div>
 
                                     {/* Max Rounds */}
-                                    <div className="flex items-start gap-4">
-                                        <Checkbox
-                                            id="useMaxRounds"
-                                            checked={currentSettings.useMaxRounds}
-                                            onCheckedChange={() => handleConditionToggle('useMaxRounds')}
-                                            disabled={!isHost}
-                                            className="mt-1"
-                                        />
+                                    <div className="flex items-center gap-4">
                                         <div className="grid gap-2 w-full">
                                             <div className="flex justify-between items-center">
                                                 <Label htmlFor="max-rounds" className={!currentSettings.useMaxRounds ? 'text-muted-foreground/50' : ''}>
@@ -293,17 +285,16 @@ export default function LobbyPage() {
                                                 max={25} min={5} step={1}
                                             />
                                         </div>
+                                        <Checkbox
+                                            id="useMaxRounds"
+                                            checked={currentSettings.useMaxRounds}
+                                            onCheckedChange={() => handleConditionToggle('useMaxRounds')}
+                                            disabled={!isHost}
+                                        />
                                     </div>
 
                                     {/* Rounds As Storyteller */}
-                                    <div className="flex items-start gap-4">
-                                        <Checkbox
-                                            id="useRoundsAsStoryteller"
-                                            checked={currentSettings.useRoundsAsStoryteller}
-                                            onCheckedChange={() => handleConditionToggle('useRoundsAsStoryteller')}
-                                            disabled={!isHost}
-                                            className="mt-1"
-                                        />
+                                    <div className="flex items-center gap-4">
                                         <div className="grid gap-2 w-full">
                                             <div className="flex justify-between items-center">
                                                 <Label htmlFor="rounds-as-storyteller" className={!currentSettings.useRoundsAsStoryteller ? 'text-muted-foreground/50' : ''}>
@@ -323,6 +314,12 @@ export default function LobbyPage() {
                                                 max={5} min={1} step={1}
                                             />
                                         </div>
+                                        <Checkbox
+                                            id="useRoundsAsStoryteller"
+                                            checked={currentSettings.useRoundsAsStoryteller}
+                                            onCheckedChange={() => handleConditionToggle('useRoundsAsStoryteller')}
+                                            disabled={!isHost}
+                                        />
                                     </div>
                                 </div>
                             </div>
