@@ -46,6 +46,9 @@ export async function createGame(host: Player): Promise<string> {
             maxScore: 30,
             maxRounds: 10,
             roundsAsStoryteller: 2,
+            useMaxScore: true,
+            useMaxRounds: false,
+            useRoundsAsStoryteller: false,
         },
     };
 
@@ -178,6 +181,16 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
     if (settings.roundsAsStoryteller !== undefined) {
         updateData['settings.roundsAsStoryteller'] = settings.roundsAsStoryteller;
     }
+    if (settings.useMaxScore !== undefined) {
+        updateData['settings.useMaxScore'] = settings.useMaxScore;
+    }
+    if (settings.useMaxRounds !== undefined) {
+        updateData['settings.useMaxRounds'] = settings.useMaxRounds;
+    }
+    if (settings.useRoundsAsStoryteller !== undefined) {
+        updateData['settings.useRoundsAsStoryteller'] = settings.useRoundsAsStoryteller;
+    }
+
 
     try {
         await updateDoc(gameRef, updateData);

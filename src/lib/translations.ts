@@ -83,6 +83,9 @@ const translations = {
     botSubmitCardButton: 'Bot: Submit Card',
     botVoteButton: 'Bot: Vote',
     botNextRoundButton: 'Bot: Next Rnd',
+    winConditions: 'Win Conditions',
+    winConditionErrorTitle: "Invalid Selection",
+    winConditionErrorDescription: "At least one win condition must be selected.",
   },
   pt: {
     or: 'OU',
@@ -167,6 +170,9 @@ const translations = {
     botSubmitCardButton: 'Bot: Enviar Carta',
     botVoteButton: 'Bot: Votar',
     botNextRoundButton: 'Bot: Próx Rodada',
+    winConditions: 'Condições de Vitória',
+    winConditionErrorTitle: "Seleção Inválida",
+    winConditionErrorDescription: "Pelo menos uma condição de vitória deve ser selecionada.",
   },
 };
 

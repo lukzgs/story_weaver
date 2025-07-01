@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { startGame, updateGameSettings, addBotToGame, leaveGame } from '@/lib/game-service';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
@@ -61,6 +63,9 @@ export default function LobbyPage() {
                 maxScore: settings?.maxScore ?? 30, 
                 maxRounds: settings?.maxRounds ?? 10,
                 roundsAsStoryteller: settings?.roundsAsStoryteller ?? 2,
+                useMaxScore: settings?.useMaxScore ?? true,
+                useMaxRounds: settings?.useMaxRounds ?? false,
+                useRoundsAsStoryteller: settings?.useRoundsAsStoryteller ?? false,
             });
         }
     }, [game, currentSettings]);
@@ -113,6 +118,50 @@ export default function LobbyPage() {
         if (!game) return;
         try {
             await updateGameSettings(game.id, { [key]: value });
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: "Error",
+                description: "Failed to update game settings.",
+            });
+        }
+    }
+
+    const handleConditionToggle = async (key: 'useMaxScore' | 'useMaxRounds' | 'useRoundsAsStoryteller') => {
+        if (!currentSettings || !game) return;
+    
+        const newSettings = { ...currentSettings };
+        const isUnchecking = newSettings[key];
+        const activeCount = (newSettings.useMaxScore ? 1 : 0) + (newSettings.useMaxRounds ? 1 : 0) + (newSettings.useRoundsAsStoryteller ? 1 : 0);
+    
+        if (isUnchecking && activeCount === 1) {
+            toast({
+                variant: 'destructive',
+                title: t('winConditionErrorTitle'),
+                description: t('winConditionErrorDescription'),
+            });
+            return;
+        }
+    
+        newSettings[key] = !newSettings[key];
+    
+        if (key === 'useMaxRounds' && newSettings.useMaxRounds) {
+            newSettings.useRoundsAsStoryteller = false;
+        }
+        if (key === 'useRoundsAsStoryteller' && newSettings.useRoundsAsStoryteller) {
+            newSettings.useMaxRounds = false;
+        }
+    
+        setCurrentSettings(newSettings);
+        
+        const updatePayload: Partial<GameSettings> = {
+            useMaxScore: newSettings.useMaxScore,
+            useMaxRounds: newSettings.useMaxRounds,
+            useRoundsAsStoryteller: newSettings.useRoundsAsStoryteller,
+        };
+    
+        try {
+            await updateGameSettings(game.id, updatePayload);
         } catch (error) {
              toast({
                 variant: 'destructive',
@@ -183,54 +232,98 @@ export default function LobbyPage() {
                     {isHost && (
                         <div className="space-y-4 rounded-lg border bg-background/50 p-4">
                             <h3 className="font-headline text-xl text-primary">{t('gameSettingsTitle')}</h3>
-                             <div className="grid grid-cols-1 gap-6 pt-2">
-                                <div className="space-y-3">
-                                    <div className="flex justify-between items-center">
-                                        <Label htmlFor="max-score">{t('pointsToWinLabel')}</Label>
-                                        <span className="w-12 text-center font-bold text-primary text-lg">{currentSettings.maxScore}</span>
+                            <div className="pt-2">
+                                <h4 className="mb-4 text-sm font-medium text-muted-foreground">{t('winConditions')}</h4>
+                                <div className="grid grid-cols-1 gap-y-6">
+                                    {/* Max Score */}
+                                    <div className="flex items-start gap-4">
+                                        <Checkbox
+                                            id="useMaxScore"
+                                            checked={currentSettings.useMaxScore}
+                                            onCheckedChange={() => handleConditionToggle('useMaxScore')}
+                                            disabled={!isHost}
+                                            className="mt-1"
+                                        />
+                                        <div className="grid gap-2 w-full">
+                                            <div className="flex justify-between items-center">
+                                                <Label htmlFor="max-score" className={!currentSettings.useMaxScore ? 'text-muted-foreground/50' : ''}>
+                                                    {t('pointsToWinLabel')}
+                                                </Label>
+                                                <span className={cn(
+                                                    "w-12 text-center font-bold text-lg",
+                                                    currentSettings.useMaxScore ? 'text-primary' : 'text-muted-foreground/50'
+                                                )}>{currentSettings.maxScore}</span>
+                                            </div>
+                                            <Slider
+                                                id="max-score"
+                                                disabled={!isHost || !currentSettings.useMaxScore}
+                                                value={[currentSettings.maxScore]}
+                                                onValueChange={(value) => handleSettingsChange('maxScore', value[0])}
+                                                onValueCommit={(value) => handleSettingsCommit('maxScore', value[0])}
+                                                max={150} min={20} step={5}
+                                            />
+                                        </div>
                                     </div>
-                                    <Slider
-                                        id="max-score"
-                                        disabled={!isHost}
-                                        value={[currentSettings.maxScore]}
-                                        onValueChange={(value) => handleSettingsChange('maxScore', value[0])}
-                                        onValueCommit={(value) => handleSettingsCommit('maxScore', value[0])}
-                                        max={150}
-                                        min={20}
-                                        step={5}
-                                    />
-                                </div>
-                                <div className="space-y-3">
-                                     <div className="flex justify-between items-center">
-                                        <Label htmlFor="max-rounds">{t('maxRoundsLabel')}</Label>
-                                        <span className="w-12 text-center font-bold text-primary text-lg">{currentSettings.maxRounds}</span>
+
+                                    {/* Max Rounds */}
+                                    <div className="flex items-start gap-4">
+                                        <Checkbox
+                                            id="useMaxRounds"
+                                            checked={currentSettings.useMaxRounds}
+                                            onCheckedChange={() => handleConditionToggle('useMaxRounds')}
+                                            disabled={!isHost}
+                                            className="mt-1"
+                                        />
+                                        <div className="grid gap-2 w-full">
+                                            <div className="flex justify-between items-center">
+                                                <Label htmlFor="max-rounds" className={!currentSettings.useMaxRounds ? 'text-muted-foreground/50' : ''}>
+                                                    {t('maxRoundsLabel')}
+                                                </Label>
+                                                <span className={cn(
+                                                    "w-12 text-center font-bold text-lg",
+                                                    currentSettings.useMaxRounds ? 'text-primary' : 'text-muted-foreground/50'
+                                                )}>{currentSettings.maxRounds}</span>
+                                            </div>
+                                            <Slider
+                                                id="max-rounds"
+                                                disabled={!isHost || !currentSettings.useMaxRounds}
+                                                value={[currentSettings.maxRounds]}
+                                                onValueChange={(value) => handleSettingsChange('maxRounds', value[0])}
+                                                onValueCommit={(value) => handleSettingsCommit('maxRounds', value[0])}
+                                                max={25} min={5} step={1}
+                                            />
+                                        </div>
                                     </div>
-                                    <Slider
-                                        id="max-rounds"
-                                        disabled={!isHost}
-                                        value={[currentSettings.maxRounds]}
-                                        onValueChange={(value) => handleSettingsChange('maxRounds', value[0])}
-                                        onValueCommit={(value) => handleSettingsCommit('maxRounds', value[0])}
-                                        max={25}
-                                        min={5}
-                                        step={1}
-                                    />
-                                </div>
-                                <div className="space-y-3">
-                                     <div className="flex justify-between items-center">
-                                        <Label htmlFor="rounds-as-storyteller">{t('storytellerRoundsLabel')}</Label>
-                                        <span className="w-12 text-center font-bold text-primary text-lg">{currentSettings.roundsAsStoryteller}</span>
+
+                                    {/* Rounds As Storyteller */}
+                                    <div className="flex items-start gap-4">
+                                        <Checkbox
+                                            id="useRoundsAsStoryteller"
+                                            checked={currentSettings.useRoundsAsStoryteller}
+                                            onCheckedChange={() => handleConditionToggle('useRoundsAsStoryteller')}
+                                            disabled={!isHost}
+                                            className="mt-1"
+                                        />
+                                        <div className="grid gap-2 w-full">
+                                            <div className="flex justify-between items-center">
+                                                <Label htmlFor="rounds-as-storyteller" className={!currentSettings.useRoundsAsStoryteller ? 'text-muted-foreground/50' : ''}>
+                                                    {t('storytellerRoundsLabel')}
+                                                </Label>
+                                                <span className={cn(
+                                                    "w-12 text-center font-bold text-lg",
+                                                    currentSettings.useRoundsAsStoryteller ? 'text-primary' : 'text-muted-foreground/50'
+                                                )}>{currentSettings.roundsAsStoryteller}</span>
+                                            </div>
+                                            <Slider
+                                                id="rounds-as-storyteller"
+                                                disabled={!isHost || !currentSettings.useRoundsAsStoryteller}
+                                                value={[currentSettings.roundsAsStoryteller]}
+                                                onValueChange={(value) => handleSettingsChange('roundsAsStoryteller', value[0])}
+                                                onValueCommit={(value) => handleSettingsCommit('roundsAsStoryteller', value[0])}
+                                                max={5} min={1} step={1}
+                                            />
+                                        </div>
                                     </div>
-                                    <Slider
-                                        id="rounds-as-storyteller"
-                                        disabled={!isHost}
-                                        value={[currentSettings.roundsAsStoryteller]}
-                                        onValueChange={(value) => handleSettingsChange('roundsAsStoryteller', value[0])}
-                                        onValueCommit={(value) => handleSettingsCommit('roundsAsStoryteller', value[0])}
-                                        max={5}
-                                        min={1}
-                                        step={1}
-                                    />
                                 </div>
                             </div>
                         </div>
@@ -273,7 +366,7 @@ export default function LobbyPage() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                    {game.players.sort((a, b) => b.score - a.score).map((player) => (
+                    {game.players.map((player) => (
                         <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
                             <Avatar className="h-9 w-9">
                                 <AvatarFallback>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>

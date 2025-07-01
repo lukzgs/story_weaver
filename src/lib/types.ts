@@ -27,6 +27,9 @@ export type GameSettings = {
   maxScore: number;
   maxRounds: number;
   roundsAsStoryteller: number;
+  useMaxScore: boolean;
+  useMaxRounds: boolean;
+  useRoundsAsStoryteller: boolean;
 };
 
 export type Game = {
