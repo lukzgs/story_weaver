@@ -126,7 +126,6 @@ export function GameTable({
                     {row.map((submittedCard, cardIndex) => {
                       const isMyCard = submittedCard.playerId === userId;
                       const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
-                      const isStorytellerCard = submittedCard.playerId === storyteller?.id;
                       const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
 
                       return (
@@ -134,8 +133,7 @@ export function GameTable({
                           <div
                               className={cn(
                                 "animate-fade-in-card w-48 lg:w-52 xl:w-56",
-                                isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105",
-                                isRevealPhase && isStorytellerCard && "ring-4 ring-green-500 rounded-xl"
+                                isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105"
                               )}
                               style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
                               onClick={() => isClickable && onCardClick(submittedCard)}
@@ -180,7 +178,6 @@ export function GameTable({
                 {orderedSubmittedCards.map((submittedCard, index) => {
                   const isMyCard = submittedCard.playerId === userId;
                   const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
-                  const isStorytellerCard = submittedCard.playerId === storyteller?.id;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   
                   return (
@@ -188,8 +185,7 @@ export function GameTable({
                       <div className="flex flex-col items-center gap-2 p-1">
                         <div 
                           className={cn(
-                            "p-1 animate-fade-in-card w-[80%]",
-                            isRevealPhase && isStorytellerCard && "ring-4 ring-green-500 rounded-xl"
+                            "p-1 animate-fade-in-card w-[80%]"
                           )}
                           style={{ animationDelay: `${index * 100}ms` }}
                           onClick={() => isClickable && onCardClick(submittedCard)}
