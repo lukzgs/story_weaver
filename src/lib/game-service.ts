@@ -41,6 +41,9 @@ export async function createGame(host: Player): Promise<string> {
         avatarColor: AVATAR_COLORS[0],
     };
 
+    const expirationDate = new Date();
+    expirationDate.setHours(expirationDate.getHours() + 48); // Games will expire in 48 hours by default
+
     const newGame: Game = {
         id: gameId,
         hostId: hostPlayer.id,
@@ -56,6 +59,7 @@ export async function createGame(host: Player): Promise<string> {
             useMaxRounds: false,
             useRoundsAsStoryteller: false,
         },
+        expireAt: expirationDate,
     };
 
     try {
