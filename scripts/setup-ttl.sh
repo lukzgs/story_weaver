@@ -4,12 +4,13 @@
 
 echo "Configuring TTL policy for 'games' collection on field 'expireAt'..."
 
-# The 'gcloud firestore fields ttls update' command is idempotent.
+# The 'gcloud firestore fields ttls update' command with '--enable-ttl' is idempotent.
 # It will enable the TTL policy on the specified field. If it's already enabled,
 # it will confirm the existing configuration without making changes.
 gcloud firestore fields ttls update expireAt \
   --collection-group=games \
-  --database='(default)'
+  --database='(default)' \
+  --enable-ttl
 
 echo "TTL policy configuration complete."
 echo "Firestore will now automatically delete documents in the 'games' collection when their 'expireAt' timestamp has passed."
