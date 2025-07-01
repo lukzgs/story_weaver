@@ -2,12 +2,16 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import type { Player, SubmittedCard, Game } from '@/lib/types';
+import type { Player, SubmittedCard, Game, Vote } from '@/lib/types';
 import { PromptDisplay } from './prompt-display';
 import { DepictaCard } from './depicta-card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
+
 
 interface GameTableProps {
   gameId: string;
@@ -21,6 +25,9 @@ interface GameTableProps {
   userId: string;
   onCardClick: (card: SubmittedCard) => void;
   hasVoted: boolean;
+  votes: Vote[] | undefined;
+  onStartNextRound: () => void;
+  isStartingNextRound: boolean;
 }
 
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -49,7 +56,10 @@ export function GameTable({
   roundState,
   userId,
   onCardClick,
-  hasVoted
+  hasVoted,
+  votes,
+  onStartNextRound,
+  isStartingNextRound
 }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
 
@@ -67,7 +77,10 @@ export function GameTable({
   }, [submittedCards, players]);
 
   // Create a stable, shuffled list of all player IDs. This determines the card order on the table.
-  const shuffledPlayerIds = useMemo(() => shuffleArray(players.map(p => p.id)), [players]);
+  const shuffledPlayerIds = useMemo(() => {
+    if (!players || players.length === 0) return [];
+    return shuffleArray(players.map(p => p.id));
+  }, [players]);
 
   // Map the submitted cards to the stable shuffled order.
   const orderedSubmittedCards = useMemo(() => {
@@ -77,13 +90,12 @@ export function GameTable({
           .map(playerId => cardMap.get(playerId))
           .filter((card): card is SubmittedCard => !!card);
   }, [submittedCards, shuffledPlayerIds]);
-
-  const numCards = orderedSubmittedCards.length;
   
   // Chunk cards into rows of 4 for the desktop layout
   const cardRows = useMemo(() => chunk(orderedSubmittedCards, 4), [orderedSubmittedCards]);
 
   const isVotingPhase = roundState === 'VOTING';
+  const isRevealPhase = roundState === 'REVEAL';
   const canPlayerVote = !amIStoryteller && !hasVoted && !isSpectator;
 
   // Main container for the game table area
@@ -91,9 +103,9 @@ export function GameTable({
     'hidden md:flex flex-1 flex-col w-full max-w-7xl px-4',
     {
       // Center vertically and horizontally for a single row
-      'items-center justify-center': cardRows.length <= 1,
+      'items-center justify-center': cardRows.length <= 1 && !isRevealPhase,
       // Align to top for multiple rows
-      'items-center justify-start pt-8': cardRows.length > 1,
+      'items-center justify-start pt-8': cardRows.length > 1 || isRevealPhase,
     }
   );
 
@@ -108,24 +120,51 @@ export function GameTable({
 
       {/* Desktop View with new row logic */}
       <div className={desktopViewContainerClasses}>
-        <div className="flex flex-col items-center gap-4 md:gap-6 lg:gap-8">
+        <div className="flex flex-col items-center gap-8">
             {cardRows.map((row, rowIndex) => (
-                <div key={rowIndex} className="flex justify-center items-center gap-4 md:gap-6 lg:gap-8 flex-nowrap">
+                <div key={rowIndex} className="flex justify-center items-start gap-4 md:gap-6 lg:gap-8 flex-nowrap">
                     {row.map((submittedCard, cardIndex) => {
                       const isMyCard = submittedCard.playerId === userId;
                       const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
+                      const isStorytellerCard = submittedCard.playerId === storyteller?.id;
+                      const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
 
                       return (
-                        <div
-                            key={submittedCard.card.id}
-                            className={cn(
-                              "animate-fade-in-card w-48 lg:w-52 xl:w-56",
-                              isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105"
-                            )}
-                            style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
-                            onClick={() => onCardClick(submittedCard)}
-                        >
-                            <DepictaCard card={submittedCard.card} isFaceDown={!revealed} />
+                        <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
+                          <div
+                              className={cn(
+                                "animate-fade-in-card w-48 lg:w-52 xl:w-56",
+                                isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105",
+                                isRevealPhase && isStorytellerCard && "ring-4 ring-green-500 rounded-xl"
+                              )}
+                              style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
+                              onClick={() => isClickable && onCardClick(submittedCard)}
+                          >
+                              <DepictaCard card={submittedCard.card} isFaceDown={!revealed} />
+                          </div>
+                          {isRevealPhase && (
+                            <div className="flex justify-center items-center space-x-[-10px] h-8">
+                                <TooltipProvider>
+                                {votesForThisCard.map(vote => {
+                                    const voter = players.find(p => p.id === vote.voterId);
+                                    return (
+                                        voter && (
+                                        <Tooltip key={vote.voterId}>
+                                            <TooltipTrigger asChild>
+                                                <Avatar className="h-8 w-8 border-2 border-background">
+                                                    <AvatarFallback>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                </Avatar>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{voter.name}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                        )
+                                    );
+                                })}
+                                </TooltipProvider>
+                            </div>
+                          )}
                         </div>
                       )
                     })}
@@ -141,13 +180,19 @@ export function GameTable({
                 {orderedSubmittedCards.map((submittedCard, index) => {
                   const isMyCard = submittedCard.playerId === userId;
                   const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
-
+                  const isStorytellerCard = submittedCard.playerId === storyteller?.id;
+                  const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                  
                   return (
                     <CarouselItem key={submittedCard.card.id} className="basis-full">
+                      <div className="flex flex-col items-center gap-2 p-1">
                         <div 
-                          className="p-1 animate-fade-in-card" 
+                          className={cn(
+                            "p-1 animate-fade-in-card w-[80%]",
+                            isRevealPhase && isStorytellerCard && "ring-4 ring-green-500 rounded-xl"
+                          )}
                           style={{ animationDelay: `${index * 100}ms` }}
-                          onClick={() => onCardClick(submittedCard)}
+                          onClick={() => isClickable && onCardClick(submittedCard)}
                         >
                             <DepictaCard 
                               card={submittedCard.card} 
@@ -155,6 +200,30 @@ export function GameTable({
                               isSelected={isClickable} // Using isSelected to show a hint
                             />
                         </div>
+                        {isRevealPhase && (
+                           <div className="flex justify-center items-center space-x-[-10px] h-8">
+                                <TooltipProvider>
+                                {votesForThisCard.map(vote => {
+                                    const voter = players.find(p => p.id === vote.voterId);
+                                    return (
+                                        voter && (
+                                        <Tooltip key={vote.voterId}>
+                                            <TooltipTrigger asChild>
+                                                <Avatar className="h-8 w-8 border-2 border-background">
+                                                    <AvatarFallback>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                </Avatar>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{voter.name}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                        )
+                                    );
+                                })}
+                                </TooltipProvider>
+                            </div>
+                        )}
+                      </div>
                     </CarouselItem>
                   )
                 })}
@@ -163,6 +232,18 @@ export function GameTable({
             <CarouselNext />
         </Carousel>
       </div>
+
+      {isRevealPhase && (
+        <div className="mt-8 flex flex-col items-center gap-4 animate-fade-in">
+            <div className="p-4 bg-card rounded-lg shadow-lg text-center">
+                <h3 className="text-2xl font-headline text-primary">Round Over!</h3>
+                <p className="text-muted-foreground">Scores have been updated. Ready for the next round?</p>
+            </div>
+            <Button onClick={onStartNextRound} disabled={isStartingNextRound} size="lg">
+                {isStartingNextRound ? <Loader2 className="animate-spin" /> : "Start Next Round"}
+            </Button>
+        </div>
+      )}
 
     </div>
   );

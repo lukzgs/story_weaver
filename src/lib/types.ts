@@ -8,7 +8,7 @@ export type Player = {
 };
 
 export type Card = {
-  id: string;
+  id:string;
   imageUrl: string;
   description: string;
 };
@@ -34,7 +34,7 @@ export type Game = {
     players: Player[];
     spectators?: Player[];
     status: 'lobby' | 'playing' | 'finished';
-    roundState?: 'STORYTELLER_PROMPT' | 'PLAYER_SUBMISSIONS' | 'VOTING' | 'SCORING';
+    roundState?: 'STORYTELLER_PROMPT' | 'PLAYER_SUBMISSIONS' | 'VOTING' | 'REVEAL';
     gameCode: string;
     settings?: GameSettings;
     prompt?: string;

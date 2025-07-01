@@ -271,7 +271,7 @@ export async function submitVote(gameId: string, voterId: string, votedForPlayer
 
             const nonStorytellers = players.filter(p => !p.isStoryteller);
             if (updatedVotes.length === nonStorytellers.length) {
-                updates.roundState = 'SCORING';
+                updates.roundState = 'REVEAL';
             }
 
             transaction.update(gameRef, updates);
@@ -456,7 +456,7 @@ export async function botVote(gameId: string): Promise<void> {
 
             const nonStorytellers = gameData.players.filter(p => !p.isStoryteller);
             if (updatedVotes.length === nonStorytellers.length) {
-                updates.roundState = 'SCORING';
+                updates.roundState = 'REVEAL';
             }
 
             transaction.update(gameRef, updates);
@@ -465,5 +465,95 @@ export async function botVote(gameId: string): Promise<void> {
         console.error("Error with bot voting:", error);
         if (error instanceof Error) throw error;
         throw new Error("Could not make bot vote.");
+    }
+}
+
+
+/**
+ * Calculates scores, updates player stats, and sets up the next round.
+ * @param {string} gameId - The ID of the game.
+ */
+export async function startNextRound(gameId: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) throw new Error("Game not found.");
+
+            const game = gameSnap.data() as Game;
+            if (game.roundState !== 'REVEAL') return;
+
+            // 1. Calculate scores for the completed round
+            const { players, submittedCards = [], votes = [], settings } = game;
+            const storyteller = players.find(p => p.isStoryteller);
+            if (!storyteller) throw new Error("Storyteller not found for scoring.");
+
+            const storytellerCard = submittedCards.find(c => c.playerId === storyteller.id);
+            if (!storytellerCard) throw new Error("Storyteller card not found for scoring.");
+
+            const correctVotes = votes.filter(v => v.votedCardPlayerId === storyteller.id);
+            const nonStorytellers = players.filter(p => !p.isStoryteller);
+            const points = new Map<string, number>(players.map(p => [p.id, 0]));
+
+            const everyoneGuessed = correctVotes.length === nonStorytellers.length;
+            const noOneGuessed = correctVotes.length === 0;
+
+            if (everyoneGuessed || noOneGuessed) {
+                // Storyteller gets 0, everyone else gets 2
+                nonStorytellers.forEach(p => {
+                    points.set(p.id, (points.get(p.id) || 0) + 2);
+                });
+            } else {
+                // Storyteller and correct guessers get 3
+                points.set(storyteller.id, (points.get(storyteller.id) || 0) + 3);
+                correctVotes.forEach(vote => {
+                    points.set(vote.voterId, (points.get(vote.voterId) || 0) + 3);
+                });
+            }
+
+            // Bonus points for fooling others
+            nonStorytellers.forEach(player => {
+                const votesForTheirCard = votes.filter(v => v.votedCardPlayerId === player.id).length;
+                points.set(player.id, (points.get(player.id) || 0) + votesForTheirCard);
+            });
+            
+            const updatedPlayers = players.map(p => ({
+                ...p,
+                score: p.score + (points.get(p.id) || 0)
+            }));
+            
+            // 2. Check for game winner
+            const winner = updatedPlayers.find(p => p.score >= (settings?.maxScore ?? 30));
+            if (winner) {
+                transaction.update(gameRef, {
+                    players: updatedPlayers,
+                    status: 'finished',
+                    roundState: 'REVEAL',
+                });
+                return;
+            }
+
+            // 3. Determine next storyteller
+            const currentStorytellerIndex = players.findIndex(p => p.isStoryteller);
+            const nextStorytellerIndex = (currentStorytellerIndex + 1) % players.length;
+
+            const playersForNextRound = updatedPlayers.map((p, index) => ({
+                ...p,
+                isStoryteller: index === nextStorytellerIndex
+            }));
+
+            // 4. Reset for next round
+            transaction.update(gameRef, {
+                players: playersForNextRound,
+                prompt: '',
+                submittedCards: [],
+                votes: [],
+                roundState: 'STORYTELLER_PROMPT',
+            });
+        });
+    } catch (error) {
+        console.error("Error starting next round:", error);
+        if (error instanceof Error) throw error;
+        throw new Error("Could not start the next round.");
     }
 }

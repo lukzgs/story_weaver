@@ -15,7 +15,7 @@ import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { leaveGame, botSubmitCard, botVote } from '@/lib/game-service';
+import { leaveGame, botSubmitCard, botVote, startNextRound } from '@/lib/game-service';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -38,6 +38,7 @@ export default function GamePage() {
   const [cardForVoting, setCardForVoting] = useState<SubmittedCard | null>(null);
   const [isBotSubmitting, setIsBotSubmitting] = useState(false);
   const [isBotVoting, setIsBotVoting] = useState(false);
+  const [isStartingNextRound, setIsStartingNextRound] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -167,6 +168,22 @@ export default function GamePage() {
       setIsBotVoting(false);
     }
   };
+  
+  const handleStartNextRound = async () => {
+    setIsStartingNextRound(true);
+    try {
+        await startNextRound(gameId);
+    } catch (error) {
+        console.error("Error starting next round:", error);
+        toast({
+            variant: 'destructive',
+            title: "Error",
+            description: "Could not start the next round.",
+        });
+    } finally {
+        setIsStartingNextRound(false);
+    }
+  };
 
 
   if (!game || !user) {
@@ -184,6 +201,17 @@ export default function GamePage() {
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="ml-2">Entering game...</p>
       </div>
+    );
+  }
+  
+  if (game.status === 'finished') {
+    const winner = game.players.sort((a, b) => b.score - a.score)[0];
+    return (
+        <div className="flex flex-col h-screen w-full items-center justify-center bg-background gap-4 p-4 text-center">
+            <h1 className="text-4xl font-headline text-primary">Game Over!</h1>
+            <p className="text-2xl">The winner is {winner.name} with {winner.score} points!</p>
+            <Button onClick={() => router.push('/')}>Back to Home</Button>
+        </div>
     );
   }
 
@@ -249,12 +277,15 @@ export default function GamePage() {
           amIStoryteller={amIStoryteller}
           prompt={game.prompt}
           submittedCards={game.submittedCards}
+          votes={game.votes}
           players={game.players}
           isSpectator={isSpectator}
           roundState={game.roundState}
           userId={user.uid}
           onCardClick={handleTableCardClick}
           hasVoted={hasVoted}
+          onStartNextRound={handleStartNextRound}
+          isStartingNextRound={isStartingNextRound}
         />
         {!isSpectator && (
           <>
@@ -263,7 +294,7 @@ export default function GamePage() {
               selectedCard={cardForSubmission}
               onSelectCard={handlePrepareSubmission}
               onViewCard={handleViewCard}
-              disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt)}
+              disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL'}
             />
             {/* Dialog for submitting a card from hand */}
             <CardViewerDialog 
