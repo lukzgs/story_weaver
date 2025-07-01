@@ -56,7 +56,12 @@ export default function LobbyPage() {
 
     useEffect(() => {
         if (game && !currentSettings) {
-            setCurrentSettings(game.settings ?? { maxScore: 30, maxRounds: 10 });
+            const settings = game.settings;
+            setCurrentSettings({ 
+                maxScore: settings?.maxScore ?? 30, 
+                maxRounds: settings?.maxRounds ?? 10,
+                roundsAsStoryteller: settings?.roundsAsStoryteller ?? 2,
+            });
         }
     }, [game, currentSettings]);
 
@@ -211,6 +216,22 @@ export default function LobbyPage() {
                                         step={1}
                                     />
                                 </div>
+                                <div className="space-y-3">
+                                     <div className="flex justify-between items-center">
+                                        <Label htmlFor="rounds-as-storyteller">{t('storytellerRoundsLabel')}</Label>
+                                        <span className="w-12 text-center font-bold text-primary text-lg">{currentSettings.roundsAsStoryteller}</span>
+                                    </div>
+                                    <Slider
+                                        id="rounds-as-storyteller"
+                                        disabled={!isHost}
+                                        value={[currentSettings.roundsAsStoryteller]}
+                                        onValueChange={(value) => handleSettingsChange('roundsAsStoryteller', value[0])}
+                                        onValueCommit={(value) => handleSettingsCommit('roundsAsStoryteller', value[0])}
+                                        max={5}
+                                        min={1}
+                                        step={1}
+                                    />
+                                </div>
                             </div>
                         </div>
                     )}
@@ -252,7 +273,7 @@ export default function LobbyPage() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                    {game.players.map((player) => (
+                    {game.players.sort((a, b) => b.score - a.score).map((player) => (
                         <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
                             <Avatar className="h-9 w-9">
                                 <AvatarFallback>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>

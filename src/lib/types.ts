@@ -26,6 +26,7 @@ export type Vote = {
 export type GameSettings = {
   maxScore: number;
   maxRounds: number;
+  roundsAsStoryteller: number;
 };
 
 export type Game = {

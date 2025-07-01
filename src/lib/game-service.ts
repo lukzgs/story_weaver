@@ -45,6 +45,7 @@ export async function createGame(host: Player): Promise<string> {
         settings: {
             maxScore: 30,
             maxRounds: 10,
+            roundsAsStoryteller: 2,
         },
     };
 
@@ -173,6 +174,9 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
     }
     if (settings.maxRounds !== undefined) {
         updateData['settings.maxRounds'] = settings.maxRounds;
+    }
+    if (settings.roundsAsStoryteller !== undefined) {
+        updateData['settings.roundsAsStoryteller'] = settings.roundsAsStoryteller;
     }
 
     try {
