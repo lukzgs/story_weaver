@@ -8,21 +8,17 @@ The script configures Firestore to automatically delete documents from the `game
 
 ## Prerequisites
 
-1.  **Google Cloud SDK (`gcloud`)**: You must have the `gcloud` CLI installed and authenticated.
-    *   [Install the Google Cloud SDK](https://cloud.google.com/sdk/docs/install)
-    *   Authenticate: `gcloud auth login`
-    *   Set your project: `gcloud config set project <YOUR_FIREBASE_PROJECT_ID>` (Replace `<YOUR_FIREBASE_PROJECT_ID>` with your actual project ID).
+1.  **Google Cloud SDK (`gcloud`)**: You must have the `gcloud` CLI installed and authenticated. This is pre-configured in Firebase Studio.
+    *   To use this locally, you would need to:
+        *   [Install the Google Cloud SDK](https://cloud.google.com/sdk/docs/install)
+        *   Authenticate: `gcloud auth login`
+        *   Set your project: `gcloud config set project <YOUR_FIREBASE_PROJECT_ID>` (Replace `<YOUR_FIREBASE_PROJECT_ID>` with your actual project ID).
 
 ## Usage
 
-1.  Make the script executable:
+1.  Run the following command from your terminal:
     ```sh
-    chmod +x setup-ttl.sh
-    ```
-
-2.  Run the script from the `scripts` directory:
-    ```sh
-    ./setup-ttl.sh
+    npm run setup:ttl
     ```
 
 The script will apply the TTL policy to your Firestore database. The operation is idempotent, meaning you can run it multiple times without causing issues.
