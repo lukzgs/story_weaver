@@ -468,12 +468,13 @@ export async function botVote(gameId: string): Promise<void> {
     }
 }
 
-
 /**
- * Calculates scores, updates player stats, and sets up the next round.
+ * Marks a player as ready for the next round. If all players are ready,
+ * it calculates scores, updates player stats, and sets up the next round.
  * @param {string} gameId - The ID of the game.
+ * @param {string} userId - The ID of the player who is ready.
  */
-export async function startNextRound(gameId: string): Promise<void> {
+export async function playerReadyForNextRound(gameId: string, userId: string): Promise<void> {
     const gameRef = doc(firestore, 'games', gameId);
     try {
         await runTransaction(firestore, async (transaction) => {
@@ -482,6 +483,19 @@ export async function startNextRound(gameId: string): Promise<void> {
 
             const game = gameSnap.data() as Game;
             if (game.roundState !== 'REVEAL') return;
+            if (game.readyForNextRound?.includes(userId)) return;
+
+            const updatedReadyList = [...(game.readyForNextRound || []), userId];
+
+            // If this player is not the last one, just update the ready list
+            if (updatedReadyList.length < game.players.length) {
+                transaction.update(gameRef, {
+                    readyForNextRound: arrayUnion(userId)
+                });
+                return;
+            }
+
+            // --- ALL PLAYERS ARE READY, START NEXT ROUND LOGIC ---
 
             // 1. Calculate scores for the completed round
             const { players, submittedCards = [], votes = [], settings } = game;
@@ -528,7 +542,6 @@ export async function startNextRound(gameId: string): Promise<void> {
                 transaction.update(gameRef, {
                     players: updatedPlayers,
                     status: 'finished',
-                    roundState: 'REVEAL',
                 });
                 return;
             }
@@ -549,6 +562,7 @@ export async function startNextRound(gameId: string): Promise<void> {
                 submittedCards: [],
                 votes: [],
                 roundState: 'STORYTELLER_PROMPT',
+                readyForNextRound: [], // Reset for next round
             });
         });
     } catch (error) {

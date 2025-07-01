@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
+import { useLanguage } from '@/context/language-context';
 
 
 interface GameTableProps {
@@ -26,8 +27,9 @@ interface GameTableProps {
   onCardClick: (card: SubmittedCard) => void;
   hasVoted: boolean;
   votes: Vote[] | undefined;
-  onStartNextRound: () => void;
-  isStartingNextRound: boolean;
+  onPlayerReady: () => void;
+  isSettingReady: boolean;
+  readyForNextRound: string[] | undefined;
 }
 
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -58,10 +60,12 @@ export function GameTable({
   onCardClick,
   hasVoted,
   votes,
-  onStartNextRound,
-  isStartingNextRound
+  onPlayerReady,
+  isSettingReady,
+  readyForNextRound,
 }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const allPlayersHaveSubmitted = submittedCards && players && submittedCards.length === players.length && players.length > 0;
@@ -97,6 +101,8 @@ export function GameTable({
   const isVotingPhase = roundState === 'VOTING';
   const isRevealPhase = roundState === 'REVEAL';
   const canPlayerVote = !amIStoryteller && !hasVoted && !isSpectator;
+  const hasPlayerClickedReady = readyForNextRound?.includes(userId);
+
 
   // Main container for the game table area
   const desktopViewContainerClasses = cn(
@@ -127,13 +133,15 @@ export function GameTable({
                       const isMyCard = submittedCard.playerId === userId;
                       const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
                       const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                      const isStorytellerCard = isRevealPhase && submittedCard.playerId === storyteller?.id;
 
                       return (
                         <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
                           <div
                               className={cn(
                                 "animate-fade-in-card w-48 lg:w-52 xl:w-56",
-                                isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105"
+                                isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105",
+                                isStorytellerCard && "ring-4 ring-green-500 rounded-xl"
                               )}
                               style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
                               onClick={() => isClickable && onCardClick(submittedCard)}
@@ -179,13 +187,15 @@ export function GameTable({
                   const isMyCard = submittedCard.playerId === userId;
                   const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                  const isStorytellerCard = isRevealPhase && submittedCard.playerId === storyteller?.id;
                   
                   return (
                     <CarouselItem key={submittedCard.card.id} className="basis-full">
                       <div className="flex flex-col items-center gap-2 p-1">
                         <div 
                           className={cn(
-                            "p-1 animate-fade-in-card w-[80%]"
+                            "p-1 animate-fade-in-card w-[80%]",
+                            isStorytellerCard && "ring-4 ring-green-500 rounded-xl"
                           )}
                           style={{ animationDelay: `${index * 100}ms` }}
                           onClick={() => isClickable && onCardClick(submittedCard)}
@@ -235,8 +245,8 @@ export function GameTable({
                 <h3 className="text-2xl font-headline text-primary">Round Over!</h3>
                 <p className="text-muted-foreground">Scores have been updated. Ready for the next round?</p>
             </div>
-            <Button onClick={onStartNextRound} disabled={isStartingNextRound} size="lg">
-                {isStartingNextRound ? <Loader2 className="animate-spin" /> : "Start Next Round"}
+            <Button onClick={onPlayerReady} disabled={isSettingReady || hasPlayerClickedReady} size="lg">
+                {isSettingReady ? <Loader2 className="animate-spin" /> : (hasPlayerClickedReady ? t('waitingForOthersButton') : t('readyForNextRoundButton'))}
             </Button>
         </div>
       )}

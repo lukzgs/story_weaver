@@ -2,10 +2,10 @@
 'use client';
 import type { Player, SubmittedCard, Vote } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Crown, CheckCircle, BookOpen } from 'lucide-react';
+import { Crown, CheckCircle, BookOpen, FastForward } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 
-export function Scoreboard({ players, spectators, submittedCards, votes, hostId }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[], votes?: Vote[], hostId: string }) {
+export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[], votes?: Vote[], hostId: string, readyForNextRound?: string[] }) {
   const { t } = useLanguage();
 
   return (
@@ -17,6 +17,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId 
           {players.sort((a,b) => b.score - a.score).map((player) => {
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             const hasVoted = votes?.some(v => v.voterId === player.id);
+            const isReady = readyForNextRound?.includes(player.id);
             return (
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
                 <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
@@ -40,6 +41,12 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId 
                     <div title={t('storytellerLabel')}>
                       <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-primary" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
+                    </div>
+                  )}
+                  {isReady && (
+                    <div title={t('playerReadyForNextRound')}>
+                      <FastForward className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-purple-500" />
+                      <span className="sr-only">{t('playerReadyForNextRound')}</span>
                     </div>
                   )}
                   {hasVoted && (

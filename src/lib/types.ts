@@ -40,4 +40,5 @@ export type Game = {
     prompt?: string;
     submittedCards?: SubmittedCard[];
     votes?: Vote[];
+    readyForNextRound?: string[];
 };

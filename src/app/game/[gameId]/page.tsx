@@ -8,14 +8,14 @@ import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Copy, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Eye, EyeOff, FastForward } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { leaveGame, botSubmitCard, botVote, startNextRound } from '@/lib/game-service';
+import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound } from '@/lib/game-service';
 
 const mockHand: Card[] = [
   { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
@@ -38,7 +38,7 @@ export default function GamePage() {
   const [cardForVoting, setCardForVoting] = useState<SubmittedCard | null>(null);
   const [isBotSubmitting, setIsBotSubmitting] = useState(false);
   const [isBotVoting, setIsBotVoting] = useState(false);
-  const [isStartingNextRound, setIsStartingNextRound] = useState(false);
+  const [isSettingReady, setIsSettingReady] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -169,19 +169,22 @@ export default function GamePage() {
     }
   };
   
-  const handleStartNextRound = async () => {
-    setIsStartingNextRound(true);
+  const handlePlayerReady = async () => {
+    if (!user) return;
+    setIsSettingReady(true);
     try {
-        await startNextRound(gameId);
+        await playerReadyForNextRound(gameId, user.uid);
     } catch (error) {
-        console.error("Error starting next round:", error);
+        console.error("Error setting player ready:", error);
         toast({
             variant: 'destructive',
             title: "Error",
-            description: "Could not start the next round.",
+            description: "Could not signal ready for next round.",
         });
+        // We don't reset isSettingReady here because a re-render will occur on error,
+        // and if it succeeds, the button will be disabled anyway by the game state change.
     } finally {
-        setIsStartingNextRound(false);
+        setIsSettingReady(false);
     }
   };
 
@@ -229,6 +232,7 @@ export default function GamePage() {
         spectators={game.spectators} 
         submittedCards={game.submittedCards}
         votes={game.votes}
+        readyForNextRound={game.readyForNextRound}
       />
       <main className="flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
         <header className="grid grid-cols-3 items-center w-full">
@@ -284,8 +288,9 @@ export default function GamePage() {
           userId={user.uid}
           onCardClick={handleTableCardClick}
           hasVoted={hasVoted}
-          onStartNextRound={handleStartNextRound}
-          isStartingNextRound={isStartingNextRound}
+          onPlayerReady={handlePlayerReady}
+          isSettingReady={isSettingReady}
+          readyForNextRound={game.readyForNextRound}
         />
         {!isSpectator && (
           <>

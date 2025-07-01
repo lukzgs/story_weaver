@@ -76,6 +76,9 @@ const translations = {
     cardSubmitted: 'Card Submitted',
     playerVoted: 'Player Voted',
     toggleGameCodeVisibility: 'Toggle game code visibility',
+    playerReadyForNextRound: 'Ready for next round',
+    readyForNextRoundButton: 'Ready for Next Round',
+    waitingForOthersButton: 'Waiting for others...',
   },
   pt: {
     or: 'OU',
@@ -153,6 +156,9 @@ const translations = {
     cardSubmitted: 'Carta Enviada',
     playerVoted: 'Jogador Votou',
     toggleGameCodeVisibility: 'Alternar visibilidade do código do jogo',
+    playerReadyForNextRound: 'Pronto para a próxima rodada',
+    readyForNextRoundButton: 'Pronto para a Próxima Rodada',
+    waitingForOthersButton: 'Aguardando os outros...',
   },
 };
 
