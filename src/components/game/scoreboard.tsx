@@ -36,6 +36,12 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId 
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">
+                  {player.isStoryteller && (
+                    <div title={t('storytellerLabel')}>
+                      <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-primary" />
+                      <span className="sr-only">{t('storytellerLabel')}</span>
+                    </div>
+                  )}
                   {hasSubmitted && (
                     <div title={t('cardSubmitted')}>
                       <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-green-500" />
@@ -46,12 +52,6 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId 
                     <div title={t('playerVoted')}>
                       <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-blue-500" />
                       <span className="sr-only">{t('playerVoted')}</span>
-                    </div>
-                  )}
-                  {player.isStoryteller && (
-                    <div title={t('storytellerLabel')}>
-                      <BookOpen className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-primary" />
-                      <span className="sr-only">{t('storytellerLabel')}</span>
                     </div>
                   )}
                 </div>
