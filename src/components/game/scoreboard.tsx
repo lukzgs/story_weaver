@@ -42,16 +42,16 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId 
                       <span className="sr-only">{t('storytellerLabel')}</span>
                     </div>
                   )}
-                  {hasSubmitted && (
-                    <div title={t('cardSubmitted')}>
-                      <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-green-500" />
-                      <span className="sr-only">{t('cardSubmitted')}</span>
-                    </div>
-                  )}
                   {hasVoted && (
                     <div title={t('playerVoted')}>
                       <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-blue-500" />
                       <span className="sr-only">{t('playerVoted')}</span>
+                    </div>
+                  )}
+                  {hasSubmitted && (
+                    <div title={t('cardSubmitted')}>
+                      <CheckCircle className="w-5 h-5 xl:w-6 xl:h-6 2xl:w-7 2xl:h-7 text-green-500" />
+                      <span className="sr-only">{t('cardSubmitted')}</span>
                     </div>
                   )}
                 </div>
