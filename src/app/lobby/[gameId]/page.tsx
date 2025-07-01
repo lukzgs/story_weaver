@@ -366,7 +366,7 @@ export default function LobbyPage() {
                     {game.players.map((player) => (
                         <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
                             <Avatar className="h-9 w-9">
-                                <AvatarFallback>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                <AvatarFallback className={cn("text-primary-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div className="flex items-center gap-2 overflow-hidden">
                               <p className="font-medium truncate">{player.name}</p>

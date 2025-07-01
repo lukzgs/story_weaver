@@ -4,9 +4,17 @@ import type { Player, SubmittedCard, Vote } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Crown, CheckCircle, BookOpen, FastForward } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { cn } from '@/lib/utils';
+import { useMemo } from 'react';
 
 export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[], votes?: Vote[], hostId: string, readyForNextRound?: string[] }) {
   const { t } = useLanguage();
+
+    const sortedPlayers = useMemo(() => {
+        // Create a stable sort based on entry order (or another stable property if available)
+        // For now, we assume the players array from Firestore is in a stable order.
+        return [...players];
+    }, [players]);
 
   return (
     <aside className="w-full shrink-0 md:w-64 lg:w-72 xl:w-80 2xl:w-88 fhd:w-96 md:h-full bg-card border-b md:border-r md:border-b-0 p-2 md:p-4 flex flex-col gap-4 overflow-y-auto max-h-[20vh] md:max-h-full">
@@ -14,7 +22,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
         <h2 className="hidden font-headline text-3xl xl:text-4xl 2xl:text-5xl font-bold text-center text-primary md:block">{t('scoreboardTitle')}</h2>
         
         <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3 md:mt-4">
-          {players.map((player) => {
+          {sortedPlayers.map((player) => {
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             const hasVoted = votes?.some(v => v.voterId === player.id);
             const isReady = readyForNextRound?.includes(player.id);
@@ -22,7 +30,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
                 <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
                   <AvatarImage src={player.avatar} />
-                  <AvatarFallback>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                  <AvatarFallback className={cn("text-primary-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 overflow-hidden">
                   <div className="flex items-center gap-1.5">
@@ -76,7 +84,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
               <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
                   <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
                     <AvatarImage src={spectator.avatar} />
-                    <AvatarFallback>{spectator.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className={cn("text-primary-foreground", spectator.avatarColor)}>{spectator.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 overflow-hidden">
                     <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{spectator.name}</p>

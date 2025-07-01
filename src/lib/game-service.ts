@@ -4,6 +4,11 @@ import { firestore } from './firebase';
 import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
 import type { Player, Game, GameSettings, Card, SubmittedCard, Vote } from './types';
 
+const AVATAR_COLORS = [
+    'bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-chart-6',
+    'bg-chart-7', 'bg-chart-8', 'bg-chart-9', 'bg-chart-10', 'bg-chart-11', 'bg-chart-12'
+];
+
 /**
  * Generates a unique 4-character game code.
  * It ensures the code is not already in use.
@@ -33,6 +38,7 @@ export async function createGame(host: Player): Promise<string> {
         id: host.id,
         name: host.name,
         score: 0,
+        avatarColor: AVATAR_COLORS[0],
     };
 
     const newGame: Game = {
@@ -89,11 +95,17 @@ export async function joinGame(gameId: string, player: Player): Promise<void> {
             if (totalParticipants >= 12) {
                 throw new Error("Game is full.");
             }
+            
+            const colorIndex = totalParticipants % AVATAR_COLORS.length;
+            const newPlayerWithColor = {
+                ...player,
+                avatarColor: AVATAR_COLORS[colorIndex],
+            };
 
             if (gameData.status === 'lobby') {
-                transaction.update(gameRef, { players: arrayUnion(player) });
+                transaction.update(gameRef, { players: arrayUnion(newPlayerWithColor) });
             } else if (gameData.status === 'playing') {
-                transaction.update(gameRef, { spectators: arrayUnion(player) });
+                transaction.update(gameRef, { spectators: arrayUnion(newPlayerWithColor) });
             } else {
                 throw new Error("This game has finished.");
             }
@@ -367,6 +379,7 @@ export async function addBotToGame(gameId: string): Promise<void> {
                 id: botId,
                 name: botName,
                 score: 0,
+                avatarColor: AVATAR_COLORS[gameData.players.length % AVATAR_COLORS.length],
             };
             
             transaction.update(gameRef, {

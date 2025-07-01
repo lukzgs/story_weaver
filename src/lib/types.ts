@@ -5,6 +5,7 @@ export type Player = {
   score: number;
   isStoryteller?: boolean;
   avatar?: string;
+  avatarColor?: string;
 };
 
 export type Card = {

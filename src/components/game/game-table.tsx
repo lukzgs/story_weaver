@@ -133,7 +133,6 @@ export function GameTable({
                       const isMyCard = submittedCard.playerId === userId;
                       const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
                       const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
-                      const isStorytellerCard = isRevealPhase && submittedCard.playerId === storyteller?.id;
 
                       return (
                         <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
@@ -157,7 +156,7 @@ export function GameTable({
                                         <Tooltip key={vote.voterId}>
                                             <TooltipTrigger asChild>
                                                 <Avatar className="h-8 w-8 border-2 border-background">
-                                                    <AvatarFallback>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                    <AvatarFallback className={cn("text-primary-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                             </TooltipTrigger>
                                             <TooltipContent>
@@ -186,7 +185,6 @@ export function GameTable({
                   const isMyCard = submittedCard.playerId === userId;
                   const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
-                  const isStorytellerCard = isRevealPhase && submittedCard.playerId === storyteller?.id;
                   
                   return (
                     <CarouselItem key={submittedCard.card.id} className="basis-full">
@@ -214,7 +212,7 @@ export function GameTable({
                                         <Tooltip key={vote.voterId}>
                                             <TooltipTrigger asChild>
                                                 <Avatar className="h-8 w-8 border-2 border-background">
-                                                    <AvatarFallback>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                    <AvatarFallback className={cn("text-primary-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                             </TooltipTrigger>
                                             <TooltipContent>
