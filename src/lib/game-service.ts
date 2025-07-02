@@ -233,7 +233,7 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
 
 
 /**
- * Submits the storyteller's prompt and card, and draws a new card for the storyteller.
+ * Submits the storyteller's prompt and card. The card is removed from their hand.
  * @param {string} gameId - The ID of the game to update.
  * @param {string} storytellerId - The ID of the storyteller.
  * @param {string} prompt - The prompt for the current round.
@@ -247,16 +247,12 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
             if (!gameSnap.exists()) throw new Error("Game not found.");
             
             const gameData = gameSnap.data() as Game;
-            const { players, deck = [] } = gameData;
+            const { players } = gameData;
             
-            // Draw a new card for the storyteller
-            const newCardId = deck.shift();
-            const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
-            
+            // Remove the card from the storyteller's hand
             const updatedPlayers = players.map(p => {
                 if (p.id === storytellerId) {
                     const newHand = p.hand?.filter(c => c.id !== card.id) || [];
-                    if (newCard) newHand.push(newCard);
                     return { ...p, hand: newHand };
                 }
                 return p;
@@ -269,7 +265,6 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
                 submittedCards: arrayUnion(submittedCard),
                 roundState: 'PLAYER_SUBMISSIONS',
                 players: updatedPlayers,
-                deck: deck, // Updated deck after drawing a card
             });
         });
     } catch (error) {
@@ -279,7 +274,7 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
 }
 
 /**
- * Submits a player's card, draws a new one, and potentially advances the game state.
+ * Submits a player's card. The card is removed from their hand.
  * @param {string} gameId - The ID of the game.
  * @param {string} playerId - The ID of the player.
  * @param {Card} card - The card being submitted.
@@ -292,16 +287,12 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
             if (!gameSnap.exists()) throw new Error("Game not found.");
 
             const gameData = gameSnap.data() as Game;
-            const { players, deck = [], submittedCards = [] } = gameData;
+            const { players, submittedCards = [] } = gameData;
 
-            // Draw a new card for the player
-            const newCardId = deck.shift();
-            const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
-
+            // Remove card from player's hand
             const updatedPlayers = players.map(p => {
                 if (p.id === playerId) {
                     const newHand = p.hand?.filter(c => c.id !== card.id) || [];
-                    if (newCard) newHand.push(newCard);
                     return { ...p, hand: newHand };
                 }
                 return p;
@@ -313,7 +304,6 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
             const updates: { [key: string]: any } = {
                 submittedCards: updatedSubmittedCards,
                 players: updatedPlayers,
-                deck: deck,
             };
 
             // If all players have submitted, move to voting phase
@@ -477,25 +467,23 @@ export async function botSubmitCard(gameId: string): Promise<void> {
             
             const cardToSubmit = botToAct.hand[0]; // Bot just submits its first card
             
-            // Re-implement submitPlayerCard logic here to stay within the transaction
-            const { players, deck = [], submittedCards = [] } = gameData;
-            const newCardId = deck.shift();
-            const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
+            const { players, submittedCards = [] } = gameData;
+            
             const updatedPlayers = players.map(p => {
                 if (p.id === botToAct.id) {
                     const newHand = p.hand?.filter(c => c.id !== cardToSubmit.id) || [];
-                    if (newCard) newHand.push(newCard);
                     return { ...p, hand: newHand };
                 }
                 return p;
             });
+
             const submittedBotCard: SubmittedCard = { playerId: botToAct.id, card: cardToSubmit };
             const updatedSubmittedCards = [...submittedCards, submittedBotCard];
             const updates: { [key: string]: any } = {
                 submittedCards: updatedSubmittedCards,
                 players: updatedPlayers,
-                deck: deck,
             };
+
             if (updatedSubmittedCards.length === gameData.players.length) {
                 updates.roundState = 'VOTING';
             }
@@ -605,9 +593,7 @@ export async function botReadyForNextRound(gameId: string): Promise<void> {
 
 
 /**
- * Marks a player as ready for the next round. If all players are ready,
- * it calculates scores, updates player stats, and sets up the next round.
- * This logic is encapsulated and reused.
+ * Calculates scores, deals new cards, and sets up the next round.
  * @param transaction The Firestore transaction object.
  * @param gameRef The reference to the game document.
  * @param game The current game data object.
@@ -639,34 +625,46 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
         points.set(player.id, (points.get(player.id) || 0) + votesForTheirCard);
     });
     
-    const updatedPlayers = players.map(p => ({
+    const playersWithUpdatedScores = players.map(p => ({
         ...p,
         score: p.score + (points.get(p.id) || 0)
     }));
     
-    const winnerByScore = settings?.useMaxScore ? updatedPlayers.find(p => p.score >= (settings.maxScore)) : undefined;
+    const winnerByScore = settings?.useMaxScore ? playersWithUpdatedScores.find(p => p.score >= (settings.maxScore)) : undefined;
     const isDeckEmpty = deck.length < players.length;
 
     if (winnerByScore || isDeckEmpty) {
         const expirationDate = new Date();
         expirationDate.setDate(expirationDate.getDate() + 1);
         transaction.update(gameRef, {
-            players: updatedPlayers,
+            players: playersWithUpdatedScores,
             status: 'finished',
             expireAt: expirationDate,
         });
         return;
     }
+    
+    const mutableDeck = [...deck];
+    const playersWithNewCards = playersWithUpdatedScores.map(player => {
+        const newCardId = mutableDeck.shift();
+        const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
+        const hand = [...(player.hand || [])];
+        if (newCard) {
+            hand.push(newCard);
+        }
+        return { ...player, hand };
+    });
 
     const currentStorytellerIndex = players.findIndex(p => p.isStoryteller);
     const nextStorytellerIndex = (currentStorytellerIndex + 1) % players.length;
-    const playersForNextRound = updatedPlayers.map((p, index) => ({
+    const playersForNextRound = playersWithNewCards.map((p, index) => ({
         ...p,
         isStoryteller: index === nextStorytellerIndex
     }));
 
     transaction.update(gameRef, {
         players: playersForNextRound,
+        deck: mutableDeck,
         prompt: '',
         submittedCards: [],
         votes: [],
