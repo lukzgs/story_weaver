@@ -12,7 +12,6 @@ export type Player = {
 export type Card = {
   id:string;
   imageUrl: string;
-  description: string;
 };
 
 export type SubmittedCard = {

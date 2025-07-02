@@ -137,7 +137,7 @@ export function CardViewerDialog({
   if (!cardToDisplay) return null;
 
   const getDialogTitle = () => {
-    if (viewOnly) return cardToDisplay.description;
+    if (viewOnly) return t('yourCard');
     if (isVotingSession) return "Vote for this card";
     if (isStoryteller) return t('storytellerCard');
     return t('yourCard');
@@ -154,11 +154,10 @@ export function CardViewerDialog({
         <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4">
           <Image
             src={cardToDisplay.imageUrl}
-            alt={cardToDisplay.description}
+            alt={`Card ${cardToDisplay.id}`}
             fill
             className="object-cover"
             sizes="50vw"
-            data-ai-hint={cardToDisplay.description}
           />
         </div>
         

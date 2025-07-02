@@ -25,11 +25,10 @@ export function DepictaCard({ card, isSelected, isFaceDown }: DepictaCardProps) 
       ) : (
         <Image
           src={card.imageUrl}
-          alt={card.description}
+          alt={`Card ${card.id}`}
           fill
           className="object-cover"
           sizes="(max-width: 768px) 30vw, (max-width: 1200px) 20vw, 15vw"
-          data-ai-hint={card.description}
         />
       )}
     </div>

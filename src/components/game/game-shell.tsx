@@ -15,12 +15,12 @@ import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 
 const mockHand: Card[] = [
-  { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
-  { id: 'c2', imageUrl: 'https://placehold.co/280x400.png', description: 'whispering forest' },
-  { id: 'c3', imageUrl: 'https://placehold.co/280x400.png', description: 'sunken city' },
-  { id: 'c4', imageUrl: 'https://placehold.co/280x400.png', description: 'crystal cavern' },
-  { id: 'c5', imageUrl: 'https://placehold.co/280x400.png', description: 'flying ship' },
-  { id: 'c6', imageUrl: 'https://placehold.co/280x400.png', description: 'moonlit garden' },
+  { id: 'c1', imageUrl: 'https://placehold.co/280x400.png' },
+  { id: 'c2', imageUrl: 'https://placehold.co/280x400.png' },
+  { id: 'c3', imageUrl: 'https://placehold.co/280x400.png' },
+  { id: 'c4', imageUrl: 'https://placehold.co/280x400.png' },
+  { id: 'c5', imageUrl: 'https://placehold.co/280x400.png' },
+  { id: 'c6', imageUrl: 'https://placehold.co/280x400.png' },
 ];
 
 export default function GameShell({ gameId }: { gameId: string }) {
