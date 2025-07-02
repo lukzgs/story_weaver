@@ -2,7 +2,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
 import {
   Dialog,
   DialogContent,
@@ -152,12 +151,11 @@ export function CardViewerDialog({
           </DialogTitle>
         </DialogHeader>
         <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4">
-          <Image
+           {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             src={cardToDisplay.imageUrl}
             alt={`Card ${cardToDisplay.id}`}
-            fill
-            className="object-cover"
-            sizes="50vw"
+            className="object-cover w-full h-full"
           />
         </div>
         

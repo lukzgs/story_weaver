@@ -1,6 +1,5 @@
 
 'use client';
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { Card as CardType } from '@/lib/types';
 import { WandSparkles } from 'lucide-react';
@@ -18,17 +17,20 @@ export function DepictaCard({ card, isSelected, isFaceDown }: DepictaCardProps) 
     isFaceDown ? 'bg-primary flex items-center justify-center' : ''
   );
 
+  if (!card) {
+    return <div className={cardClasses}></div>;
+  }
+
   return (
     <div className={cardClasses}>
       {isFaceDown ? (
         <WandSparkles className="h-16 w-16 text-primary-foreground/50" />
       ) : (
-        <Image
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
           src={card.imageUrl}
           alt={`Card ${card.id}`}
-          fill
-          className="object-cover"
-          sizes="(max-width: 768px) 30vw, (max-width: 1200px) 20vw, 15vw"
+          className="object-cover w-full h-full"
         />
       )}
     </div>
