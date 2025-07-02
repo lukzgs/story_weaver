@@ -16,18 +16,6 @@ import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound } from '@/lib/game-service';
-import { fullDeck } from '@/lib/card-deck';
-
-// Helper function to ensure card data is in the full object format
-const ensureFullCard = (cardOrId: Card | string): Card | undefined => {
-    if (typeof cardOrId === 'object' && cardOrId.id && cardOrId.imageUrl) {
-        return cardOrId;
-    }
-    if (typeof cardOrId === 'string') {
-        return fullDeck.find(c => c.id === cardOrId);
-    }
-    return undefined;
-};
 
 
 export default function GamePage() {
@@ -55,26 +43,6 @@ export default function GamePage() {
     const unsubscribe = onSnapshot(gameRef, (docSnap) => {
         if (docSnap.exists()) {
             const gameData = docSnap.data() as Game;
-
-            // --- DATA NORMALIZATION ---
-            // This ensures that both old games (with string IDs in hand) and new games
-            // (with full Card objects) are handled correctly.
-            gameData.players.forEach(player => {
-                if (player.hand) {
-                    player.hand = player.hand.map(ensureFullCard).filter((c): c is Card => !!c);
-                }
-            });
-
-            if (gameData.submittedCards) {
-                gameData.submittedCards.forEach(submitted => {
-                    const fullCard = ensureFullCard(submitted.card);
-                    if (fullCard) {
-                        submitted.card = fullCard;
-                    }
-                });
-            }
-            // --- END NORMALIZATION ---
-
             setGame(gameData);
              if (user) {
                 const isUserSpectator = gameData.spectators?.some(s => s.id === user.uid) ?? false;
