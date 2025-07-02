@@ -6,6 +6,7 @@ export type Player = {
   isStoryteller?: boolean;
   avatar?: string;
   avatarColor?: string;
+  hand?: Card[];
 };
 
 export type Card = {
@@ -46,5 +47,6 @@ export type Game = {
     submittedCards?: SubmittedCard[];
     votes?: Vote[];
     readyForNextRound?: string[];
+    deck?: string[]; // Array of card IDs remaining in the deck
     expireAt?: any; // Field for Firestore TTL policy
 };

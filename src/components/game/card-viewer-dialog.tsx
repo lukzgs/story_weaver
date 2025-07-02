@@ -80,7 +80,6 @@ export function CardViewerDialog({
     setIsSubmitting(true);
     try {
       await submitPrompt(gameId, userId, currentPrompt, card);
-      onCardSubmitted(card);
       onOpenChange(false);
     } catch (error) {
       console.error(error);
@@ -99,7 +98,6 @@ export function CardViewerDialog({
     setIsSubmitting(true);
     try {
       await submitPlayerCard(gameId, userId, card);
-      onCardSubmitted(card);
       onOpenChange(false);
     } catch (error) {
       console.error(error);

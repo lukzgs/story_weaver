@@ -3,11 +3,23 @@
 import { firestore } from './firebase';
 import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
 import type { Player, Game, GameSettings, Card, SubmittedCard, Vote } from './types';
+import { fullDeck } from './card-deck';
 
 const AVATAR_COLORS = [
     'bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-chart-6',
     'bg-chart-7', 'bg-chart-8', 'bg-chart-9', 'bg-chart-10', 'bg-chart-11', 'bg-chart-12'
 ];
+
+const CARDS_PER_HAND = 6;
+
+const shuffleArray = <T,>(array: T[]): T[] => {
+    const newArray = [...array];
+    for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    }
+    return newArray;
+};
 
 /**
  * Generates a unique 4-character game code.
@@ -59,6 +71,7 @@ export async function createGame(host: Player): Promise<string> {
             useMaxRounds: false,
             useRoundsAsStoryteller: false,
         },
+        deck: [],
         expireAt: expirationDate,
     };
 
@@ -144,7 +157,7 @@ export async function getGame(gameId: string): Promise<Game | null> {
 }
 
 /**
- * Starts the game by changing its status to 'playing' and assigning a storyteller.
+ * Starts the game by changing its status, shuffling the deck, and dealing hands.
  * @param {string} gameId - The ID of the game to start.
  */
 export async function startGame(gameId: string): Promise<void> {
@@ -152,27 +165,35 @@ export async function startGame(gameId: string): Promise<void> {
     try {
         await runTransaction(firestore, async (transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) {
-                throw new Error("Game not found.");
-            }
+            if (!gameSnap.exists()) throw new Error("Game not found.");
 
             const gameData = gameSnap.data() as Game;
+            if (gameData.players.length < 3) throw new Error("A minimum of 3 players is required.");
 
-            if (gameData.players.length < 3) {
-                throw new Error("A minimum of 3 players is required to start the game.");
-            }
+            // 1. Shuffle the deck
+            let shuffledDeckIds = shuffleArray(fullDeck.map(card => card.id));
 
-            // For testing, the host is always the first storyteller.
-            const storytellerIndex = gameData.players.findIndex(p => p.id === gameData.hostId);
-            const updatedPlayers = gameData.players.map((p, index) => ({
+            // 2. Deal hands
+            const cardMap = new Map(fullDeck.map(card => [card.id, card]));
+            const playersWithHands = gameData.players.map(player => {
+                const handIds = shuffledDeckIds.splice(0, CARDS_PER_HAND);
+                const hand = handIds.map(id => cardMap.get(id) as Card);
+                return { ...player, hand };
+            });
+
+            // 3. Assign first storyteller
+            const storytellerIndex = playersWithHands.findIndex(p => p.id === gameData.hostId);
+            const updatedPlayers = playersWithHands.map((p, index) => ({
                 ...p,
                 isStoryteller: index === storytellerIndex
             }));
 
+            // 4. Update game document
             transaction.update(gameRef, {
                 status: 'playing',
                 roundState: 'STORYTELLER_PROMPT',
                 players: updatedPlayers,
+                deck: shuffledDeckIds, // The rest of the deck
                 prompt: '',
                 submittedCards: [],
                 votes: [],
@@ -194,36 +215,26 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
     const gameRef = doc(firestore, 'games', gameId);
     const updateData: { [key: string]: any } = {};
 
-    if (settings.maxScore !== undefined) {
-        updateData['settings.maxScore'] = settings.maxScore;
-    }
-    if (settings.maxRounds !== undefined) {
-        updateData['settings.maxRounds'] = settings.maxRounds;
-    }
-    if (settings.roundsAsStoryteller !== undefined) {
-        updateData['settings.roundsAsStoryteller'] = settings.roundsAsStoryteller;
-    }
-    if (settings.useMaxScore !== undefined) {
-        updateData['settings.useMaxScore'] = settings.useMaxScore;
-    }
-    if (settings.useMaxRounds !== undefined) {
-        updateData['settings.useMaxRounds'] = settings.useMaxRounds;
-    }
-    if (settings.useRoundsAsStoryteller !== undefined) {
-        updateData['settings.useRoundsAsStoryteller'] = settings.useRoundsAsStoryteller;
-    }
+    Object.keys(settings).forEach(key => {
+        const typedKey = key as keyof GameSettings;
+        if (settings[typedKey] !== undefined) {
+            updateData[`settings.${typedKey}`] = settings[typedKey];
+        }
+    });
 
-
-    try {
-        await updateDoc(gameRef, updateData);
-    } catch (error) {
-        console.error("Error updating game settings:", error);
-        throw new Error("Could not update game settings.");
+    if (Object.keys(updateData).length > 0) {
+        try {
+            await updateDoc(gameRef, updateData);
+        } catch (error) {
+            console.error("Error updating game settings:", error);
+            throw new Error("Could not update game settings.");
+        }
     }
 }
 
+
 /**
- * Updates the game with the storyteller's prompt and their chosen card.
+ * Submits the storyteller's prompt and card, and draws a new card for the storyteller.
  * @param {string} gameId - The ID of the game to update.
  * @param {string} storytellerId - The ID of the storyteller.
  * @param {string} prompt - The prompt for the current round.
@@ -232,11 +243,35 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
 export async function submitPrompt(gameId: string, storytellerId: string, prompt: string, card: Card): Promise<void> {
     const gameRef = doc(firestore, 'games', gameId);
     try {
-        const submittedCard: SubmittedCard = { playerId: storytellerId, card };
-        await updateDoc(gameRef, {
-            prompt: prompt,
-            submittedCards: arrayUnion(submittedCard),
-            roundState: 'PLAYER_SUBMISSIONS'
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) throw new Error("Game not found.");
+            
+            const gameData = gameSnap.data() as Game;
+            const { players, deck = [] } = gameData;
+            
+            // Draw a new card for the storyteller
+            const newCardId = deck.shift();
+            const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
+            
+            const updatedPlayers = players.map(p => {
+                if (p.id === storytellerId) {
+                    const newHand = p.hand?.filter(c => c.id !== card.id) || [];
+                    if (newCard) newHand.push(newCard);
+                    return { ...p, hand: newHand };
+                }
+                return p;
+            });
+
+            const submittedCard: SubmittedCard = { playerId: storytellerId, card };
+            
+            transaction.update(gameRef, {
+                prompt: prompt,
+                submittedCards: arrayUnion(submittedCard),
+                roundState: 'PLAYER_SUBMISSIONS',
+                players: updatedPlayers,
+                deck: deck, // Updated deck after drawing a card
+            });
         });
     } catch (error) {
         console.error("Error submitting prompt:", error);
@@ -245,7 +280,7 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
 }
 
 /**
- * Submits a card from a non-storyteller player.
+ * Submits a player's card, draws a new one, and potentially advances the game state.
  * @param {string} gameId - The ID of the game.
  * @param {string} playerId - The ID of the player.
  * @param {Card} card - The card being submitted.
@@ -255,16 +290,31 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
     try {
         await runTransaction(firestore, async (transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) {
-                throw new Error("Game not found.");
-            }
+            if (!gameSnap.exists()) throw new Error("Game not found.");
+
             const gameData = gameSnap.data() as Game;
+            const { players, deck = [], submittedCards = [] } = gameData;
+
+            // Draw a new card for the player
+            const newCardId = deck.shift();
+            const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
+
+            const updatedPlayers = players.map(p => {
+                if (p.id === playerId) {
+                    const newHand = p.hand?.filter(c => c.id !== card.id) || [];
+                    if (newCard) newHand.push(newCard);
+                    return { ...p, hand: newHand };
+                }
+                return p;
+            });
 
             const submittedCard: SubmittedCard = { playerId, card };
-            const updatedSubmittedCards = [...(gameData.submittedCards || []), submittedCard];
-
+            const updatedSubmittedCards = [...submittedCards, submittedCard];
+            
             const updates: { [key: string]: any } = {
-                submittedCards: updatedSubmittedCards
+                submittedCards: updatedSubmittedCards,
+                players: updatedPlayers,
+                deck: deck,
             };
 
             // If all players have submitted, move to voting phase
@@ -279,6 +329,7 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
         throw new Error("Could not submit card.");
     }
 }
+
 
 /**
  * Submits a vote for a card.
@@ -421,32 +472,16 @@ export async function botSubmitCard(gameId: string): Promise<void> {
             const submittedPlayerIds = gameData.submittedCards?.map(sc => sc.playerId) || [];
             const botToAct = gameData.players.find(p => p.id.startsWith('bot_') && !submittedPlayerIds.includes(p.id));
 
-            if (!botToAct) {
-                throw new Error("No available bot to submit a card.");
+            if (!botToAct || !botToAct.hand || botToAct.hand.length === 0) {
+                throw new Error("No available bot with cards to submit.");
             }
-
-            const testCard: Card = {
-              id: `bot_card_${Date.now()}`,
-              imageUrl: 'https://placehold.co/280x400.png',
-              description: 'bot card submission',
-            };
-
-            const submittedCard: SubmittedCard = { playerId: botToAct.id, card: testCard };
-            const updatedSubmittedCards = [...(gameData.submittedCards || []), submittedCard];
-
-            const updates: { [key: string]: any } = {
-                submittedCards: updatedSubmittedCards
-            };
-
-            // If all players have submitted, move to voting phase
-            if (updatedSubmittedCards.length === gameData.players.length) {
-                updates.roundState = 'VOTING';
-            }
-
-            transaction.update(gameRef, updates);
+            
+            const cardToSubmit = botToAct.hand[0]; // Bot just submits its first card
+            await submitPlayerCard(gameId, botToAct.id, cardToSubmit);
         });
     } catch (error) {
-        console.error("Error with bot card submission:", error);
+        // Since submitPlayerCard is called inside, we catch its potential errors.
+        console.error("Error with bot card submission wrapper:", error);
         if (error instanceof Error) throw error;
         throw new Error("Could not make bot submit card.");
     }
@@ -487,6 +522,8 @@ export async function botVote(gameId: string): Promise<void> {
 
             const cardToVoteFor = votableCards[Math.floor(Math.random() * votableCards.length)];
 
+            // This reuses the main submitVote logic, which now runs in its own transaction.
+            // To avoid nested transactions, we'll just replicate the logic here.
             const newVote: Vote = { voterId: botToAct.id, votedCardPlayerId: cardToVoteFor.playerId };
             const updatedVotes = [...(gameData.votes || []), newVote];
             
@@ -513,21 +550,32 @@ export async function botVote(gameId: string): Promise<void> {
  * @param {string} gameId - The ID of the game.
  */
 export async function botReadyForNextRound(gameId: string): Promise<void> {
+    const gameRef = doc(firestore, 'games', gameId);
     try {
-        const game = await getGame(gameId);
-        if (!game) throw new Error("Game not found.");
-        if (game.roundState !== 'REVEAL') throw new Error("It's not the round reveal phase.");
-        
-        const readyPlayerIds = game.readyForNextRound || [];
-        const botToAct = game.players.find(p => p.id.startsWith('bot_') && !readyPlayerIds.includes(p.id));
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) throw new Error("Game not found.");
 
-        if (!botToAct) {
-            throw new Error("No available bot to signal readiness.");
-        }
+            const game = gameSnap.data() as Game;
+            if (game.roundState !== 'REVEAL') throw new Error("It's not the round reveal phase.");
 
-        // This function contains its own transaction and handles all the logic.
-        await playerReadyForNextRound(gameId, botToAct.id);
+            const readyPlayerIds = game.readyForNextRound || [];
+            const botToAct = game.players.find(p => p.id.startsWith('bot_') && !readyPlayerIds.includes(p.id));
 
+            if (!botToAct) {
+                throw new Error("No available bot to signal readiness.");
+            }
+            
+            // Re-implement playerReadyForNextRound logic to work within this transaction
+            const updatedReadyList = [...readyPlayerIds, botToAct.id];
+            
+            if (updatedReadyList.length < game.players.length) {
+                 transaction.update(gameRef, { readyForNextRound: updatedReadyList });
+            } else {
+                // All players ready, process next round
+                await advanceToNextRound(transaction, gameRef, game);
+            }
+        });
     } catch (error) {
         console.error("Error with bot readying up:", error);
         if (error instanceof Error) throw error;
@@ -535,9 +583,83 @@ export async function botReadyForNextRound(gameId: string): Promise<void> {
     }
 }
 
+
 /**
  * Marks a player as ready for the next round. If all players are ready,
  * it calculates scores, updates player stats, and sets up the next round.
+ * This logic is encapsulated and reused.
+ * @param transaction The Firestore transaction object.
+ * @param gameRef The reference to the game document.
+ * @param game The current game data object.
+ */
+async function advanceToNextRound(transaction: firebase.firestore.Transaction, gameRef: firebase.firestore.DocumentReference, game: Game): Promise<void> {
+    // 1. Calculate scores for the completed round
+    const { players, submittedCards = [], votes = [], settings } = game;
+    const storyteller = players.find(p => p.isStoryteller);
+    if (!storyteller) throw new Error("Storyteller not found for scoring.");
+
+    const storytellerCard = submittedCards.find(c => c.playerId === storyteller.id);
+    if (!storytellerCard) throw new Error("Storyteller card not found for scoring.");
+
+    const correctVotes = votes.filter(v => v.votedCardPlayerId === storyteller.id);
+    const nonStorytellers = players.filter(p => !p.isStoryteller);
+    const points = new Map<string, number>(players.map(p => [p.id, 0]));
+
+    const everyoneGuessed = correctVotes.length === nonStorytellers.length;
+    const noOneGuessed = correctVotes.length === 0;
+
+    if (everyoneGuessed || noOneGuessed) {
+        nonStorytellers.forEach(p => points.set(p.id, (points.get(p.id) || 0) + 2));
+    } else {
+        points.set(storyteller.id, (points.get(storyteller.id) || 0) + 3);
+        correctVotes.forEach(vote => points.set(vote.voterId, (points.get(vote.voterId) || 0) + 3));
+    }
+
+    nonStorytellers.forEach(player => {
+        const votesForTheirCard = votes.filter(v => v.votedCardPlayerId === player.id).length;
+        points.set(player.id, (points.get(player.id) || 0) + votesForTheirCard);
+    });
+    
+    const updatedPlayers = players.map(p => ({
+        ...p,
+        score: p.score + (points.get(p.id) || 0)
+    }));
+    
+    // 2. Check for game winner
+    const winner = updatedPlayers.find(p => p.score >= (settings?.maxScore ?? 30));
+    if (winner) {
+        const expirationDate = new Date();
+        expirationDate.setDate(expirationDate.getDate() + 1);
+        transaction.update(gameRef, {
+            players: updatedPlayers,
+            status: 'finished',
+            expireAt: expirationDate,
+        });
+        return;
+    }
+
+    // 3. Determine next storyteller
+    const currentStorytellerIndex = players.findIndex(p => p.isStoryteller);
+    const nextStorytellerIndex = (currentStorytellerIndex + 1) % players.length;
+    const playersForNextRound = updatedPlayers.map((p, index) => ({
+        ...p,
+        isStoryteller: index === nextStorytellerIndex
+    }));
+
+    // 4. Reset for next round
+    transaction.update(gameRef, {
+        players: playersForNextRound,
+        prompt: '',
+        submittedCards: [],
+        votes: [],
+        roundState: 'STORYTELLER_PROMPT',
+        readyForNextRound: [],
+    });
+}
+
+/**
+ * Marks a player as ready for the next round. If all players are ready,
+ * it triggers the logic to advance the game.
  * @param {string} gameId - The ID of the game.
  * @param {string} userId - The ID of the player who is ready.
  */
@@ -554,87 +676,12 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
 
             const updatedReadyList = [...(game.readyForNextRound || []), userId];
 
-            // If this player is not the last one, just update the ready list
             if (updatedReadyList.length < game.players.length) {
-                transaction.update(gameRef, {
-                    readyForNextRound: arrayUnion(userId)
-                });
-                return;
-            }
-
-            // --- ALL PLAYERS ARE READY, START NEXT ROUND LOGIC ---
-
-            // 1. Calculate scores for the completed round
-            const { players, submittedCards = [], votes = [], settings } = game;
-            const storyteller = players.find(p => p.isStoryteller);
-            if (!storyteller) throw new Error("Storyteller not found for scoring.");
-
-            const storytellerCard = submittedCards.find(c => c.playerId === storyteller.id);
-            if (!storytellerCard) throw new Error("Storyteller card not found for scoring.");
-
-            const correctVotes = votes.filter(v => v.votedCardPlayerId === storyteller.id);
-            const nonStorytellers = players.filter(p => !p.isStoryteller);
-            const points = new Map<string, number>(players.map(p => [p.id, 0]));
-
-            const everyoneGuessed = correctVotes.length === nonStorytellers.length;
-            const noOneGuessed = correctVotes.length === 0;
-
-            if (everyoneGuessed || noOneGuessed) {
-                // Storyteller gets 0, everyone else gets 2
-                nonStorytellers.forEach(p => {
-                    points.set(p.id, (points.get(p.id) || 0) + 2);
-                });
+                transaction.update(gameRef, { readyForNextRound: updatedReadyList });
             } else {
-                // Storyteller and correct guessers get 3
-                points.set(storyteller.id, (points.get(storyteller.id) || 0) + 3);
-                correctVotes.forEach(vote => {
-                    points.set(vote.voterId, (points.get(vote.voterId) || 0) + 3);
-                });
+                // All players ready, process next round
+                await advanceToNextRound(transaction, gameRef, game);
             }
-
-            // Bonus points for fooling others
-            nonStorytellers.forEach(player => {
-                const votesForTheirCard = votes.filter(v => v.votedCardPlayerId === player.id).length;
-                points.set(player.id, (points.get(player.id) || 0) + votesForTheirCard);
-            });
-            
-            const updatedPlayers = players.map(p => ({
-                ...p,
-                score: p.score + (points.get(p.id) || 0)
-            }));
-            
-            // 2. Check for game winner
-            const winner = updatedPlayers.find(p => p.score >= (settings?.maxScore ?? 30));
-            if (winner) {
-                const expirationDate = new Date();
-                expirationDate.setDate(expirationDate.getDate() + 1); // Set to expire in 24 hours
-
-                transaction.update(gameRef, {
-                    players: updatedPlayers,
-                    status: 'finished',
-                    expireAt: expirationDate,
-                });
-                return;
-            }
-
-            // 3. Determine next storyteller
-            const currentStorytellerIndex = players.findIndex(p => p.isStoryteller);
-            const nextStorytellerIndex = (currentStorytellerIndex + 1) % players.length;
-
-            const playersForNextRound = updatedPlayers.map((p, index) => ({
-                ...p,
-                isStoryteller: index === nextStorytellerIndex
-            }));
-
-            // 4. Reset for next round
-            transaction.update(gameRef, {
-                players: playersForNextRound,
-                prompt: '',
-                submittedCards: [],
-                votes: [],
-                roundState: 'STORYTELLER_PROMPT',
-                readyForNextRound: [], // Reset for next round
-            });
         });
     } catch (error) {
         console.error("Error starting next round:", error);
@@ -642,5 +689,3 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
         throw new Error("Could not start the next round.");
     }
 }
-
-    

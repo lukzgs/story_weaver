@@ -1,0 +1,36 @@
+import type { Card } from './types';
+
+// For a real game, this deck would have dozens or hundreds of unique cards.
+// The descriptions are used as hints for AI image generation.
+export const fullDeck: Card[] = [
+  { id: 'c001', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
+  { id: 'c002', imageUrl: 'https://placehold.co/280x400.png', description: 'whispering forest' },
+  { id: 'c003', imageUrl: 'https://placehold.co/280x400.png', description: 'sunken city' },
+  { id: 'c004', imageUrl: 'https://placehold.co/280x400.png', description: 'crystal cavern' },
+  { id: 'c005', imageUrl: 'https://placehold.co/280x400.png', description: 'flying ship' },
+  { id: 'c006', imageUrl: 'https://placehold.co/280x400.png', description: 'moonlit garden' },
+  { id: 'c007', imageUrl: 'https://placehold.co/280x400.png', description: 'forgotten library' },
+  { id: 'c008', imageUrl: 'https://placehold.co/280x400.png', description: 'singing mountain' },
+  { id: 'c009', imageUrl: 'https://placehold.co/280x400.png', description: 'glass desert' },
+  { id: 'c010', imageUrl: 'https://placehold.co/280x400.png', description: 'underwater volcano' },
+  { id: 'c011', imageUrl: 'https://placehold.co/280x400.png', description: 'city in the clouds' },
+  { id: 'c012', imageUrl: 'https://placehold.co/280x400.png', description: 'mechanical dragon' },
+  { id: 'c013', imageUrl: 'https://placehold.co/280x400.png', description: 'haunted amusement park' },
+  { id: 'c014', imageUrl: 'https://placehold.co/280x400.png', description: 'glowing mushroom cave' },
+  { id: 'c015', imageUrl: 'https://placehold.co/280x400.png', description: 'ship in a bottle' },
+  { id: 'c016', imageUrl: 'https://placehold.co/280x400.png', description: 'treehouse metropolis' },
+  { id: 'c017', imageUrl: 'https://placehold.co/280x400.png', description: 'steam-powered owl' },
+  { id: 'c018', imageUrl: 'https://placehold.co/280x400.png', description: 'cathedral of roots' },
+  { id: 'c019', imageUrl: 'https://placehold.co/280x400.png', description: 'aurora borealis station' },
+  { id: 'c020', imageUrl: 'https://placehold.co/280x400.png', description: 'time travelers market' },
+  { id: 'c021', imageUrl: 'https://placehold.co/280x400.png', description: 'jellyfish constellation' },
+  { id: 'c022', imageUrl: 'https://placehold.co/280x400.png', description: 'origami safari' },
+  { id: 'c023', imageUrl: 'https://placehold.co/280x400.png', description: 'robot philosopher' },
+  { id: 'c024', imageUrl: 'https://placehold.co/280x400.png', description: 'underground highway' },
+  { id: 'c025', imageUrl: 'https://placehold.co/280x400.png', description: 'floating islands' },
+  { id: 'c026', imageUrl: 'https://placehold.co/280x400.png', description: 'ice cream golem' },
+  { id: 'c027', imageUrl: 'https://placehold.co/280x400.png', description: 'spy hummingbird' },
+  { id: 'c028', imageUrl: 'https://placehold.co/280x400.png', description: 'sunken pirate ship' },
+  { id: 'c029', imageUrl: 'https://placehold.co/280x400.png', description: 'library of dreams' },
+  { id: 'c030', imageUrl: 'https://placehold.co/280x400.png', description: 'garden of giants' },
+];

@@ -8,7 +8,7 @@ import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Copy, Eye, EyeOff, FastForward } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Eye, EyeOff } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
@@ -17,22 +17,12 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound } from '@/lib/game-service';
 
-const mockHand: Card[] = [
-  { id: 'c1', imageUrl: 'https://placehold.co/280x400.png', description: 'celestial clockwork' },
-  { id: 'c2', imageUrl: 'https://placehold.co/280x400.png', description: 'whispering forest' },
-  { id: 'c3', imageUrl: 'https://placehold.co/280x400.png', description: 'sunken city' },
-  { id: 'c4', imageUrl: 'https://placehold.co/280x400.png', description: 'crystal cavern' },
-  { id: 'c5', imageUrl: 'https://placehold.co/280x400.png', description: 'flying ship' },
-  { id: 'c6', imageUrl: 'https://placehold.co/280x400.png', description: 'moonlit garden' },
-];
-
 export default function GamePage() {
   const params = useParams();
   const gameId = params.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
   const [isSpectator, setIsSpectator] = useState(false);
   const [isGameCodeVisible, setIsGameCodeVisible] = useState(true);
-  const [hand, setHand] = useState(mockHand); // TODO: Player hand logic should come from Firestore
   const [cardForSubmission, setCardForSubmission] = useState<Card | null>(null);
   const [viewingCard, setViewingCard] = useState<Card | null>(null);
   const [cardForVoting, setCardForVoting] = useState<SubmittedCard | null>(null);
@@ -90,10 +80,6 @@ export default function GamePage() {
   
   const handleViewCard = (card: Card) => {
     setViewingCard(card);
-  };
-
-  const handleCardSubmitted = (submittedCard: Card) => {
-    setHand(prevHand => prevHand.filter(card => card.id !== submittedCard.id));
   };
   
   const copyGameCode = () => {
@@ -203,8 +189,6 @@ export default function GamePage() {
             title: "Error",
             description: "Could not signal ready for next round.",
         });
-        // We don't reset isSettingReady here because a re-render will occur on error,
-        // and if it succeeds, the button will be disabled anyway by the game state change.
     } finally {
         setIsSettingReady(false);
     }
@@ -219,7 +203,9 @@ export default function GamePage() {
     );
   }
 
-  const amIPlayer = game.players.some(p => p.id === user.uid);
+  const currentPlayer = game.players.find(p => p.id === user.uid);
+  const amIPlayer = !!currentPlayer;
+
   if (!amIPlayer && !isSpectator) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -241,10 +227,10 @@ export default function GamePage() {
   }
 
 
-  const amIStoryteller = !!game.players.find(p => p.id === user.uid && p.isStoryteller);
+  const amIStoryteller = !!currentPlayer?.isStoryteller;
   const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
   const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
-
+  const hand = currentPlayer?.hand || [];
 
   return (
     <div className="flex flex-col md:flex-row h-screen w-full bg-background font-body">
@@ -335,7 +321,6 @@ export default function GamePage() {
               gameId={gameId}
               promptSubmitted={!!game.prompt}
               userId={user.uid}
-              onCardSubmitted={handleCardSubmitted}
               isCardSubmitted={hasSubmittedCard}
             />
             {/* Dialog for just viewing a card from hand */}
@@ -344,7 +329,7 @@ export default function GamePage() {
               isOpen={!!viewingCard}
               onOpenChange={(open) => { if (!open) setViewingCard(null); }}
               viewOnly={true}
-              isStoryteller={false} gameId={gameId} promptSubmitted={false} userId={user.uid} onCardSubmitted={() => {}} isCardSubmitted={false}
+              isStoryteller={false} gameId={gameId} promptSubmitted={false} userId={user.uid} isCardSubmitted={false}
             />
              {/* Dialog for voting on a card from the table */}
              <CardViewerDialog
@@ -359,7 +344,6 @@ export default function GamePage() {
               userId={user.uid}
               // Unused props for this mode
               isStoryteller={amIStoryteller}
-              onCardSubmitted={() => {}}
               isCardSubmitted={false}
               promptSubmitted={false}
             />
