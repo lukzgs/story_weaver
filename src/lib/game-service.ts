@@ -131,7 +131,13 @@ export async function getGame(gameId: string): Promise<Game | null> {
     const gameSnap = await getDoc(gameRef);
 
     if (gameSnap.exists()) {
-        return gameSnap.data() as Game;
+        const gameData = gameSnap.data() as Game;
+        // Firestore Timestamps are not serializable and cannot be passed from Server to Client Components.
+        // We convert it to a serializable format (ISO string) before returning.
+        if (gameData.expireAt && typeof gameData.expireAt.toDate === 'function') {
+            gameData.expireAt = gameData.expireAt.toDate().toISOString();
+        }
+        return gameData;
     } else {
         return null;
     }
@@ -636,3 +642,5 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
         throw new Error("Could not start the next round.");
     }
 }
+
+    
