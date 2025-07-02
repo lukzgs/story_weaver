@@ -1,7 +1,7 @@
 
 'use server';
 import { firestore } from './firebase';
-import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction } from 'firebase/firestore';
+import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction, type Transaction, type DocumentReference } from 'firebase/firestore';
 import type { Player, Game, GameSettings, Card, SubmittedCard, Vote } from './types';
 import { fullDeck } from './card-deck';
 
@@ -171,13 +171,11 @@ export async function startGame(gameId: string): Promise<void> {
             if (gameData.players.length < 3) throw new Error("A minimum of 3 players is required.");
 
             // 1. Shuffle the deck
-            let shuffledDeckIds = shuffleArray(fullDeck.map(card => card.id));
+            let shuffledDeck = shuffleArray([...fullDeck]);
 
             // 2. Deal hands
-            const cardMap = new Map(fullDeck.map(card => [card.id, card]));
             const playersWithHands = gameData.players.map(player => {
-                const handIds = shuffledDeckIds.splice(0, CARDS_PER_HAND);
-                const hand = handIds.map(id => cardMap.get(id) as Card);
+                const hand = shuffledDeck.splice(0, CARDS_PER_HAND);
                 return { ...player, hand };
             });
 
@@ -193,10 +191,11 @@ export async function startGame(gameId: string): Promise<void> {
                 status: 'playing',
                 roundState: 'STORYTELLER_PROMPT',
                 players: updatedPlayers,
-                deck: shuffledDeckIds, // The rest of the deck
+                deck: shuffledDeck.map(card => card.id), // The rest of the deck
                 prompt: '',
                 submittedCards: [],
                 votes: [],
+                readyForNextRound: [],
             });
         });
     } catch (error) {
@@ -477,15 +476,38 @@ export async function botSubmitCard(gameId: string): Promise<void> {
             }
             
             const cardToSubmit = botToAct.hand[0]; // Bot just submits its first card
-            await submitPlayerCard(gameId, botToAct.id, cardToSubmit);
+            
+            // Re-implement submitPlayerCard logic here to stay within the transaction
+            const { players, deck = [], submittedCards = [] } = gameData;
+            const newCardId = deck.shift();
+            const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
+            const updatedPlayers = players.map(p => {
+                if (p.id === botToAct.id) {
+                    const newHand = p.hand?.filter(c => c.id !== cardToSubmit.id) || [];
+                    if (newCard) newHand.push(newCard);
+                    return { ...p, hand: newHand };
+                }
+                return p;
+            });
+            const submittedBotCard: SubmittedCard = { playerId: botToAct.id, card: cardToSubmit };
+            const updatedSubmittedCards = [...submittedCards, submittedBotCard];
+            const updates: { [key: string]: any } = {
+                submittedCards: updatedSubmittedCards,
+                players: updatedPlayers,
+                deck: deck,
+            };
+            if (updatedSubmittedCards.length === gameData.players.length) {
+                updates.roundState = 'VOTING';
+            }
+            transaction.update(gameRef, updates);
         });
     } catch (error) {
-        // Since submitPlayerCard is called inside, we catch its potential errors.
         console.error("Error with bot card submission wrapper:", error);
         if (error instanceof Error) throw error;
         throw new Error("Could not make bot submit card.");
     }
 }
+
 
 /**
  * Makes one available bot vote for a card. For testing purposes.
@@ -522,8 +544,6 @@ export async function botVote(gameId: string): Promise<void> {
 
             const cardToVoteFor = votableCards[Math.floor(Math.random() * votableCards.length)];
 
-            // This reuses the main submitVote logic, which now runs in its own transaction.
-            // To avoid nested transactions, we'll just replicate the logic here.
             const newVote: Vote = { voterId: botToAct.id, votedCardPlayerId: cardToVoteFor.playerId };
             const updatedVotes = [...(gameData.votes || []), newVote];
             
@@ -592,9 +612,8 @@ export async function botReadyForNextRound(gameId: string): Promise<void> {
  * @param gameRef The reference to the game document.
  * @param game The current game data object.
  */
-async function advanceToNextRound(transaction: firebase.firestore.Transaction, gameRef: firebase.firestore.DocumentReference, game: Game): Promise<void> {
-    // 1. Calculate scores for the completed round
-    const { players, submittedCards = [], votes = [], settings } = game;
+async function advanceToNextRound(transaction: Transaction, gameRef: DocumentReference, game: Game): Promise<void> {
+    const { players, submittedCards = [], votes = [], settings, deck = [] } = game;
     const storyteller = players.find(p => p.isStoryteller);
     if (!storyteller) throw new Error("Storyteller not found for scoring.");
 
@@ -625,9 +644,10 @@ async function advanceToNextRound(transaction: firebase.firestore.Transaction, g
         score: p.score + (points.get(p.id) || 0)
     }));
     
-    // 2. Check for game winner
-    const winner = updatedPlayers.find(p => p.score >= (settings?.maxScore ?? 30));
-    if (winner) {
+    const winnerByScore = settings?.useMaxScore ? updatedPlayers.find(p => p.score >= (settings.maxScore)) : undefined;
+    const isDeckEmpty = deck.length < players.length;
+
+    if (winnerByScore || isDeckEmpty) {
         const expirationDate = new Date();
         expirationDate.setDate(expirationDate.getDate() + 1);
         transaction.update(gameRef, {
@@ -638,7 +658,6 @@ async function advanceToNextRound(transaction: firebase.firestore.Transaction, g
         return;
     }
 
-    // 3. Determine next storyteller
     const currentStorytellerIndex = players.findIndex(p => p.isStoryteller);
     const nextStorytellerIndex = (currentStorytellerIndex + 1) % players.length;
     const playersForNextRound = updatedPlayers.map((p, index) => ({
@@ -646,7 +665,6 @@ async function advanceToNextRound(transaction: firebase.firestore.Transaction, g
         isStoryteller: index === nextStorytellerIndex
     }));
 
-    // 4. Reset for next round
     transaction.update(gameRef, {
         players: playersForNextRound,
         prompt: '',
@@ -679,7 +697,6 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
             if (updatedReadyList.length < game.players.length) {
                 transaction.update(gameRef, { readyForNextRound: updatedReadyList });
             } else {
-                // All players ready, process next round
                 await advanceToNextRound(transaction, gameRef, game);
             }
         });
