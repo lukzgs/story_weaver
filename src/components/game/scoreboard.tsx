@@ -2,12 +2,21 @@
 'use client';
 import type { Player, SubmittedCard, Vote } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Crown, CheckCircle, BookOpen, FastForward } from 'lucide-react';
+import { Crown, CheckCircle, BookOpen, FastForward, Pencil } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
 
-export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound }: { players: Player[]; spectators?: Player[], submittedCards?: SubmittedCard[], votes?: Vote[], hostId: string, readyForNextRound?: string[] }) {
+export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound, currentUserId, onEditName }: { 
+    players: Player[]; 
+    spectators?: Player[], 
+    submittedCards?: SubmittedCard[], 
+    votes?: Vote[], 
+    hostId: string, 
+    readyForNextRound?: string[],
+    currentUserId: string,
+    onEditName: () => void,
+}) {
   const { t } = useLanguage();
 
     const sortedPlayers = useMemo(() => {
@@ -26,6 +35,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
             const hasSubmitted = submittedCards?.some(sc => sc.playerId === player.id);
             const hasVoted = votes?.some(v => v.voterId === player.id);
             const isReady = readyForNextRound?.includes(player.id);
+            const isCurrentUser = player.id === currentUserId;
             return (
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
                 <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
@@ -35,6 +45,12 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                 <div className="flex-1 overflow-hidden">
                   <div className="flex items-center gap-1.5">
                     <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{player.name}</p>
+                    {isCurrentUser && (
+                        <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title="Edit your name">
+                            <Pencil className="w-3 h-3" />
+                            <span className="sr-only">Edit name</span>
+                        </button>
+                    )}
                     {player.id === hostId && (
                         <Crown className="w-4 h-4 text-yellow-500 shrink-0" title={t('host')} />
                     )}
@@ -80,17 +96,26 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
         <div className="mt-2 md:mt-0">
           <h3 className="font-headline text-lg md:text-2xl xl:text-3xl 2xl:text-4xl font-bold text-center text-primary mb-2">{t('spectators')}</h3>
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3">
-              {spectators.map((spectator) => (
-              <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
-                  <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
-                    <AvatarImage src={spectator.avatar} />
-                    <AvatarFallback className={cn("text-primary-foreground", spectator.avatarColor)}>{spectator.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 overflow-hidden">
-                    <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{spectator.name}</p>
-                  </div>
-              </div>
-              ))}
+              {spectators.map((spectator) => {
+                  const isCurrentUserSpectator = spectator.id === currentUserId;
+                  return (
+                    <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
+                        <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12">
+                          <AvatarImage src={spectator.avatar} />
+                          <AvatarFallback className={cn("text-primary-foreground", spectator.avatarColor)}>{spectator.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 overflow-hidden flex items-center gap-1.5">
+                          <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{spectator.name}</p>
+                          {isCurrentUserSpectator && (
+                              <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title="Edit your name">
+                                  <Pencil className="w-3 h-3" />
+                                  <span className="sr-only">Edit name</span>
+                              </button>
+                          )}
+                        </div>
+                    </div>
+                  );
+              })}
           </div>
         </div>
       )}

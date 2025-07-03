@@ -709,3 +709,61 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
         throw new Error("Could not start the next round.");
     }
 }
+
+/**
+ * Updates a player's name in the game.
+ * @param {string} gameId - The ID of the game.
+ * @param {string} playerId - The ID of the player updating their name.
+ * @param {string} newName - The new name for the player.
+ */
+export async function updatePlayerName(gameId: string, playerId: string, newName: string): Promise<void> {
+    const trimmedName = newName.trim();
+    if (!trimmedName || trimmedName.length < 3 || trimmedName.length > 25) {
+        throw new Error("Invalid name. Must be between 3 and 25 characters.");
+    }
+
+    const gameRef = doc(firestore, 'games', gameId);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists()) {
+                throw new Error("Game not found.");
+            }
+
+            const gameData = gameSnap.data() as Game;
+            let playerFound = false;
+
+            const updatedPlayers = gameData.players.map(p => {
+                if (p.id === playerId) {
+                    playerFound = true;
+                    return { ...p, name: trimmedName };
+                }
+                return p;
+            });
+            
+            const updatedSpectators = gameData.spectators?.map(s => {
+                 if (s.id === playerId) {
+                    playerFound = true;
+                    return { ...s, name: trimmedName };
+                }
+                return s;
+            }) ?? [];
+
+            if (!playerFound) {
+                throw new Error("Player not found in this game.");
+            }
+            
+            const updates: { players: Player[]; spectators?: Player[] } = {
+                players: updatedPlayers
+            };
+            if(gameData.spectators) {
+                updates.spectators = updatedSpectators;
+            }
+
+            transaction.update(gameRef, updates);
+        });
+    } catch (error) {
+        console.error("Error updating player name:", error);
+        throw error instanceof Error ? error : new Error("Could not update player name.");
+    }
+}

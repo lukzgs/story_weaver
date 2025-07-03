@@ -15,8 +15,10 @@ import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound } from '@/lib/game-service';
+import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 
 
 export default function GamePage() {
@@ -32,6 +34,9 @@ export default function GamePage() {
   const [isBotVoting, setIsBotVoting] = useState(false);
   const [isBotGettingReady, setIsBotGettingReady] = useState(false);
   const [isSettingReady, setIsSettingReady] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [isUpdatingName, setIsUpdatingName] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -248,6 +253,45 @@ export default function GamePage() {
     }
   };
 
+  const handleInitiateNameChange = () => {
+      const currentPlayer = game?.players.find(p => p.id === user?.uid) || game?.spectators?.find(s => s.id === user?.uid);
+      if (currentPlayer) {
+          setNewName(currentPlayer.name);
+          setIsEditingName(true);
+      }
+  };
+
+  const handleConfirmNameChange = async () => {
+      if (!user || !gameId) return;
+      const trimmedName = newName.trim();
+
+      if (trimmedName.length < 3 || trimmedName.length > 25) {
+          toast({
+              variant: 'destructive',
+              title: 'Invalid Name',
+              description: 'Your name must be between 3 and 25 characters.',
+          });
+          return;
+      }
+
+      setIsUpdatingName(true);
+      try {
+          await updatePlayerName(gameId, user.uid, trimmedName);
+          localStorage.setItem('depicta-playerName', trimmedName);
+          setIsEditingName(false);
+          toast({ description: "Your name has been updated!" });
+      } catch (error) {
+          console.error("Error updating name:", error);
+          toast({
+              variant: 'destructive',
+              title: 'Error',
+              description: error instanceof Error ? error.message : "Could not update your name.",
+          });
+      } finally {
+          setIsUpdatingName(false);
+      }
+  };
+
 
   if (!game || !user) {
     return (
@@ -295,6 +339,8 @@ export default function GamePage() {
         submittedCards={game.submittedCards}
         votes={game.votes}
         readyForNextRound={game.readyForNextRound}
+        currentUserId={user.uid}
+        onEditName={handleInitiateNameChange}
       />
       <main className="flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
         <header className="grid grid-cols-3 items-center w-full">
@@ -404,6 +450,33 @@ export default function GamePage() {
           </>
         )}
       </main>
+      
+      {/* Name change dialog */}
+      <Dialog open={isEditingName} onOpenChange={setIsEditingName}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Change Your Name</DialogTitle>
+                  <DialogDescription>
+                      Enter your new name. This will be visible to all players.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                  <Input
+                      id="name"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      className="col-span-3"
+                      maxLength={25}
+                  />
+              </div>
+              <DialogFooter>
+                  <Button onClick={() => setIsEditingName(false)} variant="outline">Cancel</Button>
+                  <Button onClick={handleConfirmNameChange} disabled={isUpdatingName}>
+                      {isUpdatingName ? <Loader2 className="animate-spin" /> : "Save Changes"}
+                  </Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }
