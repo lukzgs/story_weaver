@@ -58,7 +58,7 @@ function InitialCard({
                             onChange={(e) => setPlayerName(e.target.value)}
                             placeholder={t('yourNamePlaceholder')}
                             className="mt-2 text-lg"
-                            maxLength={25}
+                            maxLength={12}
                         />
                          {playerName.length > 0 && playerName.trim().length < 3 ? (
                             <p className="text-[11px] text-destructive mt-2">{t('nameMinLengthError')}</p>

@@ -300,11 +300,11 @@ export default function GamePage() {
       if (!user || !gameId) return;
       const trimmedName = newName.trim();
 
-      if (trimmedName.length < 3 || trimmedName.length > 25) {
+      if (trimmedName.length < 3 || trimmedName.length > 12) {
           toast({
               variant: 'destructive',
               title: 'Invalid Name',
-              description: 'Your name must be between 3 and 25 characters.',
+              description: 'Your name must be between 3 and 12 characters.',
           });
           return;
       }
@@ -551,7 +551,7 @@ export default function GamePage() {
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       className="col-span-3"
-                      maxLength={25}
+                      maxLength={12}
                   />
               </div>
               <DialogFooter>
