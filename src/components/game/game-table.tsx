@@ -123,10 +123,7 @@ export function GameTable({
                           <DepictaCard 
                               card={submittedCard.card} 
                               isFaceDown={!revealed}
-                              className={cn(
-                                "animate-fade-in-card w-48 lg:w-52 xl:w-56",
-                                isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105"
-                              )}
+                              className="animate-fade-in-card w-48 lg:w-52 xl:w-56"
                               style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
@@ -139,7 +136,7 @@ export function GameTable({
                                         voter && (
                                         <Tooltip key={vote.voterId}>
                                             <TooltipTrigger asChild>
-                                                <Avatar className="h-8 w-8 border-2 border-background">
+                                                <Avatar className="h-8 w-8 border-2 border-background ring-2 ring-ring">
                                                     <AvatarFallback className={cn("text-primary-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                             </TooltipTrigger>
@@ -184,10 +181,7 @@ export function GameTable({
                         <DepictaCard 
                             card={submittedCard.card} 
                             isFaceDown={!revealed} 
-                            className={cn(
-                              "animate-fade-in-card w-[80%]",
-                              isClickable && "cursor-pointer"
-                            )}
+                            className="animate-fade-in-card w-[80%]"
                             style={{ animationDelay: `${index * 100}ms` }}
                             onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                         />
@@ -200,7 +194,7 @@ export function GameTable({
                                         voter && (
                                         <Tooltip key={vote.voterId}>
                                             <TooltipTrigger asChild>
-                                                <Avatar className="h-8 w-8 border-2 border-background">
+                                                <Avatar className="h-8 w-8 border-2 border-background ring-2 ring-ring">
                                                     <AvatarFallback className={cn("text-primary-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                             </TooltipTrigger>
