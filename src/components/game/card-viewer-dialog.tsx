@@ -147,14 +147,11 @@ export function CardViewerDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className={cn(
         "max-w-md p-4",
-        // On md screens and up, adjust centering to account for the sidebar.
-        // The logic is: left = 50vw + (SidebarWidth / 2)
-        // Sidebar widths: md:16rem, lg:18rem, xl:20rem, 2xl:22rem, fhd:24rem
-        "md:left-[calc(50vw_+_8rem)]",
-        "lg:left-[calc(50vw_+_9rem)]",
-        "xl:left-[calc(50vw_+_10rem)]",
-        "2xl:left-[calc(50vw_+_11rem)]",
-        "fhd:left-[calc(50vw_+_12rem)]"
+        "md:translate-x-[calc(-50%_+_8rem)]",
+        "lg:translate-x-[calc(-50%_+_9rem)]",
+        "xl:translate-x-[calc(-50%_+_10rem)]",
+        "2xl:translate-x-[calc(-50%_+_11rem)]",
+        "fhd:translate-x-[calc(-50%_+_12rem)]"
       )}>
         <DialogHeader>
           <DialogTitle className={viewOnly ? 'sr-only' : ''}>
