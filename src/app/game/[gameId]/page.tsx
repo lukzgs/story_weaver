@@ -45,23 +45,43 @@ export default function GamePage() {
         if (docSnap.exists()) {
             const gameData = docSnap.data() as Game;
 
-            // --- NORMALIZATION LOGIC ---
-            // Ensure all card objects are complete with imageUrl by looking them up in the fullDeck.
-            // This creates a robust link between database data and local image assets.
-            const getCardDetails = (cardIdentifier: string | Card): Card | undefined => {
-                const cardId = typeof cardIdentifier === 'string' ? cardIdentifier : cardIdentifier.id;
+            // --- BULLETPROOF NORMALIZATION LOGIC ---
+            // This logic ensures that no matter the format of the card data from Firestore,
+            // we always end up with a complete Card object with a valid imageUrl.
+            const getCardDetails = (cardIdentifier: any): Card | undefined => {
+                if (!cardIdentifier) return undefined;
+            
+                let cardId: string | undefined;
+            
+                if (typeof cardIdentifier === 'string') {
+                    // Handles old format where hand was an array of strings: ['c001', 'c002']
+                    cardId = cardIdentifier;
+                } else if (typeof cardIdentifier === 'object' && cardIdentifier !== null) {
+                    // Handles new format: { id: 'c001', imageUrl: '...' }
+                    // Also tolerates a potential old format for submitted cards: { cardId: 'c001' }
+                    cardId = cardIdentifier.id || cardIdentifier.cardId;
+                }
+            
+                if (!cardId) return undefined;
+                
+                // Find the full card object from our definitive local source of truth.
                 return fullDeck.find(c => c.id === cardId);
             };
 
             const normalizedPlayers = gameData.players.map(player => ({
                 ...player,
+                // Ensure every card in every player's hand is a full Card object.
                 hand: player.hand?.map(getCardDetails).filter((c): c is Card => !!c)
             }));
 
-            const normalizedSubmittedCards = gameData.submittedCards?.map(sc => ({
-                ...sc,
-                card: getCardDetails(sc.card)
-            })).filter((sc): sc is SubmittedCard & { card: Card } => !!sc.card);
+            const normalizedSubmittedCards = gameData.submittedCards?.map(sc => {
+                const cardDetails = getCardDetails(sc.card);
+                if (!cardDetails) return null; // If card can't be found, filter it out.
+                return {
+                    ...sc,
+                    card: cardDetails
+                };
+            }).filter((sc): sc is SubmittedCard & { card: Card } => !!sc?.card);
             
             const normalizedGame = { 
                 ...gameData, 
