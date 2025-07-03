@@ -66,6 +66,7 @@ export default function LobbyPage() {
                 useMaxScore: settings?.useMaxScore ?? true,
                 useMaxRounds: settings?.useMaxRounds ?? false,
                 useRoundsAsStoryteller: settings?.useRoundsAsStoryteller ?? false,
+                noNewCardsMode: settings?.noNewCardsMode ?? false,
             });
         }
     }, [game, currentSettings]);
@@ -171,6 +172,24 @@ export default function LobbyPage() {
         }
     }
 
+    const handleBooleanSettingToggle = async (key: 'noNewCardsMode') => {
+        if (!currentSettings || !game) return;
+
+        const newValue = !currentSettings[key];
+        setCurrentSettings(prev => prev ? { ...prev, [key]: newValue } : null);
+
+        try {
+            await updateGameSettings(game.id, { [key]: newValue });
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: "Error",
+                description: "Failed to update game settings.",
+            });
+            setCurrentSettings(prev => prev ? { ...prev, [key]: !newValue } : null);
+        }
+    };
+
     const handleAddBot = async () => {
         if (!game) return;
         setIsAddingBot(true);
@@ -232,6 +251,7 @@ export default function LobbyPage() {
                     {isHost && (
                         <div className="space-y-4 rounded-lg border bg-background/50 p-4">
                             <h3 className="font-headline text-xl text-primary">{t('gameSettingsTitle')}</h3>
+                            
                             <div className="pt-2">
                                 <h4 className="mb-4 text-sm font-medium text-muted-foreground">{t('winConditions')}</h4>
                                 <div className="grid grid-cols-1 gap-y-6">
@@ -323,6 +343,27 @@ export default function LobbyPage() {
                                     </div>
                                 </div>
                             </div>
+                            
+                            <div className="pt-2">
+                                <h4 className="mb-4 text-sm font-medium text-muted-foreground">{t('gameVariantsTitle')}</h4>
+                                 <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+                                    <div>
+                                        <Label htmlFor="noNewCardsMode" className="font-medium">
+                                            {t('fixedHandModeLabel')}
+                                        </Label>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('fixedHandModeDescription')}
+                                        </p>
+                                    </div>
+                                    <Checkbox
+                                        id="noNewCardsMode"
+                                        checked={currentSettings.noNewCardsMode}
+                                        onCheckedChange={() => handleBooleanSettingToggle('noNewCardsMode')}
+                                        disabled={!isHost}
+                                    />
+                                </div>
+                            </div>
+
                         </div>
                     )}
 

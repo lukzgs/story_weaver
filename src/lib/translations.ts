@@ -86,6 +86,9 @@ const translations = {
     winConditions: 'Win Conditions',
     winConditionErrorTitle: "Invalid Selection",
     winConditionErrorDescription: "At least one win condition must be selected.",
+    gameVariantsTitle: 'Game Variants',
+    fixedHandModeLabel: 'Fixed Hand Mode',
+    fixedHandModeDescription: 'Players do not draw a new card at the end of each round.',
   },
   pt: {
     or: 'OU',
@@ -173,6 +176,9 @@ const translations = {
     winConditions: 'Condições de Vitória',
     winConditionErrorTitle: "Seleção Inválida",
     winConditionErrorDescription: "Pelo menos uma condição de vitória deve ser selecionada.",
+    gameVariantsTitle: 'Variantes de Jogo',
+    fixedHandModeLabel: 'Modo Mão Fixa',
+    fixedHandModeDescription: 'Jogadores não compram uma nova carta ao final de cada rodada.',
   },
 };
 

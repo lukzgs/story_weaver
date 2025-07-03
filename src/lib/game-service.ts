@@ -70,6 +70,7 @@ export async function createGame(host: Player): Promise<string> {
             useMaxScore: true,
             useMaxRounds: false,
             useRoundsAsStoryteller: false,
+            noNewCardsMode: false,
         },
         deck: [],
         expireAt: expirationDate,
@@ -646,6 +647,10 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
     
     const mutableDeck = [...deck];
     const playersWithNewCards = playersWithUpdatedScores.map(player => {
+        if (game.settings?.noNewCardsMode) {
+            return player;
+        }
+
         const newCardId = mutableDeck.shift();
         const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
         const hand = [...(player.hand || [])];

@@ -31,6 +31,7 @@ export type GameSettings = {
   useMaxScore: boolean;
   useMaxRounds: boolean;
   useRoundsAsStoryteller: boolean;
+  noNewCardsMode: boolean;
 };
 
 export type Game = {
