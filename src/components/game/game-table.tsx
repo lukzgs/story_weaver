@@ -133,9 +133,15 @@ export function GameTable({
                       const isMyCard = submittedCard.playerId === userId;
                       const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
                       const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                      const owner = players.find(p => p.id === submittedCard.playerId);
 
                       return (
                         <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
+                          {isRevealPhase && owner && (
+                            <p className="font-bold text-foreground truncate w-48 lg:w-52 xl:w-56 text-center" title={owner.name}>
+                              {owner.name}
+                            </p>
+                          )}
                           <div
                               className={cn(
                                 "animate-fade-in-card w-48 lg:w-52 xl:w-56",
@@ -147,7 +153,7 @@ export function GameTable({
                               <DepictaCard card={submittedCard.card} isFaceDown={!revealed} />
                           </div>
                           {isRevealPhase && (
-                            <div className="flex justify-center items-center space-x-[-10px] h-8">
+                            <div className="flex justify-center items-center space-x-[-10px] h-8 mt-1">
                                 <TooltipProvider>
                                 {votesForThisCard.map(vote => {
                                     const voter = players.find(p => p.id === vote.voterId);
@@ -185,10 +191,16 @@ export function GameTable({
                   const isMyCard = submittedCard.playerId === userId;
                   const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                  const owner = players.find(p => p.id === submittedCard.playerId);
                   
                   return (
                     <CarouselItem key={submittedCard.card.id} className="basis-full">
                       <div className="flex flex-col items-center gap-2 p-1">
+                        {isRevealPhase && owner && (
+                          <p className="font-bold text-foreground text-center truncate w-[80%]" title={owner.name}>
+                            {owner.name}
+                          </p>
+                        )}
                         <div 
                           className={cn(
                             "p-1 animate-fade-in-card w-[80%]"
@@ -203,7 +215,7 @@ export function GameTable({
                             />
                         </div>
                         {isRevealPhase && (
-                           <div className="flex justify-center items-center space-x-[-10px] h-8">
+                           <div className="flex justify-center items-center space-x-[-10px] h-8 mt-1">
                                 <TooltipProvider>
                                 {votesForThisCard.map(vote => {
                                     const voter = players.find(p => p.id === vote.voterId);
