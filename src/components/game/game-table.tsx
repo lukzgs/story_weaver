@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, LayoutGrid, Layers } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 
 
@@ -30,6 +30,8 @@ interface GameTableProps {
   onPlayerReady: () => void;
   isSettingReady: boolean;
   readyForNextRound: string[] | undefined;
+  tableViewMode: 'carousel' | 'scroll';
+  onTableViewModeChange: (mode: 'carousel' | 'scroll') => void;
 }
 
 // Helper function to break an array into chunks of a specific size
@@ -54,6 +56,8 @@ export function GameTable({
   onPlayerReady,
   isSettingReady,
   readyForNextRound,
+  tableViewMode,
+  onTableViewModeChange,
 }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
   const { t } = useLanguage();
@@ -93,11 +97,31 @@ export function GameTable({
 
   return (
     <div className="flex-1 flex flex-col items-center justify-start gap-4 pt-4">
-      <div className="w-full max-w-2xl">
+      <div className="w-full max-w-2xl relative">
         <PromptDisplay 
           isStoryteller={amIStoryteller}
           prompt={prompt}
         />
+        <div className="md:hidden absolute top-1 right-1">
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => onTableViewModeChange(tableViewMode === 'carousel' ? 'scroll' : 'carousel')}
+                        >
+                            {tableViewMode === 'carousel' ? <LayoutGrid className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
+                            <span className="sr-only">{t('toggleTableView')}</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>{tableViewMode === 'carousel' ? t('scrollView') : t('carouselView')}</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+        </div>
       </div>
 
       {/* Desktop View with new row logic */}
@@ -160,11 +184,70 @@ export function GameTable({
         </div>
       </div>
       
-      {/* Carousel for Mobile */}
+      {/* Mobile Views */}
       <div className="md:hidden w-full flex-1 flex items-center justify-center">
-        <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
-            <CarouselContent>
-                {submittedCards.map((submittedCard, index) => {
+        {tableViewMode === 'carousel' ? (
+          <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
+              <CarouselContent>
+                  {submittedCards.map((submittedCard, index) => {
+                    const isMyCard = submittedCard.playerId === userId;
+                    const amIClickerStoryteller = amIStoryteller && revealed;
+                    const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
+
+                    const isClickable = isClickableForPlayer || amIClickerStoryteller;
+                    const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                    const owner = players.find(p => p.id === submittedCard.playerId);
+                    
+                    return (
+                      <CarouselItem key={submittedCard.card.id} className="basis-full">
+                        <div className="flex flex-col items-center gap-2 p-1">
+                          {isRevealPhase && owner && (
+                            <p className="font-bold text-foreground text-center truncate w-[85%]" title={owner.name}>
+                              {owner.name}
+                            </p>
+                          )}
+                          <DepictaCard 
+                              card={submittedCard.card} 
+                              isFaceDown={!revealed} 
+                              className="animate-fade-in-card w-[85%]"
+                              style={{ animationDelay: `${index * 100}ms` }}
+                              onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
+                          />
+                          {isRevealPhase && (
+                            <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-[85%]">
+                                  <TooltipProvider>
+                                  {votesForThisCard.map(vote => {
+                                      const voter = players.find(p => p.id === vote.voterId);
+                                      return (
+                                          voter && (
+                                          <Tooltip key={vote.voterId}>
+                                              <TooltipTrigger asChild>
+                                                  <Avatar className="h-8 w-8 border border-ring">
+                                                      <AvatarFallback className={cn("text-card-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                  </Avatar>
+                                              </TooltipTrigger>
+                                              <TooltipContent>
+                                                  <p>{voter.name}</p>
+                                              </TooltipContent>
+                                          </Tooltip>
+                                          )
+                                      );
+                                  })}
+                                  </TooltipProvider>
+                              </div>
+                          )}
+                        </div>
+                      </CarouselItem>
+                    )
+                  })}
+              </CarouselContent>
+              <CarouselPrevious />
+              <CarouselNext />
+          </Carousel>
+        ) : (
+          <div className="w-full overflow-x-auto">
+            <div className="flex flex-nowrap gap-4 px-4 pb-4">
+              {submittedCards.map((submittedCard, index) => {
                   const isMyCard = submittedCard.playerId === userId;
                   const amIClickerStoryteller = amIStoryteller && revealed;
                   const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
@@ -172,53 +255,52 @@ export function GameTable({
                   const isClickable = isClickableForPlayer || amIClickerStoryteller;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
-                  
+
                   return (
-                    <CarouselItem key={submittedCard.card.id} className="basis-full">
+                    <div key={submittedCard.card.id} className="w-52 flex-shrink-0">
                       <div className="flex flex-col items-center gap-2 p-1">
-                        {isRevealPhase && owner && (
-                          <p className="font-bold text-foreground text-center truncate w-[85%]" title={owner.name}>
-                            {owner.name}
-                          </p>
-                        )}
-                        <DepictaCard 
-                            card={submittedCard.card} 
-                            isFaceDown={!revealed} 
-                            className="animate-fade-in-card w-[85%]"
-                            style={{ animationDelay: `${index * 100}ms` }}
-                            onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
-                        />
-                        {isRevealPhase && (
-                           <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-[85%]">
-                                <TooltipProvider>
-                                {votesForThisCard.map(vote => {
-                                    const voter = players.find(p => p.id === vote.voterId);
-                                    return (
-                                        voter && (
-                                        <Tooltip key={vote.voterId}>
-                                            <TooltipTrigger asChild>
-                                                <Avatar className="h-8 w-8 border border-ring">
-                                                    <AvatarFallback className={cn("text-card-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                                                </Avatar>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{voter.name}</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                        )
-                                    );
-                                })}
-                                </TooltipProvider>
-                            </div>
-                        )}
+                          {isRevealPhase && owner && (
+                              <p className="font-bold text-foreground text-center truncate w-full" title={owner.name}>
+                                  {owner.name}
+                              </p>
+                          )}
+                          <DepictaCard
+                              card={submittedCard.card}
+                              isFaceDown={!revealed}
+                              className="animate-fade-in-card w-full"
+                              style={{ animationDelay: `${index * 100}ms` }}
+                              onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
+                          />
+                          {isRevealPhase && (
+                              <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-full">
+                                  <TooltipProvider>
+                                      {votesForThisCard.map(vote => {
+                                          const voter = players.find(p => p.id === vote.voterId);
+                                          return (
+                                              voter && (
+                                                  <Tooltip key={vote.voterId}>
+                                                      <TooltipTrigger asChild>
+                                                          <Avatar className="h-8 w-8 border border-ring">
+                                                              <AvatarFallback className={cn("text-card-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                          </Avatar>
+                                                      </TooltipTrigger>
+                                                      <TooltipContent>
+                                                          <p>{voter.name}</p>
+                                                      </TooltipContent>
+                                                  </Tooltip>
+                                              )
+                                          );
+                                      })}
+                                  </TooltipProvider>
+                              </div>
+                          )}
                       </div>
-                    </CarouselItem>
-                  )
-                })}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-        </Carousel>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {isRevealPhase && (

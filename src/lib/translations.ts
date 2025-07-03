@@ -133,6 +133,9 @@ const translations = {
     roundOverDescription: "Ready for the next round?",
     editNameTooltip: "Edit your name",
     editNameSr: "Edit name",
+    toggleTableView: 'Toggle table view',
+    scrollView: 'Switch to scroll view',
+    carouselView: 'Switch to carousel view',
   },
   pt: {
     or: 'OU',
@@ -267,6 +270,9 @@ const translations = {
     roundOverDescription: "Pronto para a próxima rodada?",
     editNameTooltip: "Editar seu nome",
     editNameSr: "Editar nome",
+    toggleTableView: 'Alternar visualização da mesa',
+    scrollView: 'Mudar para visualização de rolagem',
+    carouselView: 'Mudar para visualização de carrossel',
   },
 };
 

@@ -48,10 +48,18 @@ export default function GamePage() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [newName, setNewName] = useState('');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
+  const [tableViewMode, setTableViewMode] = useState<'carousel' | 'scroll'>('carousel');
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
   const user = auth.currentUser;
+
+  useEffect(() => {
+    const storedMode = localStorage.getItem('depicta-tableViewMode') as 'carousel' | 'scroll';
+    if (storedMode) {
+        setTableViewMode(storedMode);
+    }
+  }, []);
 
   useEffect(() => {
     if (!gameId || !firestore) return;
@@ -327,6 +335,11 @@ export default function GamePage() {
       }
   };
 
+  const handleTableViewModeChange = (mode: 'carousel' | 'scroll') => {
+    setTableViewMode(mode);
+    localStorage.setItem('depicta-tableViewMode', mode);
+  };
+
   // Card navigation handlers
   const handleNavigateHandSubmission = (direction: 'prev' | 'next') => {
     if (!cardForSubmission || !hand || hand.length === 0) return;
@@ -471,6 +484,8 @@ export default function GamePage() {
               onPlayerReady={handlePlayerReady}
               isSettingReady={isSettingReady}
               readyForNextRound={game.readyForNextRound}
+              tableViewMode={tableViewMode}
+              onTableViewModeChange={handleTableViewModeChange}
             />
             {!isSpectator && (
               <>
