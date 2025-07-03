@@ -146,7 +146,7 @@ export function CardViewerDialog({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className={cn(
-        "max-w-md p-4",
+        "max-w-lg p-4",
         "md:translate-x-[calc(-50%_+_8rem)]",
         "lg:translate-x-[calc(-50%_+_9rem)]",
         "xl:translate-x-[calc(-50%_+_10rem)]",
