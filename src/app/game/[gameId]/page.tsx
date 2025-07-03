@@ -150,11 +150,17 @@ export default function GamePage() {
   }
 
   const handleTableCardClick = (cardData: SubmittedCard) => {
+    const amIStoryteller = !!game?.players.find(p => p.id === user?.uid && p.isStoryteller);
+
+    // If storyteller, just view the card
+    if (amIStoryteller) {
+        setViewingCard(cardData.card);
+        return;
+    }
+
+    // Existing logic for players
     if (game?.roundState !== 'VOTING') return;
-
-    const amIStoryteller = !!game.players.find(p => p.id === user?.uid && p.isStoryteller);
-    if (amIStoryteller) return;
-
+    
     const hasVoted = !!game.votes?.some(v => v.voterId === user?.uid);
     if (hasVoted) {
         toast({ description: "You have already voted this round." });
@@ -429,7 +435,11 @@ export default function GamePage() {
               isOpen={!!viewingCard}
               onOpenChange={(open) => { if (!open) setViewingCard(null); }}
               viewOnly={true}
-              isStoryteller={false} gameId={gameId} promptSubmitted={false} userId={user.uid} isCardSubmitted={false}
+              isStoryteller={amIStoryteller} 
+              gameId={gameId} 
+              promptSubmitted={false} 
+              userId={user.uid} 
+              isCardSubmitted={false}
             />
              {/* Dialog for voting on a card from the table */}
              <CardViewerDialog

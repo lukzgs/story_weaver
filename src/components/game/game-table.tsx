@@ -136,7 +136,9 @@ export function GameTable({
                 <div key={rowIndex} className="flex justify-center items-start gap-4 md:gap-6 lg:gap-8 flex-nowrap">
                     {row.map((submittedCard, cardIndex) => {
                       const isMyCard = submittedCard.playerId === userId;
-                      const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
+                      const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
+                      const isClickableForStoryteller = amIStoryteller && revealed;
+                      const isClickable = isClickableForPlayer || isClickableForStoryteller;
                       const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                       const owner = players.find(p => p.id === submittedCard.playerId);
 
@@ -194,7 +196,9 @@ export function GameTable({
             <CarouselContent>
                 {orderedSubmittedCards.map((submittedCard, index) => {
                   const isMyCard = submittedCard.playerId === userId;
-                  const isClickable = isVotingPhase && canPlayerVote && !isMyCard;
+                  const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
+                  const isClickableForStoryteller = amIStoryteller && revealed;
+                  const isClickable = isClickableForPlayer || isClickableForStoryteller;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
                   
@@ -209,7 +213,6 @@ export function GameTable({
                         <DepictaCard 
                             card={submittedCard.card} 
                             isFaceDown={!revealed} 
-                            isSelected={isClickable}
                             className={cn(
                               "animate-fade-in-card w-[80%]",
                               isClickable && "cursor-pointer"
