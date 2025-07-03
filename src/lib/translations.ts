@@ -136,6 +136,7 @@ const translations = {
     toggleTableView: 'Toggle table view',
     scrollView: 'Switch to scroll view',
     carouselView: 'Switch to carousel view',
+    gridView: 'Switch to grid view',
   },
   pt: {
     or: 'OU',
@@ -273,6 +274,7 @@ const translations = {
     toggleTableView: 'Alternar visualização da mesa',
     scrollView: 'Mudar para visualização de rolagem',
     carouselView: 'Mudar para visualização de carrossel',
+    gridView: 'Mudar para visualização em grade',
   },
 };
 
