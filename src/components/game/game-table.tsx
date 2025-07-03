@@ -118,19 +118,19 @@ export function GameTable({
                       return (
                         <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
                           {isRevealPhase && owner && (
-                            <p className="font-bold text-foreground truncate w-48 lg:w-52 xl:w-56 text-center" title={owner.name}>
+                            <p className="font-bold text-foreground truncate w-52 lg:w-56 xl:w-64 text-center" title={owner.name}>
                               {owner.name}
                             </p>
                           )}
                           <DepictaCard 
                               card={submittedCard.card} 
                               isFaceDown={!revealed}
-                              className="animate-fade-in-card w-48 lg:w-52 xl:w-56"
+                              className="animate-fade-in-card w-52 lg:w-56 xl:w-64"
                               style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
                           {isRevealPhase && (
-                            <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-48 lg:w-52 xl:w-56">
+                            <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-52 lg:w-56 xl:w-64">
                                 <TooltipProvider>
                                 {votesForThisCard.map(vote => {
                                     const voter = players.find(p => p.id === vote.voterId);
@@ -177,19 +177,19 @@ export function GameTable({
                     <CarouselItem key={submittedCard.card.id} className="basis-full">
                       <div className="flex flex-col items-center gap-2 p-1">
                         {isRevealPhase && owner && (
-                          <p className="font-bold text-foreground text-center truncate w-[80%]" title={owner.name}>
+                          <p className="font-bold text-foreground text-center truncate w-[85%]" title={owner.name}>
                             {owner.name}
                           </p>
                         )}
                         <DepictaCard 
                             card={submittedCard.card} 
                             isFaceDown={!revealed} 
-                            className="animate-fade-in-card w-[80%]"
+                            className="animate-fade-in-card w-[85%]"
                             style={{ animationDelay: `${index * 100}ms` }}
                             onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                         />
                         {isRevealPhase && (
-                           <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-[80%]">
+                           <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-[85%]">
                                 <TooltipProvider>
                                 {votesForThisCard.map(vote => {
                                     const voter = players.find(p => p.id === vote.voterId);
