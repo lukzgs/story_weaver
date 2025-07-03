@@ -80,13 +80,18 @@ export function GameTable({
     }
   }, [submittedCards, players]);
 
+  // Create a stable key from player IDs. This key only changes if players join or leave.
+  const playerIdsKey = useMemo(() => players.map(p => p.id).sort().join(','), [players]);
+
   // Create a stable, shuffled list of all player IDs. This determines the card order on the table.
+  // By using playerIdsKey, this only runs once per unique set of players, not on every game state update.
   const shuffledPlayerIds = useMemo(() => {
     if (!players || players.length === 0) return [];
     return shuffleArray(players.map(p => p.id));
-  }, [players]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerIdsKey]);
 
-  // Map the submitted cards to the stable shuffled order.
+  // Map the submitted cards to the stable shuffled order. This order will not change during the voting phase.
   const orderedSubmittedCards = useMemo(() => {
       if (!submittedCards) return [];
       const cardMap = new Map(submittedCards.map(sc => [sc.playerId, sc]));
