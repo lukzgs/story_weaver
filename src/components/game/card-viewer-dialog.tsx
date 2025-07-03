@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Card, SubmittedCard } from '@/lib/types';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
@@ -37,6 +37,10 @@ interface CardViewerDialogProps {
   isVotingSession?: boolean;
   submittedCardForVote?: SubmittedCard | null;
   hasVoted?: boolean;
+
+  // For navigation
+  cardList?: (Card | SubmittedCard)[];
+  onNavigate?: (direction: 'prev' | 'next') => void;
 }
 
 export function CardViewerDialog({
@@ -53,6 +57,8 @@ export function CardViewerDialog({
   isVotingSession,
   submittedCardForVote,
   hasVoted,
+  cardList,
+  onNavigate,
 }: CardViewerDialogProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -143,10 +149,12 @@ export function CardViewerDialog({
     return t('yourCard');
   }
 
+  const canNavigate = onNavigate && cardList && cardList.length > 1;
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className={cn(
-        "max-w-lg p-4",
+        "max-w-xl p-4",
         "md:translate-x-[calc(-50%_+_8rem)]",
         "lg:translate-x-[calc(-50%_+_9rem)]",
         "xl:translate-x-[calc(-50%_+_10rem)]",
@@ -158,13 +166,35 @@ export function CardViewerDialog({
             {getDialogTitle()}
           </DialogTitle>
         </DialogHeader>
-        <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4">
+        <div className="relative aspect-[7/10] w-full rounded-lg overflow-hidden my-4 group">
            {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={cardToDisplay.imageUrl}
             alt={`Card ${cardToDisplay.id}`}
             className="object-cover w-full h-full"
           />
+          {canNavigate && (
+            <>
+              <Button
+                variant="outline"
+                size="icon"
+                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100"
+                onClick={() => onNavigate('prev')}
+                aria-label="Previous card"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100"
+                onClick={() => onNavigate('next')}
+                aria-label="Next card"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </Button>
+            </>
+          )}
         </div>
         
         {!viewOnly && !isVotingSession && (

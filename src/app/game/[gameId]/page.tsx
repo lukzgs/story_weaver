@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
@@ -19,6 +19,17 @@ import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyFor
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+
+
+// Helper function for stable shuffling
+const shuffleArray = <T,>(array: T[]): T[] => {
+    const newArray = [...array];
+    for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    }
+    return newArray;
+};
 
 
 export default function GamePage() {
@@ -114,9 +125,27 @@ export default function GamePage() {
     return () => unsubscribe();
   }, [gameId, router, user]);
 
+  const playerIdsKey = useMemo(() => game?.players.map(p => p.id).sort().join(',') ?? '', [game?.players]);
+  const shuffledPlayerIds = useMemo(() => {
+    if (!game?.players || game.players.length === 0) return [];
+    return shuffleArray(game.players.map(p => p.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerIdsKey]);
+
+  const orderedSubmittedCards = useMemo(() => {
+      if (!game?.submittedCards) return [];
+      const cardMap = new Map(game.submittedCards.map(sc => [sc.playerId, sc]));
+      return shuffledPlayerIds
+          .map(playerId => cardMap.get(playerId))
+          .filter((card): card is SubmittedCard => !!card);
+  }, [game?.submittedCards, shuffledPlayerIds]);
+
 
   const storyteller = game?.players.find(p => p.isStoryteller);
-
+  const currentPlayer = game?.players.find(p => p.id === user?.uid);
+  const amIPlayer = !!currentPlayer;
+  const hand = currentPlayer?.hand || [];
+  
   const handleLeaveGame = async () => {
     if (!user) return;
     try {
@@ -298,6 +327,44 @@ export default function GamePage() {
       }
   };
 
+  // Card navigation handlers
+  const handleNavigateHandSubmission = (direction: 'prev' | 'next') => {
+    if (!cardForSubmission || !hand || hand.length === 0) return;
+    const currentCardIndex = hand.findIndex(c => c.id === cardForSubmission.id);
+    if (currentCardIndex === -1) return;
+
+    const nextIndex = (direction === 'next')
+      ? (currentCardIndex + 1) % hand.length
+      : (currentCardIndex - 1 + hand.length) % hand.length;
+    
+    setCardForSubmission(hand[nextIndex]);
+  };
+  
+  const handleNavigateHandView = (direction: 'prev' | 'next') => {
+    if (!viewingCard || !hand || hand.length === 0) return;
+    const currentCardIndex = hand.findIndex(c => c.id === viewingCard.id);
+    if (currentCardIndex === -1) return;
+
+    const nextIndex = (direction === 'next')
+      ? (currentCardIndex + 1) % hand.length
+      : (currentCardIndex - 1 + hand.length) % hand.length;
+    
+    setViewingCard(hand[nextIndex]);
+  };
+  
+  const handleNavigateTable = (direction: 'prev' | 'next') => {
+      if (!cardForVoting || !orderedSubmittedCards || orderedSubmittedCards.length === 0) return;
+      
+      const currentCardIndex = orderedSubmittedCards.findIndex(sc => sc.card.id === cardForVoting.card.id);
+      if (currentCardIndex === -1) return;
+  
+      const nextIndex = (direction === 'next')
+          ? (currentCardIndex + 1) % orderedSubmittedCards.length
+          : (currentCardIndex - 1 + orderedSubmittedCards.length) % orderedSubmittedCards.length;
+      
+      setCardForVoting(orderedSubmittedCards[nextIndex]);
+  };
+
 
   if (!game || !user) {
     return (
@@ -306,9 +373,6 @@ export default function GamePage() {
       </div>
     );
   }
-
-  const currentPlayer = game.players.find(p => p.id === user.uid);
-  const amIPlayer = !!currentPlayer;
 
   if (!amIPlayer && !isSpectator) {
     return (
@@ -334,7 +398,6 @@ export default function GamePage() {
   const amIStoryteller = !!currentPlayer?.isStoryteller;
   const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
   const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
-  const hand = currentPlayer?.hand || [];
 
   return (
     <div className="flex flex-col md:flex-row h-screen w-full bg-background font-body">
@@ -397,7 +460,7 @@ export default function GamePage() {
           storyteller={storyteller}
           amIStoryteller={amIStoryteller}
           prompt={game.prompt}
-          submittedCards={game.submittedCards}
+          submittedCards={orderedSubmittedCards}
           votes={game.votes}
           players={game.players}
           isSpectator={isSpectator}
@@ -428,6 +491,8 @@ export default function GamePage() {
               promptSubmitted={!!game.prompt}
               userId={user.uid}
               isCardSubmitted={hasSubmittedCard}
+              cardList={hand}
+              onNavigate={handleNavigateHandSubmission}
             />
             {/* Dialog for just viewing a card from hand */}
             <CardViewerDialog
@@ -440,6 +505,14 @@ export default function GamePage() {
               promptSubmitted={false} 
               userId={user.uid} 
               isCardSubmitted={false}
+              cardList={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? orderedSubmittedCards.map(sc => sc.card) : hand}
+              onNavigate={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? (direction) => {
+                  if (!viewingCard) return;
+                  const currentIdx = orderedSubmittedCards.findIndex(sc => sc.card.id === viewingCard.id);
+                  if (currentIdx === -1) return;
+                  const nextIdx = (direction === 'next' ? currentIdx + 1 : currentIdx - 1 + orderedSubmittedCards.length) % orderedSubmittedCards.length;
+                  setViewingCard(orderedSubmittedCards[nextIdx].card);
+              } : handleNavigateHandView}
             />
              {/* Dialog for voting on a card from the table */}
              <CardViewerDialog
@@ -452,6 +525,8 @@ export default function GamePage() {
               amIStoryteller={amIStoryteller}
               gameId={gameId}
               userId={user.uid}
+              cardList={orderedSubmittedCards}
+              onNavigate={handleNavigateTable}
               // Unused props for this mode
               isStoryteller={amIStoryteller}
               isCardSubmitted={false}

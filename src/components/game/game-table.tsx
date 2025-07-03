@@ -19,7 +19,7 @@ interface GameTableProps {
   storyteller?: Player;
   amIStoryteller: boolean;
   prompt: string | undefined;
-  submittedCards: SubmittedCard[] | undefined;
+  submittedCards: SubmittedCard[];
   players: Player[];
   isSpectator: boolean;
   roundState?: Game['roundState'];
@@ -31,15 +31,6 @@ interface GameTableProps {
   isSettingReady: boolean;
   readyForNextRound: string[] | undefined;
 }
-
-const shuffleArray = <T,>(array: T[]): T[] => {
-    const newArray = [...array];
-    for (let i = newArray.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-    }
-    return newArray;
-};
 
 // Helper function to break an array into chunks of a specific size
 const chunk = <T,>(arr: T[], size: number): T[][] =>
@@ -79,29 +70,9 @@ export function GameTable({
       setRevealed(false);
     }
   }, [submittedCards, players]);
-
-  // Create a stable key from player IDs. This key only changes if players join or leave.
-  const playerIdsKey = useMemo(() => players.map(p => p.id).sort().join(','), [players]);
-
-  // Create a stable, shuffled list of all player IDs. This determines the card order on the table.
-  // By using playerIdsKey, this only runs once per unique set of players, not on every game state update.
-  const shuffledPlayerIds = useMemo(() => {
-    if (!players || players.length === 0) return [];
-    return shuffleArray(players.map(p => p.id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playerIdsKey]);
-
-  // Map the submitted cards to the stable shuffled order. This order will not change during the voting phase.
-  const orderedSubmittedCards = useMemo(() => {
-      if (!submittedCards) return [];
-      const cardMap = new Map(submittedCards.map(sc => [sc.playerId, sc]));
-      return shuffledPlayerIds
-          .map(playerId => cardMap.get(playerId))
-          .filter((card): card is SubmittedCard => !!card);
-  }, [submittedCards, shuffledPlayerIds]);
   
   // Chunk cards into rows of 4 for the desktop layout
-  const cardRows = useMemo(() => chunk(orderedSubmittedCards, 4), [orderedSubmittedCards]);
+  const cardRows = useMemo(() => chunk(submittedCards, 4), [submittedCards]);
 
   const isVotingPhase = roundState === 'VOTING';
   const isRevealPhase = roundState === 'REVEAL';
@@ -194,7 +165,7 @@ export function GameTable({
       <div className="md:hidden w-full flex-1 flex items-center justify-center">
         <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
             <CarouselContent>
-                {orderedSubmittedCards.map((submittedCard, index) => {
+                {submittedCards.map((submittedCard, index) => {
                   const isMyCard = submittedCard.playerId === userId;
                   const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
                   const isClickableForStoryteller = amIStoryteller && revealed;
