@@ -46,9 +46,9 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                   <div className="flex items-center gap-1.5">
                     <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{player.name}</p>
                     {isCurrentUser && (
-                        <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title="Edit your name">
+                        <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title={t('editNameTooltip')}>
                             <Pencil className="w-3 h-3" />
-                            <span className="sr-only">Edit name</span>
+                            <span className="sr-only">{t('editNameSr')}</span>
                         </button>
                     )}
                     {player.id === hostId && (
@@ -107,9 +107,9 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                         <div className="flex-1 overflow-hidden flex items-center gap-1.5">
                           <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{spectator.name}</p>
                           {isCurrentUserSpectator && (
-                              <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title="Edit your name">
+                              <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title={t('editNameTooltip')}>
                                   <Pencil className="w-3 h-3" />
-                                  <span className="sr-only">Edit name</span>
+                                  <span className="sr-only">{t('editNameSr')}</span>
                               </button>
                           )}
                         </div>

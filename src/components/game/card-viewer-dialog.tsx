@@ -109,8 +109,8 @@ export function CardViewerDialog({
       console.error(error);
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: 'Could not submit your card.',
+        title: t('errorTitle'),
+        description: t('submitCardError'),
       });
     } finally {
       setIsSubmitting(false);
@@ -124,14 +124,14 @@ export function CardViewerDialog({
       await submitVote(gameId, userId, submittedCardForVote.playerId);
       onOpenChange(false);
       toast({
-        description: "Your vote has been submitted!",
+        description: t('voteSubmitted'),
       });
     } catch (error) {
       console.error(error);
       toast({
         variant: 'destructive',
-        title: 'Error Voting',
-        description: error instanceof Error ? error.message : "Could not submit your vote.",
+        title: t('voteErrorTitle'),
+        description: error instanceof Error ? error.message : t('voteErrorDescription'),
       });
     } finally {
       setIsSubmitting(false);
@@ -144,7 +144,7 @@ export function CardViewerDialog({
 
   const getDialogTitle = () => {
     if (viewOnly) return t('yourCard');
-    if (isVotingSession) return "Vote for this card";
+    if (isVotingSession) return t('voteForThisCardTitle');
     if (isStoryteller) return t('storytellerCard');
     return t('yourCard');
   }
@@ -180,7 +180,7 @@ export function CardViewerDialog({
                 size="icon"
                 className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100"
                 onClick={() => onNavigate('prev')}
-                aria-label="Previous card"
+                aria-label={t('previousCardLabel')}
               >
                 <ChevronLeft className="h-6 w-6" />
               </Button>
@@ -189,7 +189,7 @@ export function CardViewerDialog({
                 size="icon"
                 className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100"
                 onClick={() => onNavigate('next')}
-                aria-label="Next card"
+                aria-label={t('nextCardLabel')}
               >
                 <ChevronRight className="h-6 w-6" />
               </Button>
@@ -248,7 +248,7 @@ export function CardViewerDialog({
               onClick={handleVote}
               disabled={isSubmitting || hasVoted || isStoryteller || submittedCardForVote?.playerId === userId}
             >
-              {isSubmitting ? <Loader2 className="animate-spin" /> : "Vote for this Card"}
+              {isSubmitting ? <Loader2 className="animate-spin" /> : t('voteButton')}
             </Button>
           </DialogFooter>
         )}

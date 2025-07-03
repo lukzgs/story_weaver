@@ -81,8 +81,8 @@ export default function LobbyPage() {
             console.error("Error leaving lobby:", error);
             toast({
                 variant: 'destructive',
-                title: "Error",
-                description: "Could not leave the lobby.",
+                title: t('errorTitle'),
+                description: t('leaveLobbyError'),
             });
         }
     };
@@ -96,8 +96,8 @@ export default function LobbyPage() {
             console.error("Error starting game:", error);
             toast({
                 variant: 'destructive',
-                title: "Error starting game",
-                description: error instanceof Error ? error.message : "Could not start the game. Please try again.",
+                title: t('startGameErrorTitle'),
+                description: error instanceof Error ? error.message : t('startGameErrorDescription'),
             });
             setIsStarting(false);
         }
@@ -122,8 +122,8 @@ export default function LobbyPage() {
         } catch (error) {
              toast({
                 variant: 'destructive',
-                title: "Error",
-                description: "Failed to update game settings.",
+                title: t('errorTitle'),
+                description: t('updateSettingsError'),
             });
         }
     }
@@ -166,8 +166,8 @@ export default function LobbyPage() {
         } catch (error) {
              toast({
                 variant: 'destructive',
-                title: "Error",
-                description: "Failed to update game settings.",
+                title: t('errorTitle'),
+                description: t('updateSettingsError'),
             });
         }
     }
@@ -183,8 +183,8 @@ export default function LobbyPage() {
         } catch (error) {
              toast({
                 variant: 'destructive',
-                title: "Error",
-                description: "Failed to update game settings.",
+                title: t('errorTitle'),
+                description: t('updateSettingsError'),
             });
             setCurrentSettings(prev => prev ? { ...prev, [key]: !newValue } : null);
         }
@@ -197,13 +197,13 @@ export default function LobbyPage() {
             await addBotToGame(game.id);
         } catch (error) {
             console.error("Error adding bot:", error);
-            let description = "Could not add a bot. Please try again.";
+            let description = t('addBotError');
             if (error instanceof Error) {
                 description = error.message;
             }
             toast({
                 variant: 'destructive',
-                title: "Error",
+                title: t('errorTitle'),
                 description,
             });
         } finally {

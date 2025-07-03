@@ -224,8 +224,8 @@ export function GameTable({
       {isRevealPhase && (
         <div className="mt-8 flex flex-col items-center gap-4 animate-fade-in">
             <div className="p-4 bg-card rounded-lg shadow-lg text-center">
-                <h3 className="text-2xl font-headline text-primary">Round Over!</h3>
-                <p className="text-muted-foreground">Scores have been updated. Ready for the next round?</p>
+                <h3 className="text-2xl font-headline text-primary">{t('roundOverTitle')}</h3>
+                <p className="text-muted-foreground">{t('roundOverDescription')}</p>
             </div>
             <Button onClick={onPlayerReady} disabled={isSettingReady || hasPlayerClickedReady} size="lg">
                 {isSettingReady ? <Loader2 className="animate-spin" /> : (hasPlayerClickedReady ? t('waitingForOthersButton') : t('readyForNextRoundButton'))}

@@ -156,8 +156,8 @@ export default function GamePage() {
         console.error("Error leaving game:", error);
         toast({
             variant: 'destructive',
-            title: "Error",
-            description: "Could not leave the game.",
+            title: t('errorTitle'),
+            description: t('leaveGameError'),
         });
     }
   };
@@ -192,7 +192,7 @@ export default function GamePage() {
     
     const hasVoted = !!game.votes?.some(v => v.voterId === user?.uid);
     if (hasVoted) {
-        toast({ description: "You have already voted this round." });
+        toast({ description: t('voteAlreadyCast') });
         return;
     }
 
@@ -200,7 +200,7 @@ export default function GamePage() {
     if (isMyCard) {
         toast({
             variant: 'destructive',
-            title: "You can't vote for your own card",
+            title: t('voteOwnCardError'),
         });
         return;
     }
@@ -214,15 +214,15 @@ export default function GamePage() {
     try {
       await botSubmitCard(gameId);
       toast({
-        title: "Test",
-        description: "A bot has submitted a card.",
+        title: t('testSuccess'),
+        description: t('botSubmitSuccess'),
       });
     } catch (error) {
       console.error("Error with bot submission:", error);
       toast({
         variant: 'destructive',
-        title: "Test Error",
-        description: error instanceof Error ? error.message : "Could not make bot submit card.",
+        title: t('testError'),
+        description: error instanceof Error ? error.message : t('botSubmitError'),
       });
     } finally {
       setIsBotSubmitting(false);
@@ -235,15 +235,15 @@ export default function GamePage() {
     try {
       await botVote(gameId);
        toast({
-        title: "Test",
-        description: "A bot has voted.",
+        title: t('testSuccess'),
+        description: t('botVoteSuccess'),
       });
     } catch (error) {
       console.error("Error with bot voting:", error);
       toast({
         variant: 'destructive',
-        title: "Test Error",
-        description: error instanceof Error ? error.message : "Could not make bot vote.",
+        title: t('testError'),
+        description: error instanceof Error ? error.message : t('botVoteError'),
       });
     } finally {
       setIsBotVoting(false);
@@ -256,15 +256,15 @@ export default function GamePage() {
     try {
       await botReadyForNextRound(gameId);
        toast({
-        title: "Test",
-        description: "A bot has signaled it's ready for the next round.",
+        title: t('testSuccess'),
+        description: t('botReadySuccess'),
       });
     } catch (error) {
       console.error("Error with bot readying for next round:", error);
       toast({
         variant: 'destructive',
-        title: "Test Error",
-        description: error instanceof Error ? error.message : "Could not make bot ready up.",
+        title: t('testError'),
+        description: error instanceof Error ? error.message : t('botReadyError'),
       });
     } finally {
       setIsBotGettingReady(false);
@@ -280,8 +280,8 @@ export default function GamePage() {
         console.error("Error setting player ready:", error);
         toast({
             variant: 'destructive',
-            title: "Error",
-            description: "Could not signal ready for next round.",
+            title: t('errorTitle'),
+            description: t('readyError'),
         });
     } finally {
         setIsSettingReady(false);
@@ -303,8 +303,8 @@ export default function GamePage() {
       if (trimmedName.length < 3 || trimmedName.length > 12) {
           toast({
               variant: 'destructive',
-              title: 'Invalid Name',
-              description: 'Your name must be between 3 and 12 characters.',
+              title: t('invalidNameTitle'),
+              description: t('invalidNameDescription'),
           });
           return;
       }
@@ -314,13 +314,13 @@ export default function GamePage() {
           await updatePlayerName(gameId, user.uid, trimmedName);
           localStorage.setItem('depicta-playerName', trimmedName);
           setIsEditingName(false);
-          toast({ description: "Your name has been updated!" });
+          toast({ description: t('nameUpdated') });
       } catch (error) {
           console.error("Error updating name:", error);
           toast({
               variant: 'destructive',
-              title: 'Error',
-              description: error instanceof Error ? error.message : "Could not update your name.",
+              title: t('errorTitle'),
+              description: error instanceof Error ? error.message : t('nameUpdateError'),
           });
       } finally {
           setIsUpdatingName(false);
@@ -378,7 +378,7 @@ export default function GamePage() {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="ml-2">Entering game...</p>
+        <p className="ml-2">{t('enteringGameMessage')}</p>
       </div>
     );
   }
@@ -387,9 +387,9 @@ export default function GamePage() {
     const winner = game.players.sort((a, b) => b.score - a.score)[0];
     return (
         <div className="flex flex-col h-screen w-full items-center justify-center bg-background gap-4 p-4 text-center">
-            <h1 className="text-4xl font-headline text-primary">Game Over!</h1>
-            <p className="text-2xl">The winner is {winner.name} with {winner.score} points!</p>
-            <Button onClick={() => router.push('/')}>Back to Home</Button>
+            <h1 className="text-4xl font-headline text-primary">{t('gameOverTitle')}</h1>
+            <p className="text-2xl">{t('winnerAnnouncement', { winnerName: winner.name, winnerScore: winner.score })}</p>
+            <Button onClick={() => router.push('/')}>{t('backToHomeButton')}</Button>
         </div>
     );
   }
@@ -541,9 +541,9 @@ export default function GamePage() {
       <Dialog open={isEditingName} onOpenChange={setIsEditingName}>
           <DialogContent>
               <DialogHeader>
-                  <DialogTitle>Change Your Name</DialogTitle>
+                  <DialogTitle>{t('changeNameTitle')}</DialogTitle>
                   <DialogDescription>
-                      Enter your new name. This will be visible to all players.
+                      {t('changeNameDescription')}
                   </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -556,9 +556,9 @@ export default function GamePage() {
                   />
               </div>
               <DialogFooter>
-                  <Button onClick={() => setIsEditingName(false)} variant="outline">Cancel</Button>
+                  <Button onClick={() => setIsEditingName(false)} variant="outline">{t('cancelButton')}</Button>
                   <Button onClick={handleConfirmNameChange} disabled={isUpdatingName}>
-                      {isUpdatingName ? <Loader2 className="animate-spin" /> : "Save Changes"}
+                      {isUpdatingName ? <Loader2 className="animate-spin" /> : t('saveChangesButton')}
                   </Button>
               </DialogFooter>
           </DialogContent>

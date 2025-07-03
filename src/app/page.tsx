@@ -127,15 +127,15 @@ export default function HomePage() {
                 console.error("Anonymous sign-in failed", error);
                 toast({
                     variant: 'destructive',
-                    title: 'Authentication Error',
-                    description: 'Could not sign you in. Please refresh the page.',
+                    title: t('authErrorTitle'),
+                    description: t('authErrorDescription'),
                 });
             });
         }
     });
 
     return () => unsubscribe();
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => {
     if (!user) return;

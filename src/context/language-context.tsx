@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from 'react';
@@ -8,7 +9,7 @@ type Language = 'en' | 'pt';
 interface LanguageContextType {
   language: Language;
   setLanguage: (language: Language) => void;
-  t: (key: string) => string;
+  t: (key: string, replacements?: { [key: string]: string | number }) => string;
 }
 
 const LanguageContext = React.createContext<LanguageContextType | undefined>(undefined);
@@ -16,7 +17,7 @@ const LanguageContext = React.createContext<LanguageContextType | undefined>(und
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguage] = React.useState<Language>('en');
 
-  const t = React.useCallback((key: string): string => {
+  const t = React.useCallback((key: string, replacements?: { [key: string]: string | number }): string => {
     const keys = key.split('.');
     let result: any = translations[language];
     for (const k of keys) {
@@ -26,7 +27,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         return key; 
       }
     }
-    return typeof result === 'string' ? result : key;
+    
+    if (typeof result === 'string') {
+        if (replacements) {
+            return Object.entries(replacements).reduce((acc, [placeholder, value]) => {
+                return acc.replace(`{${placeholder}}`, String(value));
+            }, result);
+        }
+        return result;
+    }
+
+    return key;
   }, [language]);
 
   const value = {
