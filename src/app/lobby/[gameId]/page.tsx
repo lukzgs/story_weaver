@@ -406,7 +406,7 @@ export default function LobbyPage() {
                 <CardContent className="space-y-3">
                     {game.players.map((player) => (
                         <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
-                            <Avatar className="h-9 w-9 ring ring-ring">
+                            <Avatar className="h-9 w-9 border border-ring">
                                 <AvatarFallback className={cn("text-primary-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div className="flex items-center gap-2 overflow-hidden">
