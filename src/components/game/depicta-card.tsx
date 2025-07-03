@@ -2,7 +2,6 @@
 'use client';
 import { cn } from '@/lib/utils';
 import type { Card as CardType } from '@/lib/types';
-import { WandSparkles } from 'lucide-react';
 
 interface DepictaCardProps {
   card: CardType;
@@ -13,8 +12,7 @@ interface DepictaCardProps {
 export function DepictaCard({ card, isSelected, isFaceDown }: DepictaCardProps) {
   const cardClasses = cn(
     'relative aspect-[7/10] w-full rounded-xl overflow-hidden shadow-lg transition-all duration-300 ease-in-out',
-    isSelected && 'ring-4 ring-accent ring-offset-2 ring-offset-background scale-105',
-    isFaceDown ? 'bg-primary flex items-center justify-center' : ''
+    isSelected && 'ring-4 ring-accent ring-offset-2 ring-offset-background scale-105'
   );
 
   if (!card) {
@@ -24,7 +22,12 @@ export function DepictaCard({ card, isSelected, isFaceDown }: DepictaCardProps) 
   return (
     <div className={cardClasses}>
       {isFaceDown ? (
-        <WandSparkles className="h-16 w-16 text-primary-foreground/50" />
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/cards/back_design.avif"
+          alt="Card back"
+          className="object-cover w-full h-full"
+        />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
