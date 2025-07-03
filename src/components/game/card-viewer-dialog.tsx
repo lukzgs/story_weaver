@@ -17,6 +17,7 @@ import type { Card, SubmittedCard } from '@/lib/types';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { submitPrompt, submitPlayerCard, submitVote } from '@/lib/game-service';
+import { cn } from '@/lib/utils';
 
 interface CardViewerDialogProps {
   card: Card | null;
@@ -144,7 +145,17 @@ export function CardViewerDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-4">
+      <DialogContent className={cn(
+        "max-w-md p-4",
+        // On md screens and up, adjust centering to account for the sidebar.
+        // The logic is: left = 50vw + (SidebarWidth / 2)
+        // Sidebar widths: md:16rem, lg:18rem, xl:20rem, 2xl:22rem, fhd:24rem
+        "md:left-[calc(50vw_+_8rem)]",
+        "lg:left-[calc(50vw_+_9rem)]",
+        "xl:left-[calc(50vw_+_10rem)]",
+        "2xl:left-[calc(50vw_+_11rem)]",
+        "fhd:left-[calc(50vw_+_12rem)]"
+      )}>
         <DialogHeader>
           <DialogTitle className={viewOnly ? 'sr-only' : ''}>
             {getDialogTitle()}
