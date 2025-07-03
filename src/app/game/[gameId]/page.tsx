@@ -16,6 +16,7 @@ import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound } from '@/lib/game-service';
+import { fullDeck } from '@/lib/card-deck';
 
 
 export default function GamePage() {
@@ -43,7 +44,34 @@ export default function GamePage() {
     const unsubscribe = onSnapshot(gameRef, (docSnap) => {
         if (docSnap.exists()) {
             const gameData = docSnap.data() as Game;
-            setGame(gameData);
+
+            // --- NORMALIZATION LOGIC ---
+            // Ensure all card objects are complete with imageUrl by looking them up in the fullDeck.
+            // This creates a robust link between database data and local image assets.
+            const getCardDetails = (cardIdentifier: string | Card): Card | undefined => {
+                const cardId = typeof cardIdentifier === 'string' ? cardIdentifier : cardIdentifier.id;
+                return fullDeck.find(c => c.id === cardId);
+            };
+
+            const normalizedPlayers = gameData.players.map(player => ({
+                ...player,
+                hand: player.hand?.map(getCardDetails).filter((c): c is Card => !!c)
+            }));
+
+            const normalizedSubmittedCards = gameData.submittedCards?.map(sc => ({
+                ...sc,
+                card: getCardDetails(sc.card)
+            })).filter((sc): sc is SubmittedCard & { card: Card } => !!sc.card);
+            
+            const normalizedGame = { 
+                ...gameData, 
+                players: normalizedPlayers,
+                submittedCards: normalizedSubmittedCards,
+            };
+            // --- END NORMALIZATION ---
+
+            setGame(normalizedGame as Game);
+
              if (user) {
                 const isUserSpectator = gameData.spectators?.some(s => s.id === user.uid) ?? false;
                 setIsSpectator(isUserSpectator);
