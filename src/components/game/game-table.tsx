@@ -147,16 +147,16 @@ export function GameTable({
                               {owner.name}
                             </p>
                           )}
-                          <div
+                          <DepictaCard 
+                              card={submittedCard.card} 
+                              isFaceDown={!revealed}
                               className={cn(
                                 "animate-fade-in-card w-48 lg:w-52 xl:w-56",
                                 isClickable && "cursor-pointer transition-transform duration-200 hover:scale-105"
                               )}
                               style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
-                              onClick={() => isClickable && onCardClick(submittedCard)}
-                          >
-                              <DepictaCard card={submittedCard.card} isFaceDown={!revealed} />
-                          </div>
+                              onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
+                          />
                           {isRevealPhase && (
                             <div className="flex justify-center items-center space-x-[-10px] h-8 mt-1">
                                 <TooltipProvider>
@@ -206,19 +206,17 @@ export function GameTable({
                             {owner.name}
                           </p>
                         )}
-                        <div 
-                          className={cn(
-                            "p-1 animate-fade-in-card w-[80%]"
-                          )}
-                          style={{ animationDelay: `${index * 100}ms` }}
-                          onClick={() => isClickable && onCardClick(submittedCard)}
-                        >
-                            <DepictaCard 
-                              card={submittedCard.card} 
-                              isFaceDown={!revealed} 
-                              isSelected={isClickable} // Using isSelected to show a hint
-                            />
-                        </div>
+                        <DepictaCard 
+                            card={submittedCard.card} 
+                            isFaceDown={!revealed} 
+                            isSelected={isClickable}
+                            className={cn(
+                              "animate-fade-in-card w-[80%]",
+                              isClickable && "cursor-pointer"
+                            )}
+                            style={{ animationDelay: `${index * 100}ms` }}
+                            onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
+                        />
                         {isRevealPhase && (
                            <div className="flex justify-center items-center space-x-[-10px] h-8 mt-1">
                                 <TooltipProvider>
