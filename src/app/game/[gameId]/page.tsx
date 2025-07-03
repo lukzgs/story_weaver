@@ -411,8 +411,8 @@ export default function GamePage() {
         currentUserId={user.uid}
         onEditName={handleInitiateNameChange}
       />
-      <main className="flex flex-1 flex-col p-4 md:p-6 lg:p-8 gap-4 overflow-y-auto">
-        <header className="grid grid-cols-3 items-center w-full">
+      <main className="flex flex-1 flex-col overflow-y-hidden">
+        <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-4 md:p-6 lg:p-8 z-10">
             <div className="flex justify-start">
                 <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={handleLeaveGame}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
@@ -454,86 +454,87 @@ export default function GamePage() {
                 <ThemeToggle />
             </div>
         </header>
-        
-        <GameTable 
-          gameId={gameId}
-          storyteller={storyteller}
-          amIStoryteller={amIStoryteller}
-          prompt={game.prompt}
-          submittedCards={orderedSubmittedCards}
-          votes={game.votes}
-          players={game.players}
-          isSpectator={isSpectator}
-          roundState={game.roundState}
-          userId={user.uid}
-          onCardClick={handleTableCardClick}
-          hasVoted={hasVoted}
-          onPlayerReady={handlePlayerReady}
-          isSettingReady={isSettingReady}
-          readyForNextRound={game.readyForNextRound}
-        />
-        {!isSpectator && (
-          <>
-            <PlayerHand 
-              cards={hand}
-              selectedCard={cardForSubmission}
-              onSelectCard={handlePrepareSubmission}
-              onViewCard={handleViewCard}
-              disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL'}
-            />
-            {/* Dialog for submitting a card from hand */}
-            <CardViewerDialog 
-              card={cardForSubmission}
-              isOpen={!!cardForSubmission}
-              onOpenChange={(open) => { if (!open) setCardForSubmission(null) }}
-              isStoryteller={amIStoryteller}
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-6 lg:p-8">
+            <GameTable 
               gameId={gameId}
-              promptSubmitted={!!game.prompt}
-              userId={user.uid}
-              isCardSubmitted={hasSubmittedCard}
-              cardList={hand}
-              onNavigate={handleNavigateHandSubmission}
-            />
-            {/* Dialog for just viewing a card from hand */}
-            <CardViewerDialog
-              card={viewingCard}
-              isOpen={!!viewingCard}
-              onOpenChange={(open) => { if (!open) setViewingCard(null); }}
-              viewOnly={true}
-              isStoryteller={amIStoryteller} 
-              gameId={gameId} 
-              promptSubmitted={false} 
-              userId={user.uid} 
-              isCardSubmitted={false}
-              cardList={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? orderedSubmittedCards.map(sc => sc.card) : hand}
-              onNavigate={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? (direction) => {
-                  if (!viewingCard) return;
-                  const currentIdx = orderedSubmittedCards.findIndex(sc => sc.card.id === viewingCard.id);
-                  if (currentIdx === -1) return;
-                  const nextIdx = (direction === 'next' ? currentIdx + 1 : currentIdx - 1 + orderedSubmittedCards.length) % orderedSubmittedCards.length;
-                  setViewingCard(orderedSubmittedCards[nextIdx].card);
-              } : handleNavigateHandView}
-            />
-             {/* Dialog for voting on a card from the table */}
-             <CardViewerDialog
-              isOpen={!!cardForVoting}
-              onOpenChange={(open) => { if (!open) setCardForVoting(null); }}
-              isVotingSession={true}
-              submittedCardForVote={cardForVoting}
-              card={cardForVoting?.card ?? null}
-              hasVoted={hasVoted}
+              storyteller={storyteller}
               amIStoryteller={amIStoryteller}
-              gameId={gameId}
+              prompt={game.prompt}
+              submittedCards={orderedSubmittedCards}
+              votes={game.votes}
+              players={game.players}
+              isSpectator={isSpectator}
+              roundState={game.roundState}
               userId={user.uid}
-              cardList={orderedSubmittedCards}
-              onNavigate={handleNavigateTable}
-              // Unused props for this mode
-              isStoryteller={amIStoryteller}
-              isCardSubmitted={false}
-              promptSubmitted={false}
+              onCardClick={handleTableCardClick}
+              hasVoted={hasVoted}
+              onPlayerReady={handlePlayerReady}
+              isSettingReady={isSettingReady}
+              readyForNextRound={game.readyForNextRound}
             />
-          </>
-        )}
+            {!isSpectator && (
+              <>
+                <PlayerHand 
+                  cards={hand}
+                  selectedCard={cardForSubmission}
+                  onSelectCard={handlePrepareSubmission}
+                  onViewCard={handleViewCard}
+                  disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL'}
+                />
+                {/* Dialog for submitting a card from hand */}
+                <CardViewerDialog 
+                  card={cardForSubmission}
+                  isOpen={!!cardForSubmission}
+                  onOpenChange={(open) => { if (!open) setCardForSubmission(null) }}
+                  isStoryteller={amIStoryteller}
+                  gameId={gameId}
+                  promptSubmitted={!!game.prompt}
+                  userId={user.uid}
+                  isCardSubmitted={hasSubmittedCard}
+                  cardList={hand}
+                  onNavigate={handleNavigateHandSubmission}
+                />
+                {/* Dialog for just viewing a card from hand */}
+                <CardViewerDialog
+                  card={viewingCard}
+                  isOpen={!!viewingCard}
+                  onOpenChange={(open) => { if (!open) setViewingCard(null); }}
+                  viewOnly={true}
+                  isStoryteller={amIStoryteller} 
+                  gameId={gameId} 
+                  promptSubmitted={false} 
+                  userId={user.uid} 
+                  isCardSubmitted={false}
+                  cardList={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? orderedSubmittedCards.map(sc => sc.card) : hand}
+                  onNavigate={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? (direction) => {
+                      if (!viewingCard) return;
+                      const currentIdx = orderedSubmittedCards.findIndex(sc => sc.card.id === viewingCard.id);
+                      if (currentIdx === -1) return;
+                      const nextIdx = (direction === 'next' ? currentIdx + 1 : currentIdx - 1 + orderedSubmittedCards.length) % orderedSubmittedCards.length;
+                      setViewingCard(orderedSubmittedCards[nextIdx].card);
+                  } : handleNavigateHandView}
+                />
+                 {/* Dialog for voting on a card from the table */}
+                 <CardViewerDialog
+                  isOpen={!!cardForVoting}
+                  onOpenChange={(open) => { if (!open) setCardForVoting(null); }}
+                  isVotingSession={true}
+                  submittedCardForVote={cardForVoting}
+                  card={cardForVoting?.card ?? null}
+                  hasVoted={hasVoted}
+                  amIStoryteller={amIStoryteller}
+                  gameId={gameId}
+                  userId={user.uid}
+                  cardList={orderedSubmittedCards}
+                  onNavigate={handleNavigateTable}
+                  // Unused props for this mode
+                  isStoryteller={amIStoryteller}
+                  isCardSubmitted={false}
+                  promptSubmitted={false}
+                />
+              </>
+            )}
+        </div>
       </main>
       
       {/* Name change dialog */}
