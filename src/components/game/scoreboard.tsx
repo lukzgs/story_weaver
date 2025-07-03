@@ -40,7 +40,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
                 <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12 border border-ring">
                   <AvatarImage src={player.avatar} />
-                  <AvatarFallback className={cn("text-primary-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                  <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 overflow-hidden">
                   <div className="flex items-center gap-1.5">
@@ -102,7 +102,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                     <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
                         <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12 border border-ring">
                           <AvatarImage src={spectator.avatar} />
-                          <AvatarFallback className={cn("text-primary-foreground", spectator.avatarColor)}>{spectator.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                          <AvatarFallback className={cn("text-card-foreground", spectator.avatarColor)}>{spectator.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 overflow-hidden flex items-center gap-1.5">
                           <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{spectator.name}</p>

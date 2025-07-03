@@ -137,7 +137,7 @@ export function GameTable({
                                         <Tooltip key={vote.voterId}>
                                             <TooltipTrigger asChild>
                                                 <Avatar className="h-8 w-8 border border-ring">
-                                                    <AvatarFallback className={cn("text-primary-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                    <AvatarFallback className={cn("text-card-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                             </TooltipTrigger>
                                             <TooltipContent>
@@ -195,7 +195,7 @@ export function GameTable({
                                         <Tooltip key={vote.voterId}>
                                             <TooltipTrigger asChild>
                                                 <Avatar className="h-8 w-8 border border-ring">
-                                                    <AvatarFallback className={cn("text-primary-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                    <AvatarFallback className={cn("text-card-foreground", voter.avatarColor)}>{voter.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                             </TooltipTrigger>
                                             <TooltipContent>
