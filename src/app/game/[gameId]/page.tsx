@@ -65,7 +65,12 @@ export default function GamePage() {
                 if (!cardId) return undefined;
                 
                 // Find the full card object from our definitive local source of truth.
-                return fullDeck.find(c => c.id === cardId);
+                const fullCard = fullDeck.find(c => c.id === cardId);
+                if (!fullCard) {
+                    console.warn(`Card with ID "${cardId}" not found in fullDeck.`);
+                    return undefined;
+                }
+                return fullCard;
             };
 
             const normalizedPlayers = gameData.players.map(player => ({
