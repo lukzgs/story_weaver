@@ -161,7 +161,11 @@ export default function GamePage() {
   };
 
   const handlePrepareSubmission = (card: Card) => {
-    setCardForSubmission(prev => prev?.id === card.id ? null : card);
+    if (isHandDisabled) {
+      onViewCard(card);
+    } else {
+      setCardForSubmission(prev => prev?.id === card.id ? null : card);
+    }
   };
   
   const handleViewCard = (card: Card) => {
@@ -456,7 +460,7 @@ export default function GamePage() {
                         <Copy className="h-4 w-4" />
                     </Button>
                 </div>
-                <div className="hidden flex-wrap gap-2 justify-center">
+                <div className="flex flex-wrap gap-2 justify-center">
                     <Button onClick={handleBotSubmitCard} variant="secondary" size="sm" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
                         {isBotSubmitting ? <Loader2 className="animate-spin" /> : t('botSubmitCardButton')}
                     </Button>
@@ -499,8 +503,6 @@ export default function GamePage() {
                   cards={hand}
                   selectedCard={cardForSubmission}
                   onSelectCard={handlePrepareSubmission}
-                  onViewCard={handleViewCard}
-                  disabled={isHandDisabled}
                   isDimmed={isHandDimmed}
                 />
                 {/* Dialog for submitting a card from hand */}

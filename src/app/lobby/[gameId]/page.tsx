@@ -146,7 +146,7 @@ export default function LobbyPage() {
     
         // Ensure at least one condition is active
         const activeCount = (newSettings.useMaxScore ? 1 : 0) + (newSettings.useMaxRounds ? 1 : 0) + (newSettings.useRoundsAsStoryteller ? 1 : 0);
-        if (activeCount === 0) {
+        if (activeCount === 0 && !newSettings.noNewCardsMode) {
              toast({
                 variant: 'destructive',
                 title: t('winConditionErrorTitle'),
@@ -317,7 +317,7 @@ export default function LobbyPage() {
                                             id="useMaxScore"
                                             checked={currentSettings.useMaxScore}
                                             onCheckedChange={() => handleConditionToggle('useMaxScore')}
-                                            disabled={!isHost}
+                                            disabled={!isHost || currentSettings.noNewCardsMode}
                                         />
                                     </div>
 
@@ -346,7 +346,7 @@ export default function LobbyPage() {
                                             id="useMaxRounds"
                                             checked={currentSettings.useMaxRounds}
                                             onCheckedChange={() => handleConditionToggle('useMaxRounds')}
-                                            disabled={!isHost}
+                                            disabled={!isHost || currentSettings.noNewCardsMode}
                                         />
                                     </div>
 
@@ -375,7 +375,7 @@ export default function LobbyPage() {
                                             id="useRoundsAsStoryteller"
                                             checked={currentSettings.useRoundsAsStoryteller}
                                             onCheckedChange={() => handleConditionToggle('useRoundsAsStoryteller')}
-                                            disabled={!isHost}
+                                            disabled={!isHost || currentSettings.noNewCardsMode}
                                         />
                                     </div>
                                 </div>
@@ -409,7 +409,7 @@ export default function LobbyPage() {
                             <Button
                                 onClick={handleAddBot}
                                 variant="outline"
-                                className="w-full hidden"
+                                className="w-full"
                                 disabled={isAddingBot || (game?.players.length ?? 0) >= 12}
                             >
                                 {isAddingBot ? <Loader2 className="animate-spin" /> : <UserPlus />}
