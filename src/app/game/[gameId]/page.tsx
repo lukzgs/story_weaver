@@ -414,6 +414,9 @@ export default function GamePage() {
   const amIStoryteller = !!currentPlayer?.isStoryteller;
   const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
   const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
+  
+  const isHandDisabled = hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL';
+  const isHandDimmed = game.roundState === 'VOTING' || game.roundState === 'REVEAL';
 
   return (
     <div className="flex flex-col md:flex-row h-screen w-full bg-background font-body">
@@ -497,7 +500,8 @@ export default function GamePage() {
                   selectedCard={cardForSubmission}
                   onSelectCard={handlePrepareSubmission}
                   onViewCard={handleViewCard}
-                  disabled={hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL'}
+                  disabled={isHandDisabled}
+                  isDimmed={isHandDimmed}
                 />
                 {/* Dialog for submitting a card from hand */}
                 <CardViewerDialog 

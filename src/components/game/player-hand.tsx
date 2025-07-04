@@ -12,9 +12,10 @@ interface PlayerHandProps {
   onSelectCard: (card: CardType) => void;
   onViewCard: (card: CardType) => void;
   disabled?: boolean;
+  isDimmed?: boolean;
 }
 
-export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disabled }: PlayerHandProps) {
+export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disabled, isDimmed }: PlayerHandProps) {
   const { t } = useLanguage();
   
   const handleCardClick = (card: CardType) => {
@@ -35,9 +36,9 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
           <div
             key={card.id}
             className={cn(
-                "w-1/6 max-w-[120px] md:max-w-[140px] lg:max-w-[150px] xl:max-w-[160px] 2xl:max-w-[180px] fhd:max-w-[200px] qhd:max-w-[220px] transition-transform duration-300",
-                !disabled && "cursor-pointer hover:-translate-y-4",
-                disabled && "opacity-70"
+                "w-1/6 max-w-[120px] md:max-w-[140px] lg:max-w-[150px] xl:max-w-[160px] 2xl:max-w-[180px] fhd:max-w-[200px] qhd:max-w-[220px] transition-transform duration-300 cursor-pointer",
+                !disabled && "hover:-translate-y-4",
+                isDimmed && "opacity-70"
             )}
             onClick={() => handleCardClick(card)}
           >
@@ -60,7 +61,7 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
                     onClick={() => handleCardClick(card)}
                     className={cn(
                       "cursor-pointer",
-                      disabled && "opacity-70"
+                      isDimmed && "opacity-70"
                     )}
                   >
                     <DepictaCard
