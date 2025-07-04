@@ -132,10 +132,19 @@ export default function LobbyPage() {
         if (!currentSettings || !game) return;
     
         const newSettings = { ...currentSettings };
-        const isUnchecking = newSettings[key];
-        const activeCount = (newSettings.useMaxScore ? 1 : 0) + (newSettings.useMaxRounds ? 1 : 0) + (newSettings.useRoundsAsStoryteller ? 1 : 0);
+        const isChecking = !newSettings[key];
+        
+        newSettings[key] = isChecking;
     
-        if (isUnchecking && activeCount === 1) {
+        if (key === 'useMaxRounds' && isChecking) {
+            newSettings.useRoundsAsStoryteller = false;
+        }
+        if (key === 'useRoundsAsStoryteller' && isChecking) {
+            newSettings.useMaxRounds = false;
+        }
+    
+        const activeCount = (newSettings.useMaxScore ? 1 : 0) + (newSettings.useMaxRounds ? 1 : 0) + (newSettings.useRoundsAsStoryteller ? 1 : 0);
+        if (activeCount === 0) {
             toast({
                 variant: 'destructive',
                 title: t('winConditionErrorTitle'),
@@ -144,13 +153,8 @@ export default function LobbyPage() {
             return;
         }
     
-        newSettings[key] = !newSettings[key];
-    
-        if (key === 'useMaxRounds' && newSettings.useMaxRounds) {
-            newSettings.useRoundsAsStoryteller = false;
-        }
-        if (key === 'useRoundsAsStoryteller' && newSettings.useRoundsAsStoryteller) {
-            newSettings.useMaxRounds = false;
+        if (isChecking && newSettings.noNewCardsMode) {
+            newSettings.noNewCardsMode = false;
         }
     
         setCurrentSettings(newSettings);
@@ -159,6 +163,7 @@ export default function LobbyPage() {
             useMaxScore: newSettings.useMaxScore,
             useMaxRounds: newSettings.useMaxRounds,
             useRoundsAsStoryteller: newSettings.useRoundsAsStoryteller,
+            noNewCardsMode: newSettings.noNewCardsMode,
         };
     
         try {
@@ -175,18 +180,34 @@ export default function LobbyPage() {
     const handleBooleanSettingToggle = async (key: 'noNewCardsMode') => {
         if (!currentSettings || !game) return;
 
-        const newValue = !currentSettings[key];
-        setCurrentSettings(prev => prev ? { ...prev, [key]: newValue } : null);
+        const newSettings = { ...currentSettings };
+        const isChecking = !newSettings[key];
+        newSettings[key] = isChecking;
 
+        const updatePayload: Partial<GameSettings> = { [key]: isChecking };
+
+        if (isChecking) {
+            newSettings.useMaxScore = false;
+            newSettings.useMaxRounds = false;
+            newSettings.useRoundsAsStoryteller = false;
+            updatePayload.useMaxScore = false;
+            updatePayload.useMaxRounds = false;
+            updatePayload.useRoundsAsStoryteller = false;
+        } else {
+            newSettings.useMaxScore = true;
+            updatePayload.useMaxScore = true;
+        }
+
+        setCurrentSettings(newSettings);
         try {
-            await updateGameSettings(game.id, { [key]: newValue });
+            await updateGameSettings(game.id, updatePayload);
         } catch (error) {
              toast({
                 variant: 'destructive',
                 title: t('errorTitle'),
                 description: t('updateSettingsError'),
             });
-            setCurrentSettings(prev => prev ? { ...prev, [key]: !newValue } : null);
+            setCurrentSettings(currentSettings);
         }
     };
 

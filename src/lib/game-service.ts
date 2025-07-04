@@ -647,9 +647,10 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
     const winnerByScore = settings?.useMaxScore && playersWithUpdatedScores.some(p => p.score >= (settings.maxScore ?? 30));
     const roundLimitReached = settings?.useMaxRounds && currentRound >= (settings.maxRounds ?? 10);
     const storytellerTurnLimitReached = settings?.useRoundsAsStoryteller && playersWithUpdatedScores.every(p => (p.storytellerCount || 0) >= (settings.roundsAsStoryteller ?? 2));
-    const isDeckEmpty = deck.length < players.length;
+    const isDeckEmpty = !settings?.noNewCardsMode && deck.length < players.length;
+    const playersOutOfCards = settings?.noNewCardsMode && playersWithUpdatedScores.some(p => p.hand?.length === 0);
 
-    if (winnerByScore || roundLimitReached || storytellerTurnLimitReached || isDeckEmpty) {
+    if (winnerByScore || roundLimitReached || storytellerTurnLimitReached || isDeckEmpty || playersOutOfCards) {
         const expirationDate = new Date();
         expirationDate.setDate(expirationDate.getDate() + 1);
         transaction.update(gameRef, {
