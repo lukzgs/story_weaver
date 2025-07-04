@@ -161,11 +161,7 @@ export default function GamePage() {
   };
 
   const handlePrepareSubmission = (card: Card) => {
-    if (isHandDisabled) {
-      onViewCard(card);
-    } else {
-      setCardForSubmission(prev => prev?.id === card.id ? null : card);
-    }
+    setCardForSubmission(prev => prev?.id === card.id ? null : card);
   };
   
   const handleViewCard = (card: Card) => {
@@ -183,14 +179,14 @@ export default function GamePage() {
   const handleTableCardClick = (cardData: SubmittedCard) => {
     if (!game || !user) return;
 
-    // If storyteller, they can always view a card on the table.
-    if (storyteller?.id === user.uid) {
+    // During REVEAL phase, anyone can view.
+    if (game.roundState === 'REVEAL') {
         setViewingCard(cardData.card);
         return;
     }
 
-    // During REVEAL phase, anyone can view.
-    if (game.roundState === 'REVEAL') {
+    // Storyteller can always view a card on the table.
+    if (storyteller?.id === user.uid) {
         setViewingCard(cardData.card);
         return;
     }
@@ -419,7 +415,7 @@ export default function GamePage() {
   const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
   const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
   
-  const isHandDisabled = hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL';
+  const isHandDisabled = hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL' || game.roundState === 'VOTING';
   const isHandDimmed = game.roundState === 'VOTING' || game.roundState === 'REVEAL';
 
   return (
@@ -504,6 +500,8 @@ export default function GamePage() {
                   cards={hand}
                   selectedCard={cardForSubmission}
                   onSelectCard={handlePrepareSubmission}
+                  onViewCard={handleViewCard}
+                  disabled={isHandDisabled}
                   isDimmed={isHandDimmed}
                 />
                 {/* Dialog for submitting a card from hand */}
