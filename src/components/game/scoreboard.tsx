@@ -1,12 +1,12 @@
 'use client';
-import type { Player, SubmittedCard, Vote } from '@/lib/types';
+import type { Player, SubmittedCard, Vote, Game } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Crown, CheckCircle, BookOpen, FastForward, Pencil, Star } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
 
-export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound, currentUserId, onEditName }: { 
+export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound, currentUserId, onEditName, roundPoints, roundState }: { 
     players: Player[]; 
     spectators?: Player[], 
     submittedCards?: SubmittedCard[], 
@@ -15,6 +15,8 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
     readyForNextRound?: string[],
     currentUserId: string,
     onEditName: () => void,
+    roundPoints?: { [playerId: string]: number };
+    roundState?: Game['roundState'];
 }) {
   const { t } = useLanguage();
 
@@ -35,6 +37,9 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
             const hasVoted = votes?.some(v => v.voterId === player.id);
             const isReady = readyForNextRound?.includes(player.id);
             const isCurrentUser = player.id === currentUserId;
+            const pointsGained = roundPoints?.[player.id] ?? 0;
+            const showPointsGained = roundState === 'REVEAL' && pointsGained > 0;
+
             return (
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
                 <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12 border border-ring">
@@ -57,6 +62,11 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                   <div className="flex items-center gap-1 text-xs md:text-sm xl:text-base 2xl:text-lg text-muted-foreground">
                     <Star className="w-4 h-4" />
                     <span>{player.score}</span>
+                     {showPointsGained && (
+                      <span className="ml-2 font-bold text-green-500 animate-fade-in">
+                          +{pointsGained}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">

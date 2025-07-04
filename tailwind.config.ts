@@ -114,6 +114,10 @@ export default {
             transform: 'translate(0px, 0px) scale(1)',
           },
         },
+        'fade-in': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
         'fade-in-card': {
           from: { opacity: '0', transform: 'translateY(1rem) scale(0.98)' },
           to: { opacity: '1', transform: 'translateY(0) scale(1)' },
@@ -123,6 +127,7 @@ export default {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
         blob: 'blob 7s infinite',
+        'fade-in': 'fade-in 0.5s ease-out forwards',
         'fade-in-card': 'fade-in-card 0.4s ease-out forwards',
       },
     },

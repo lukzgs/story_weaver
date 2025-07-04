@@ -47,7 +47,7 @@ export default function GamePage() {
   useEffect(() => {
     const storedMode = localStorage.getItem('depicta-tableViewMode');
     if (storedMode === 'carousel' || storedMode === 'scroll' || storedMode === 'grid') {
-        setTableViewMode(storedMode);
+        setTableViewMode(storedMode as 'carousel' | 'scroll' | 'grid');
     }
   }, []);
 
@@ -179,12 +179,14 @@ export default function GamePage() {
   const handleTableCardClick = (cardData: SubmittedCard) => {
     if (!game || !user) return;
 
-    // During REVEAL phase, anyone can view.
-    if (game.roundState === 'REVEAL') {
+    // Anyone can view a card after it has been revealed on the table
+    // (i.e. all players have submitted)
+    const allCardsSubmitted = game.submittedCards && game.players && game.submittedCards.length === game.players.length;
+    if (allCardsSubmitted || game.roundState === 'REVEAL') {
         setViewingCard(cardData.card);
         return;
     }
-
+    
     // Storyteller can always view a card on the table.
     if (storyteller?.id === user.uid) {
         setViewingCard(cardData.card);
@@ -415,7 +417,7 @@ export default function GamePage() {
   const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
   const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
   
-  const isHandDisabled = hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL' || game.roundState === 'VOTING';
+  const isHandDisabledForSubmission = hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL' || game.roundState === 'VOTING';
   const isHandDimmed = game.roundState === 'VOTING' || game.roundState === 'REVEAL';
 
   return (
@@ -429,6 +431,8 @@ export default function GamePage() {
         readyForNextRound={game.readyForNextRound}
         currentUserId={user.uid}
         onEditName={handleInitiateNameChange}
+        roundPoints={game.roundPoints}
+        roundState={game.roundState}
       />
       <main className="flex flex-1 flex-col overflow-y-hidden">
         <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-4 md:p-6 lg:p-8 z-10">
@@ -501,7 +505,7 @@ export default function GamePage() {
                   selectedCard={cardForSubmission}
                   onSelectCard={handlePrepareSubmission}
                   onViewCard={handleViewCard}
-                  disabled={isHandDisabled}
+                  disabled={isHandDisabledForSubmission}
                   isDimmed={isHandDimmed}
                 />
                 {/* Dialog for submitting a card from hand */}
