@@ -485,6 +485,7 @@ export default function GamePage() {
               prompt={game.prompt}
               submittedCards={orderedSubmittedCards}
               votes={game.votes}
+              roundPoints={game.roundPoints}
               players={game.players}
               isSpectator={isSpectator}
               roundState={game.roundState}

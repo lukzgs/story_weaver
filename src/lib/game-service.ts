@@ -195,6 +195,7 @@ export async function startGame(gameId: string): Promise<void> {
                 submittedCards: [],
                 votes: [],
                 readyForNextRound: [],
+                roundPoints: {},
             });
         });
     } catch (error) {
@@ -318,6 +319,47 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
     }
 }
 
+/**
+ * Calculates the points for the current round based on votes.
+ * @param game The current game data object.
+ * @returns A map of player IDs to the points they earned in the round.
+ */
+function calculateRoundPoints(game: Game): { [playerId: string]: number } {
+    const { players, submittedCards = [], votes = [] } = game;
+    const storyteller = players.find(p => p.isStoryteller);
+
+    // Ensure we have all the data needed before calculating
+    if (!storyteller || submittedCards.length < players.length || !votes.length) {
+        return {};
+    }
+
+    const storytellerCard = submittedCards.find(c => c.playerId === storyteller.id);
+    if (!storytellerCard) {
+        return {};
+    }
+
+    const points = new Map<string, number>(players.map(p => [p.id, 0]));
+    const nonStorytellers = players.filter(p => !p.isStoryteller);
+    const correctVotes = votes.filter(v => v.votedCardPlayerId === storyteller.id);
+
+    const everyoneGuessed = correctVotes.length === nonStorytellers.length;
+    const noOneGuessed = correctVotes.length === 0;
+
+    if (everyoneGuessed || noOneGuessed) {
+        nonStorytellers.forEach(p => points.set(p.id, (points.get(p.id) || 0) + 2));
+    } else {
+        points.set(storyteller.id, (points.get(storyteller.id) || 0) + 3);
+        correctVotes.forEach(vote => points.set(vote.voterId, (points.get(vote.voterId) || 0) + 3));
+    }
+
+    nonStorytellers.forEach(player => {
+        const votesForTheirCard = votes.filter(v => v.votedCardPlayerId === player.id).length;
+        points.set(player.id, (points.get(player.id) || 0) + votesForTheirCard);
+    });
+
+    return Object.fromEntries(points);
+}
+
 
 /**
  * Submits a vote for a card.
@@ -350,6 +392,9 @@ export async function submitVote(gameId: string, voterId: string, votedForPlayer
             const nonStorytellers = players.filter(p => !p.isStoryteller);
             if (updatedVotes.length === nonStorytellers.length) {
                 updates.roundState = 'REVEAL';
+                // Calculate points as we transition to the REVEAL phase
+                const gameForScoring = { ...gameData, votes: updatedVotes };
+                updates.roundPoints = calculateRoundPoints(gameForScoring);
             }
 
             transaction.update(gameRef, updates);
@@ -542,6 +587,8 @@ export async function botVote(gameId: string): Promise<void> {
             const nonStorytellers = gameData.players.filter(p => !p.isStoryteller);
             if (updatedVotes.length === nonStorytellers.length) {
                 updates.roundState = 'REVEAL';
+                const gameForScoring = { ...gameData, votes: updatedVotes };
+                updates.roundPoints = calculateRoundPoints(gameForScoring);
             }
 
             transaction.update(gameRef, updates);
@@ -599,35 +646,13 @@ export async function botReadyForNextRound(gameId: string): Promise<void> {
  * @param game The current game data object.
  */
 async function advanceToNextRound(transaction: Transaction, gameRef: DocumentReference, game: Game): Promise<void> {
-    const { players, submittedCards = [], votes = [], settings, deck = [], currentRound = 1 } = game;
+    const { players, settings, deck = [], currentRound = 1, roundPoints = {} } = game;
     const storyteller = players.find(p => p.isStoryteller);
     if (!storyteller) throw new Error("Storyteller not found for scoring.");
-
-    const storytellerCard = submittedCards.find(c => c.playerId === storyteller.id);
-    if (!storytellerCard) throw new Error("Storyteller card not found for scoring.");
-
-    const correctVotes = votes.filter(v => v.votedCardPlayerId === storyteller.id);
-    const nonStorytellers = players.filter(p => !p.isStoryteller);
-    const points = new Map<string, number>(players.map(p => [p.id, 0]));
-
-    const everyoneGuessed = correctVotes.length === nonStorytellers.length;
-    const noOneGuessed = correctVotes.length === 0;
-
-    if (everyoneGuessed || noOneGuessed) {
-        nonStorytellers.forEach(p => points.set(p.id, (points.get(p.id) || 0) + 2));
-    } else {
-        points.set(storyteller.id, (points.get(storyteller.id) || 0) + 3);
-        correctVotes.forEach(vote => points.set(vote.voterId, (points.get(vote.voterId) || 0) + 3));
-    }
-
-    nonStorytellers.forEach(player => {
-        const votesForTheirCard = votes.filter(v => v.votedCardPlayerId === player.id).length;
-        points.set(player.id, (points.get(player.id) || 0) + votesForTheirCard);
-    });
     
     let playersWithUpdatedScores = players.map(p => ({
         ...p,
-        score: p.score + (points.get(p.id) || 0)
+        score: p.score + (roundPoints[p.id] || 0)
     }));
 
     // Increment storyteller count for the player who was just storyteller
@@ -688,6 +713,7 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
         roundState: 'STORYTELLER_PROMPT',
         readyForNextRound: [],
         currentRound: currentRound + 1,
+        roundPoints: {},
     });
 }
 

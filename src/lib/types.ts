@@ -47,6 +47,7 @@ export type Game = {
     prompt?: string;
     submittedCards?: SubmittedCard[];
     votes?: Vote[];
+    roundPoints?: { [playerId: string]: number };
     readyForNextRound?: string[];
     deck?: string[]; // Array of card IDs remaining in the deck
     currentRound?: number;

@@ -23,6 +23,7 @@ interface GameTableProps {
   players: Player[];
   isSpectator: boolean;
   roundState?: Game['roundState'];
+  roundPoints?: { [playerId: string]: number };
   userId: string;
   onCardClick: (card: SubmittedCard) => void;
   hasVoted: boolean;
@@ -49,6 +50,7 @@ export function GameTable({
   players, 
   isSpectator,
   roundState,
+  roundPoints,
   userId,
   onCardClick,
   hasVoted,
@@ -138,11 +140,16 @@ export function GameTable({
 
                       return (
                         <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
-                          {isRevealPhase && owner && (
-                            <p className="font-bold text-foreground truncate w-64 lg:w-72 xl:w-80 text-center" title={owner.name}>
-                              {owner.name}
-                            </p>
-                          )}
+                          {isRevealPhase && owner ? (
+                                <div className="flex h-8 items-center justify-center gap-2 font-bold text-foreground text-center">
+                                    <p className="truncate" title={owner.name}>{owner.name}</p>
+                                    {(roundPoints?.[owner.id] ?? 0) > 0 && (
+                                        <span className="text-green-500 animate-fade-in">+{roundPoints?.[owner.id]}</span>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="h-8" />
+                            )}
                           <DepictaCard 
                               card={submittedCard.card} 
                               isFaceDown={!revealed}
@@ -197,11 +204,16 @@ export function GameTable({
                     return (
                       <CarouselItem key={submittedCard.card.id} className="basis-full">
                         <div className="flex flex-col items-center gap-2 p-1">
-                          {isRevealPhase && owner && (
-                            <p className="font-bold text-foreground text-center truncate w-[85%]" title={owner.name}>
-                              {owner.name}
-                            </p>
-                          )}
+                           {isRevealPhase && owner ? (
+                                <div className="flex h-8 w-[85%] items-center justify-center gap-2 font-bold text-foreground text-center">
+                                    <p className="truncate" title={owner.name}>{owner.name}</p>
+                                    {(roundPoints?.[owner.id] ?? 0) > 0 && (
+                                        <span className="text-green-500 animate-fade-in">+{roundPoints?.[owner.id]}</span>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="h-8" />
+                            )}
                           <DepictaCard 
                               card={submittedCard.card} 
                               isFaceDown={!revealed} 
@@ -251,11 +263,16 @@ export function GameTable({
                   return (
                     <div key={submittedCard.card.id} className="w-52 flex-shrink-0">
                       <div className="flex flex-col items-center gap-2 p-1">
-                          {isRevealPhase && owner && (
-                              <p className="font-bold text-foreground text-center truncate w-full" title={owner.name}>
-                                  {owner.name}
-                              </p>
-                          )}
+                          {isRevealPhase && owner ? (
+                                <div className="flex h-8 w-full items-center justify-center gap-2 font-bold text-foreground text-center">
+                                    <p className="truncate" title={owner.name}>{owner.name}</p>
+                                    {(roundPoints?.[owner.id] ?? 0) > 0 && (
+                                        <span className="text-green-500 animate-fade-in">+{roundPoints?.[owner.id]}</span>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="h-8" />
+                            )}
                           <DepictaCard
                               card={submittedCard.card}
                               isFaceDown={!revealed}
@@ -302,11 +319,16 @@ export function GameTable({
                   return (
                     <div key={submittedCard.card.id} className="w-full flex-shrink-0">
                       <div className="flex flex-col items-center gap-2">
-                          {isRevealPhase && owner && (
-                              <p className="font-bold text-foreground text-center truncate w-full" title={owner.name}>
-                                  {owner.name}
-                              </p>
-                          )}
+                          {isRevealPhase && owner ? (
+                                <div className="flex h-8 w-full items-center justify-center gap-2 font-bold text-foreground text-center">
+                                    <p className="truncate" title={owner.name}>{owner.name}</p>
+                                    {(roundPoints?.[owner.id] ?? 0) > 0 && (
+                                        <span className="text-green-500 animate-fade-in">+{roundPoints?.[owner.id]}</span>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="h-8" />
+                            )}
                           <DepictaCard
                               card={submittedCard.card}
                               isFaceDown={!revealed}
