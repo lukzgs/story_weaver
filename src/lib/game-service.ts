@@ -4,6 +4,7 @@ import { firestore } from './firebase';
 import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction, type Transaction, type DocumentReference } from 'firebase/firestore';
 import type { Player, Game, GameSettings, Card, SubmittedCard, Vote } from './types';
 import { fullDeck } from './card-deck';
+import { shuffleArray } from './utils';
 
 const AVATAR_COLORS = [
     'bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-chart-6',
@@ -11,15 +12,6 @@ const AVATAR_COLORS = [
 ];
 
 const CARDS_PER_HAND = 6;
-
-const shuffleArray = <T,>(array: T[]): T[] => {
-    const newArray = [...array];
-    for (let i = newArray.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-    }
-    return newArray;
-};
 
 /**
  * Generates a unique 4-character game code.
@@ -173,8 +165,8 @@ export async function startGame(gameId: string): Promise<void> {
             const gameData = gameSnap.data() as Game;
             if (gameData.players.length < 3) throw new Error("A minimum of 3 players is required.");
 
-            // 1. Shuffle the deck
-            let shuffledDeck = shuffleArray([...fullDeck]);
+            // 1. Shuffle the deck multiple times for better randomness
+            let shuffledDeck = shuffleArray(shuffleArray(shuffleArray([...fullDeck])));
 
             // 2. Deal hands and initialize storyteller counts
             const playersWithHands = gameData.players.map(player => {

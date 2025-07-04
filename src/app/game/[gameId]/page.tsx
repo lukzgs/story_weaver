@@ -19,17 +19,7 @@ import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyFor
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-
-
-// Helper function for stable shuffling
-const shuffleArray = <T,>(array: T[]): T[] => {
-    const newArray = [...array];
-    for (let i = newArray.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-    }
-    return newArray;
-};
+import { shuffleArray } from '@/lib/utils';
 
 
 export default function GamePage() {
@@ -453,7 +443,7 @@ export default function GamePage() {
                         <Copy className="h-4 w-4" />
                     </Button>
                 </div>
-                <div className="hidden flex gap-2">
+                <div className="hidden flex-wrap gap-2 justify-center">
                     <Button onClick={handleBotSubmitCard} variant="secondary" size="sm" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
                         {isBotSubmitting ? <Loader2 className="animate-spin" /> : t('botSubmitCardButton')}
                     </Button>
