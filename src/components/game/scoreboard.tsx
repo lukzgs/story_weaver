@@ -1,8 +1,7 @@
-
 'use client';
 import type { Player, SubmittedCard, Vote } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Crown, CheckCircle, BookOpen, FastForward, Pencil } from 'lucide-react';
+import { Crown, CheckCircle, BookOpen, FastForward, Pencil, Medal } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
@@ -55,10 +54,10 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                         <Crown className="w-4 h-4 text-yellow-500 shrink-0" title={t('host')} />
                     )}
                   </div>
-                  <p className="text-xs md:text-sm xl:text-base 2xl:text-lg text-muted-foreground">
-                    <span className="hidden md:inline">{t('score')} </span>
-                    {player.score}
-                  </p>
+                  <div className="flex items-center gap-1 text-xs md:text-sm xl:text-base 2xl:text-lg text-muted-foreground">
+                    <Medal className="w-4 h-4" />
+                    <span>{player.score}</span>
+                  </div>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">
                   {player.isStoryteller && (
