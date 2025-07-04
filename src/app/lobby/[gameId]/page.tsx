@@ -136,6 +136,7 @@ export default function LobbyPage() {
         
         newSettings[key] = isChecking;
     
+        // Mutual exclusivity for round-based conditions
         if (key === 'useMaxRounds' && isChecking) {
             newSettings.useRoundsAsStoryteller = false;
         }
@@ -143,16 +144,18 @@ export default function LobbyPage() {
             newSettings.useMaxRounds = false;
         }
     
+        // Ensure at least one condition is active
         const activeCount = (newSettings.useMaxScore ? 1 : 0) + (newSettings.useMaxRounds ? 1 : 0) + (newSettings.useRoundsAsStoryteller ? 1 : 0);
         if (activeCount === 0) {
-            toast({
+             toast({
                 variant: 'destructive',
                 title: t('winConditionErrorTitle'),
                 description: t('winConditionErrorDescription'),
             });
-            return;
+            return; // Abort change
         }
-    
+
+        // Fixed hand mode is exclusive
         if (isChecking && newSettings.noNewCardsMode) {
             newSettings.noNewCardsMode = false;
         }
@@ -181,11 +184,12 @@ export default function LobbyPage() {
         if (!currentSettings || !game) return;
 
         const newSettings = { ...currentSettings };
-        const isChecking = !newSettings[key];
+        const isChecking = !newSettings[key]; // The new value for the toggled key
         newSettings[key] = isChecking;
 
         const updatePayload: Partial<GameSettings> = { [key]: isChecking };
 
+        // If activating 'noNewCardsMode', disable all other win conditions.
         if (isChecking) {
             newSettings.useMaxScore = false;
             newSettings.useMaxRounds = false;
@@ -194,6 +198,7 @@ export default function LobbyPage() {
             updatePayload.useMaxRounds = false;
             updatePayload.useRoundsAsStoryteller = false;
         } else {
+            // If deactivating 'noNewCardsMode', revert to a default win condition.
             newSettings.useMaxScore = true;
             updatePayload.useMaxScore = true;
         }
@@ -207,6 +212,7 @@ export default function LobbyPage() {
                 title: t('errorTitle'),
                 description: t('updateSettingsError'),
             });
+            // Revert local state on error
             setCurrentSettings(currentSettings);
         }
     };
@@ -393,7 +399,7 @@ export default function LobbyPage() {
                             <Button
                                 onClick={handleAddBot}
                                 variant="outline"
-                                className="w-full"
+                                className="w-full hidden"
                                 disabled={isAddingBot || (game?.players.length ?? 0) >= 12}
                             >
                                 {isAddingBot ? <Loader2 className="animate-spin" /> : <UserPlus />}
