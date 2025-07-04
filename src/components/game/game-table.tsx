@@ -367,9 +367,11 @@ export function GameTable({
                 <h3 className="text-2xl font-headline text-primary">{t('roundOverTitle')}</h3>
                 <p className="text-muted-foreground">{t('roundOverDescription')}</p>
             </div>
-            <Button onClick={onPlayerReady} disabled={isSettingReady || hasPlayerClickedReady} size="lg">
-                {isSettingReady ? <Loader2 className="animate-spin" /> : (hasPlayerClickedReady ? t('waitingForOthersButton') : t('readyForNextRoundButton'))}
-            </Button>
+            {!isSpectator && (
+                <Button onClick={onPlayerReady} disabled={isSettingReady || hasPlayerClickedReady} size="lg">
+                    {isSettingReady ? <Loader2 className="animate-spin" /> : (hasPlayerClickedReady ? t('waitingForOthersButton') : t('readyForNextRoundButton'))}
+                </Button>
+            )}
         </div>
       )}
 

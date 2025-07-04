@@ -702,15 +702,23 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
             if (!gameSnap.exists()) throw new Error("Game not found.");
 
             const game = gameSnap.data() as Game;
+
+            // Guard clause: Only actual players can signal readiness.
+            const isPlayerInGame = game.players.some(p => p.id === userId);
+            if (!isPlayerInGame) {
+                // Silently ignore if a spectator or non-existent user calls this.
+                return;
+            }
+
             if (game.roundState !== 'REVEAL') return;
             if (game.readyForNextRound?.includes(userId)) return;
 
             const updatedReadyList = [...(game.readyForNextRound || []), userId];
 
-            if (updatedReadyList.length < game.players.length) {
-                transaction.update(gameRef, { readyForNextRound: updatedReadyList });
-            } else {
+            if (updatedReadyList.length >= game.players.length) {
                 await advanceToNextRound(transaction, gameRef, game);
+            } else {
+                transaction.update(gameRef, { readyForNextRound: updatedReadyList });
             }
         });
     } catch (error) {
