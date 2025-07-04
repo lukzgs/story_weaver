@@ -133,7 +133,6 @@ export const fullDeck: Card[] = [
   { id: 'c129', imageUrl: '/cards/card_0129.avif' },
   { id: 'c130', imageUrl: '/cards/card_0130.avif' },
   { id: 'c131', imageUrl: '/cards/card_0131.avif' },
-  { id: 'c132', imageUrl: '/cards/card_0132.avif' },
   { id: 'c133', imageUrl: '/cards/card_0133.avif' },
   { id: 'c134', imageUrl: '/cards/card_0134.avif' },
   { id: 'c135', imageUrl: '/cards/card_0135.avif' },
