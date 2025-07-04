@@ -51,6 +51,7 @@ export async function createGame(host: Player): Promise<string> {
         name: host.name,
         score: 0,
         avatarColor: AVATAR_COLORS[0],
+        storytellerCount: 0,
     };
 
     const expirationDate = new Date();
@@ -115,9 +116,10 @@ export async function joinGame(gameId: string, player: Player): Promise<void> {
             }
             
             const colorIndex = totalParticipants % AVATAR_COLORS.length;
-            const newPlayerWithColor = {
+            const newPlayerWithColor: Player = {
                 ...player,
                 avatarColor: AVATAR_COLORS[colorIndex],
+                storytellerCount: 0,
             };
 
             if (gameData.status === 'lobby') {
@@ -174,10 +176,10 @@ export async function startGame(gameId: string): Promise<void> {
             // 1. Shuffle the deck
             let shuffledDeck = shuffleArray([...fullDeck]);
 
-            // 2. Deal hands
+            // 2. Deal hands and initialize storyteller counts
             const playersWithHands = gameData.players.map(player => {
                 const hand = shuffledDeck.splice(0, CARDS_PER_HAND);
-                return { ...player, hand };
+                return { ...player, hand, storytellerCount: 0 };
             });
 
             // 3. Assign first storyteller
@@ -191,6 +193,7 @@ export async function startGame(gameId: string): Promise<void> {
             transaction.update(gameRef, {
                 status: 'playing',
                 roundState: 'STORYTELLER_PROMPT',
+                currentRound: 1,
                 players: updatedPlayers,
                 deck: shuffledDeck.map(card => card.id), // The rest of the deck
                 prompt: '',
@@ -431,6 +434,7 @@ export async function addBotToGame(gameId: string): Promise<void> {
                 name: botName,
                 score: 0,
                 avatarColor: AVATAR_COLORS[gameData.players.length % AVATAR_COLORS.length],
+                storytellerCount: 0,
             };
             
             transaction.update(gameRef, {
@@ -600,7 +604,7 @@ export async function botReadyForNextRound(gameId: string): Promise<void> {
  * @param game The current game data object.
  */
 async function advanceToNextRound(transaction: Transaction, gameRef: DocumentReference, game: Game): Promise<void> {
-    const { players, submittedCards = [], votes = [], settings, deck = [] } = game;
+    const { players, submittedCards = [], votes = [], settings, deck = [], currentRound = 1 } = game;
     const storyteller = players.find(p => p.isStoryteller);
     if (!storyteller) throw new Error("Storyteller not found for scoring.");
 
@@ -626,15 +630,26 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
         points.set(player.id, (points.get(player.id) || 0) + votesForTheirCard);
     });
     
-    const playersWithUpdatedScores = players.map(p => ({
+    let playersWithUpdatedScores = players.map(p => ({
         ...p,
         score: p.score + (points.get(p.id) || 0)
     }));
+
+    // Increment storyteller count for the player who was just storyteller
+    playersWithUpdatedScores = playersWithUpdatedScores.map(p => {
+        if (p.id === storyteller.id) {
+            return { ...p, storytellerCount: (p.storytellerCount || 0) + 1 };
+        }
+        return p;
+    });
     
-    const winnerByScore = settings?.useMaxScore ? playersWithUpdatedScores.find(p => p.score >= (settings.maxScore)) : undefined;
+    // --- Now check end conditions with the final state of this round ---
+    const winnerByScore = settings?.useMaxScore && playersWithUpdatedScores.some(p => p.score >= (settings.maxScore ?? 30));
+    const roundLimitReached = settings?.useMaxRounds && currentRound >= (settings.maxRounds ?? 10);
+    const storytellerTurnLimitReached = settings?.useRoundsAsStoryteller && playersWithUpdatedScores.every(p => (p.storytellerCount || 0) >= (settings.roundsAsStoryteller ?? 2));
     const isDeckEmpty = deck.length < players.length;
 
-    if (winnerByScore || isDeckEmpty) {
+    if (winnerByScore || roundLimitReached || storytellerTurnLimitReached || isDeckEmpty) {
         const expirationDate = new Date();
         expirationDate.setDate(expirationDate.getDate() + 1);
         transaction.update(gameRef, {
@@ -645,6 +660,7 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
         return;
     }
     
+    // --- Not finished, so prepare for next round ---
     const mutableDeck = [...deck];
     const playersWithNewCards = playersWithUpdatedScores.map(player => {
         if (game.settings?.noNewCardsMode) {
@@ -675,6 +691,7 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
         votes: [],
         roundState: 'STORYTELLER_PROMPT',
         readyForNextRound: [],
+        currentRound: currentRound + 1,
     });
 }
 
