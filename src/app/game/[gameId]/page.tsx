@@ -177,33 +177,43 @@ export default function GamePage() {
   }
 
   const handleTableCardClick = (cardData: SubmittedCard) => {
-    const amIStoryteller = !!game?.players.find(p => p.id === user?.uid && p.isStoryteller);
+    if (!game || !user) return;
 
-    // If storyteller, just view the card
-    if (amIStoryteller) {
+    // If storyteller, they can always view a card on the table.
+    if (storyteller?.id === user.uid) {
         setViewingCard(cardData.card);
         return;
     }
 
-    // Existing logic for players
-    if (game?.roundState !== 'VOTING') return;
-    
-    const hasVoted = !!game.votes?.some(v => v.voterId === user?.uid);
-    if (hasVoted) {
-        toast({ description: t('voteAlreadyCast') });
+    // During REVEAL phase, anyone can view.
+    if (game.roundState === 'REVEAL') {
+        setViewingCard(cardData.card);
         return;
     }
 
-    const isMyCard = cardData.playerId === user?.uid;
-    if (isMyCard) {
-        toast({
-            variant: 'destructive',
-            title: t('voteOwnCardError'),
-        });
-        return;
+    // During VOTING phase for players.
+    if (game.roundState === 'VOTING') {
+        const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
+        if (hasVoted) {
+            // Already voted, so just view the card.
+            setViewingCard(cardData.card);
+            return;
+        }
+
+        const isMyCard = cardData.playerId === user.uid;
+        if (isMyCard) {
+            // It's their own card, they can't vote for it, so just view it and show a toast.
+            setViewingCard(cardData.card);
+            toast({
+                variant: 'destructive',
+                title: t('voteOwnCardError'),
+            });
+            return;
+        }
+        
+        // If all checks pass, open the voting dialog.
+        setCardForVoting(cardData);
     }
-    
-    setCardForVoting(cardData);
   };
 
   const handleBotSubmitCard = async () => {

@@ -78,9 +78,7 @@ export function GameTable({
   // Chunk cards into rows of 4 for the desktop layout
   const cardRows = useMemo(() => chunk(submittedCards, 4), [submittedCards]);
 
-  const isVotingPhase = roundState === 'VOTING';
   const isRevealPhase = roundState === 'REVEAL';
-  const canPlayerVote = !amIStoryteller && !hasVoted && !isSpectator;
   const hasPlayerClickedReady = readyForNextRound?.includes(userId);
 
 
@@ -134,31 +132,29 @@ export function GameTable({
             {cardRows.map((row, rowIndex) => (
                 <div key={rowIndex} className="flex justify-center items-start gap-4 md:gap-6 lg:gap-8 flex-nowrap">
                     {row.map((submittedCard, cardIndex) => {
-                      const isMyCard = submittedCard.playerId === userId;
-                      const amIClickerStoryteller = amIStoryteller && revealed;
-                      const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
-                      
-                      // Storyteller can click to view, players can click to vote.
-                      const isClickable = isClickableForPlayer || amIClickerStoryteller;
+                      const isClickable = revealed;
                       const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                       const owner = players.find(p => p.id === submittedCard.playerId);
 
                       return (
                         <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
                           {isRevealPhase && owner && (
-                            <p className="font-bold text-foreground truncate w-56 lg:w-64 xl:w-[18rem] text-center" title={owner.name}>
+                            <p className="font-bold text-foreground truncate w-64 lg:w-72 xl:w-80 text-center" title={owner.name}>
                               {owner.name}
                             </p>
                           )}
                           <DepictaCard 
                               card={submittedCard.card} 
                               isFaceDown={!revealed}
-                              className="animate-fade-in-card w-56 lg:w-64 xl:w-[18rem]"
+                              className={cn(
+                                "animate-fade-in-card w-64 lg:w-72 xl:w-80",
+                                isClickable && "cursor-pointer transition-transform hover:scale-105"
+                              )}
                               style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
                           {isRevealPhase && (
-                            <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-56 lg:w-64 xl:w-[18rem]">
+                            <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-64 lg:w-72 xl:w-80">
                                 <TooltipProvider>
                                 {votesForThisCard.map(vote => {
                                     const voter = players.find(p => p.id === vote.voterId);
@@ -194,11 +190,7 @@ export function GameTable({
           <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
               <CarouselContent>
                   {submittedCards.map((submittedCard, index) => {
-                    const isMyCard = submittedCard.playerId === userId;
-                    const amIClickerStoryteller = amIStoryteller && revealed;
-                    const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
-
-                    const isClickable = isClickableForPlayer || amIClickerStoryteller;
+                    const isClickable = revealed;
                     const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                     const owner = players.find(p => p.id === submittedCard.playerId);
                     
@@ -213,7 +205,7 @@ export function GameTable({
                           <DepictaCard 
                               card={submittedCard.card} 
                               isFaceDown={!revealed} 
-                              className="animate-fade-in-card w-[85%]"
+                              className={cn("animate-fade-in-card w-[85%]", isClickable && "cursor-pointer")}
                               style={{ animationDelay: `${index * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
@@ -252,11 +244,7 @@ export function GameTable({
           <div className="w-full overflow-x-auto">
             <div className="flex flex-nowrap gap-4 px-4 pb-4">
               {submittedCards.map((submittedCard, index) => {
-                  const isMyCard = submittedCard.playerId === userId;
-                  const amIClickerStoryteller = amIStoryteller && revealed;
-                  const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
-
-                  const isClickable = isClickableForPlayer || amIClickerStoryteller;
+                  const isClickable = revealed;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
 
@@ -271,7 +259,7 @@ export function GameTable({
                           <DepictaCard
                               card={submittedCard.card}
                               isFaceDown={!revealed}
-                              className="animate-fade-in-card w-full"
+                              className={cn("animate-fade-in-card w-full", isClickable && "cursor-pointer")}
                               style={{ animationDelay: `${index * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
@@ -308,10 +296,7 @@ export function GameTable({
           <div className="w-full h-full overflow-y-auto">
             <div className="grid grid-cols-2 gap-4 p-4">
               {submittedCards.map((submittedCard, index) => {
-                  const isMyCard = submittedCard.playerId === userId;
-                  const amIClickerStoryteller = amIStoryteller && revealed;
-                  const isClickableForPlayer = isVotingPhase && canPlayerVote && !isMyCard;
-                  const isClickable = isClickableForPlayer || amIClickerStoryteller;
+                  const isClickable = revealed;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
                   return (
@@ -325,7 +310,7 @@ export function GameTable({
                           <DepictaCard
                               card={submittedCard.card}
                               isFaceDown={!revealed}
-                              className="animate-fade-in-card w-full"
+                              className={cn("animate-fade-in-card w-full", isClickable && "cursor-pointer")}
                               style={{ animationDelay: `${index * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
