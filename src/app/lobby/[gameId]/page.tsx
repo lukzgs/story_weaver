@@ -183,8 +183,18 @@ export default function LobbyPage() {
     const handleBooleanSettingToggle = async (key: 'noNewCardsMode') => {
         if (!currentSettings || !game) return;
 
+        const isChecking = !currentSettings[key];
+
+        if (isChecking && game.players.length > 6) {
+            toast({
+                variant: 'destructive',
+                title: t('fixedHandModePlayerLimitTitle'),
+                description: t('fixedHandModePlayerLimitDescription'),
+            });
+            return;
+        }
+
         const newSettings = { ...currentSettings };
-        const isChecking = !newSettings[key]; // The new value for the toggled key
         newSettings[key] = isChecking;
 
         const updatePayload: Partial<GameSettings> = { [key]: isChecking };
@@ -386,7 +396,7 @@ export default function LobbyPage() {
                                         id="noNewCardsMode"
                                         checked={currentSettings.noNewCardsMode}
                                         onCheckedChange={() => handleBooleanSettingToggle('noNewCardsMode')}
-                                        disabled={!isHost}
+                                        disabled={!isHost || game.players.length > 6}
                                     />
                                 </div>
                             </div>

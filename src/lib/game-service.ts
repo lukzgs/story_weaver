@@ -164,6 +164,9 @@ export async function startGame(gameId: string): Promise<void> {
 
             const gameData = gameSnap.data() as Game;
             if (gameData.players.length < 3) throw new Error("A minimum of 3 players is required.");
+            if (gameData.settings?.noNewCardsMode && gameData.players.length > 6) {
+                throw new Error("Fixed Hand Mode only supports up to 6 players.");
+            }
 
             // 1. Shuffle the deck multiple times for better randomness
             let shuffledDeck = shuffleArray(shuffleArray(shuffleArray([...fullDeck])));

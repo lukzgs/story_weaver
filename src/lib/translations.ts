@@ -88,7 +88,7 @@ const translations = {
     winConditionErrorDescription: "At least one win condition must be selected.",
     gameVariantsTitle: 'Game Variants',
     fixedHandModeLabel: 'Fixed Hand Mode',
-    fixedHandModeDescription: 'Players do not draw a new card at the end of each round.',
+    fixedHandModeDescription: 'Players do not draw new cards at the end of each round. Max 6 players.',
     errorTitle: "Error",
     cancelButton: "Cancel",
     authErrorTitle: "Authentication Error",
@@ -137,6 +137,8 @@ const translations = {
     scrollView: 'Switch to scroll view',
     carouselView: 'Switch to carousel view',
     gridView: 'Switch to grid view',
+    fixedHandModePlayerLimitTitle: "Player Limit Reached",
+    fixedHandModePlayerLimitDescription: "Fixed Hand Mode is limited to 6 players. Please change the game mode or reduce the player count.",
   },
   pt: {
     or: 'OU',
@@ -226,7 +228,7 @@ const translations = {
     winConditionErrorDescription: "Pelo menos uma condição de vitória deve ser selecionada.",
     gameVariantsTitle: 'Variantes de Jogo',
     fixedHandModeLabel: 'Modo Mão Fixa',
-    fixedHandModeDescription: 'Jogadores não compram uma nova carta ao final de cada rodada.',
+    fixedHandModeDescription: 'Jogadores não compram uma nova carta ao final de cada rodada. Máx 6 jogadores.',
     errorTitle: "Erro",
     cancelButton: "Cancelar",
     authErrorTitle: "Erro de Autenticação",
@@ -275,6 +277,8 @@ const translations = {
     scrollView: 'Mudar para visualização de rolagem',
     carouselView: 'Mudar para visualização de carrossel',
     gridView: 'Mudar para visualização em grade',
+    fixedHandModePlayerLimitTitle: "Limite de Jogadores Atingido",
+    fixedHandModePlayerLimitDescription: "O Modo Mão Fixa é limitado a 6 jogadores. Por favor, mude o modo de jogo ou reduza o número de jogadores.",
   },
 };
 
