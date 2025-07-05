@@ -1,66 +1,45 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // --- Helper Functions ---
-    function isAuthenticated() {
-      return request.auth != null;
+    
+    // Helper function to check if the requesting user is a player.
+    // The .map() method in rules has a different syntax than JavaScript.
+    function isPlayerInGame(gameData) {
+      return request.auth.uid in gameData.players.map(p, p.id);
     }
     
+    // Helper function to check if the requesting user is a spectator.
+    function isSpectatorInGame(gameData) {
+      // Safely handle cases where the 'spectators' list might not exist.
+      return 'spectators' in gameData && request.auth.uid in gameData.spectators.map(p, p.id);
+    }
+    
+    // A user is a participant if they are a player OR a spectator.
     function isParticipant(gameData) {
-      // Checks if the requesting user is in the players or spectators list of the provided game data.
-      return request.auth.uid in gameData.players.map(p => p.id) || 
-             (gameData.spectators != null && request.auth.uid in gameData.spectators.map(s => s.id));
+      return isPlayerInGame(gameData) || isSpectatorInGame(gameData);
     }
     
-    // --- Game Rules ---
     match /games/{gameId} {
+      // Anyone authenticated can read game data. This is needed for players to find and see lobbies.
+      allow read: if request.auth != null;
 
-      // READ: Allow any authenticated user to read game data.
-      // This is necessary for players to get real-time updates.
-      allow read: if isAuthenticated();
+      // Allow a user to create a game only if the initial data is valid.
+      allow create: if request.auth != null
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.players.size() == 1
+        && request.resource.data.players[0].id == request.auth.uid
+        && request.resource.data.players[0].score == 0
+        && (!('spectators' in request.resource.data) || request.resource.data.spectators.size() == 0);
+        
+      // Allow updates only by participants, and prevent critical data from being tampered with.
+      allow update: if request.auth != null
+        && isParticipant(resource.data) // The user must be in the game to update it.
+        && request.resource.data.hostId == resource.data.hostId; // The host cannot be changed.
 
-      // CREATE: Defines the rules for creating a new game lobby.
-      allow create: if
-          // The user must be authenticated.
-          isAuthenticated() &&
-          // The user creating the game must be the host.
-          request.auth.uid == request.resource.data.hostId &&
-          // The game must start in the 'lobby' status.
-          request.resource.data.status == 'lobby' &&
-          // The 'players' array must contain exactly one player: the host.
-          request.resource.data.players.size() == 1 &&
-          request.resource.data.players[0].id == request.auth.uid &&
-          // Verify the initial state of the host player object.
-          request.resource.data.players[0].score == 0 &&
-          request.resource.data.players[0].storytellerCount == 0 &&
-          request.resource.data.players[0].name.size() >= 3 &&
-          request.resource.data.players[0].name.size() <= 12 &&
-          // Ensure other game-state fields are initialized correctly.
-          request.resource.data.spectators.size() == 0 &&
-          request.resource.data.deck.size() == 0 &&
-          // The 'expireAt' field for TTL must be a future timestamp.
-          request.resource.data.expireAt is timestamp && request.resource.data.expireAt > request.time;
-
-      // UPDATE: Governs all modifications to a game document after creation.
-      allow update: if
-          // The user must be authenticated.
-          isAuthenticated() &&
-          // The user must be a current participant (player or spectator) in the game,
-          // OR they must be the one joining the game right now. This is crucial for joinGame().
-          (isParticipant(resource.data) || isParticipant(request.resource.data)) &&
-          // CRITICAL: The host of the game can never be changed.
-          request.resource.data.hostId == resource.data.hostId &&
-          // The game's unique ID cannot be changed.
-          request.resource.data.id == resource.data.id;
-          // This rule is intentionally broad. It trusts the server-side logic in 'game-service.ts'
-          // to handle the complex state transitions correctly (like scoring, storyteller rotation, etc.).
-          // The security is layered: this rule prevents unauthorized users from writing, and the
-          // server-side code handles the "what" they can write.
-
-      // DELETE: Prohibit clients from deleting game documents.
-      // Deletion is managed automatically by the Firestore TTL policy on the 'expireAt' field.
+      // Disallow direct deletion of games. TTL policy will handle this.
       allow delete: if false;
     }
   }
