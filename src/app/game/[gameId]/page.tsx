@@ -15,7 +15,7 @@ import { useLanguage } from '@/context/language-context';
 import { auth, firestore } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
+import { createGame, leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -41,6 +41,7 @@ export default function GamePage() {
   const [newName, setNewName] = useState('');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
   const [tableViewMode, setTableViewMode] = useState<'carousel' | 'scroll' | 'grid'>('carousel');
+  const [isCreatingNewGame, setIsCreatingNewGame] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -357,6 +358,42 @@ export default function GamePage() {
     });
   };
 
+  const handleNewGame = async () => {
+    if (!user) return;
+    const hostPlayer = game?.players.find(p => p.id === user.uid);
+    if (!hostPlayer) {
+        console.error("Current user is not a player in the finished game.");
+        toast({
+            variant: 'destructive',
+            title: t('errorTitle'),
+            description: "Could not find your player data to create a new game.",
+        });
+        return;
+    }
+
+    setIsCreatingNewGame(true);
+
+    const newPlayer: Player = {
+        id: user.uid,
+        name: hostPlayer.name,
+        score: 0,
+    };
+
+    try {
+        const newGameId = await createGame(newPlayer);
+        localStorage.setItem('story-weaver-activeGameId', newGameId);
+        router.push(`/lobby/${newGameId}`);
+    } catch (error) {
+        console.error("Error creating new game:", error);
+        toast({
+            variant: 'destructive',
+            title: t('errorCreatingGameTitle'),
+            description: t('errorCreatingGameDescription'),
+        });
+        setIsCreatingNewGame(false);
+    }
+  };
+
   // Card navigation handlers
   const handleNavigateHandSubmission = (direction: 'prev' | 'next') => {
     if (!cardForSubmission || !hand || hand.length === 0) return;
@@ -415,28 +452,45 @@ export default function GamePage() {
   
   if (game.status === 'finished') {
     const rankedPlayers = [...game.players].sort((a, b) => b.score - a.score);
-    const winner = rankedPlayers[0];
+    
+    const playersWithRank: (Player & { rank: number })[] = [];
+    let lastScore = -1;
+    let currentRank = 0;
+    rankedPlayers.forEach((player, index) => {
+        if (player.score !== lastScore) {
+            currentRank = index + 1;
+        }
+        playersWithRank.push({ ...player, rank: currentRank });
+        lastScore = player.score;
+    });
+
+    const winners = playersWithRank.filter(p => p.rank === 1);
+    const winnerAnnouncement = winners.length > 1
+        ? t('tieAnnouncement', { winnerNames: winners.map(w => w.name).join(' & '), winnerScore: winners.length > 0 ? winners[0].score : 0 })
+        : t('winnerAnnouncement', { winnerName: winners.length > 0 ? winners[0].name : '', winnerScore: winners.length > 0 ? winners[0].score : 0 });
+    
+    const isHost = user?.uid === game.hostId;
 
     return (
         <div className="flex flex-col h-screen w-full items-center justify-center bg-background gap-4 p-4 text-center">
             <h1 className="text-4xl font-headline text-primary">{t('gameOverTitle')}</h1>
-            <p className="text-2xl mb-4">{t('winnerAnnouncement', { winnerName: winner.name, winnerScore: winner.score })}</p>
+            <p className="text-2xl mb-4">{winnerAnnouncement}</p>
             
             <UICard className="w-full max-w-md p-4 animate-fade-in">
                 <CardHeader className="p-2 pb-4">
                     <CardTitle className="text-2xl font-headline text-center">{t('finalScores')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 p-2">
-                    {rankedPlayers.map((player, index) => (
+                    {playersWithRank.map((player) => (
                         <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                             <div className="flex items-center gap-4">
                                 <span className={cn(
                                     "font-bold text-lg w-8 text-center",
-                                    index === 0 && "text-yellow-400",
-                                    index === 1 && "text-slate-400",
-                                    index === 2 && "text-amber-600"
+                                    player.rank === 1 && "text-yellow-400",
+                                    player.rank === 2 && "text-slate-400",
+                                    player.rank === 3 && "text-amber-600"
                                 )}>
-                                    #{index + 1}
+                                    #{player.rank}
                                 </span>
                                 <Avatar className="h-10 w-10 border border-ring">
                                     <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
@@ -452,9 +506,15 @@ export default function GamePage() {
                 </CardContent>
             </UICard>
 
-            <Button onClick={() => router.push('/')} size="lg" className="mt-4">
-                {t('backToHomeButton')}
-            </Button>
+            {isHost ? (
+                <Button onClick={handleNewGame} disabled={isCreatingNewGame} size="lg" className="mt-4">
+                    {isCreatingNewGame ? <Loader2 className="animate-spin" /> : t('newGameButton')}
+                </Button>
+            ) : (
+                <Button onClick={() => router.push('/')} size="lg" className="mt-4">
+                    {t('backToHomeButton')}
+                </Button>
+            )}
         </div>
     );
   }
