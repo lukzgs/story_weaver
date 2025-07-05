@@ -15,8 +15,8 @@ export default {
         'qhd': '2560px',
       },
       fontFamily: {
-        body: ['"PT Sans"', 'sans-serif'],
-        headline: ['"Playfair Display"', 'serif'],
+        body: ['var(--font-pt-sans)'],
+        headline: ['var(--font-playfair-display)'],
         code: ['monospace'],
       },
       colors: {
