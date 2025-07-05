@@ -1,7 +1,7 @@
 
 'use server';
-import { firestore } from './firebase';
-import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction, type Transaction, type DocumentReference } from 'firebase/firestore';
+import { firestoreLite as firestore } from './firebase-lite';
+import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction, type Transaction, type DocumentReference } from 'firebase/firestore/lite';
 import type { Player, Game, GameSettings, Card, SubmittedCard, Vote } from './types';
 import { fullDeck } from './card-deck';
 import { shuffleArray } from './utils';

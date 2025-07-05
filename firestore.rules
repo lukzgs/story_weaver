@@ -5,6 +5,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // HELPER FUNCTIONS to make rules more readable.
+      // anyone (even unauth’d) can read:
+ allow read:  if true;
 
     // Returns true if the user is authenticated.
     function isAuthenticated() {
@@ -34,10 +36,6 @@ service cloud.firestore {
     // RULES for the 'games' collection.
     match /games/{gameId} {
 
-      // READ access is granted to any authenticated user. This is necessary for
-      // new players to find and join a game using a game code.
-      allow read: if isAuthenticated();
-
       // CREATE access is granted if the user is creating a game for themselves
       // in a valid initial state.
       allow create: if isAuthenticated()
@@ -56,9 +54,8 @@ service cloud.firestore {
       allow update: if isAuthenticated()
         // The user must be a player or spectator in the game they are trying to update.
         && isParticipant(resource.data)
-        // The host of the game cannot be changed after creation.
-        && request.resource.data.hostId == resource.data.hostId;
-        
+        // The host of the game cannot be changed after creation.;
+ allow write: if false;
       // DELETE access is denied for all clients. Game documents are removed
       // automatically by the Firestore Time-to-Live (TTL) policy you have set up.
       allow delete: if false;
