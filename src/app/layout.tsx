@@ -6,7 +6,7 @@ import { LanguageProvider } from '@/context/language-context';
 import { ptSans, playfairDisplay } from '@/lib/fonts';
 
 export const metadata: Metadata = {
-  title: 'Depicta',
+  title: 'Story Weaver',
   description: 'A game of imaginative storytelling',
 };
 

@@ -75,7 +75,7 @@ export default function LobbyPage() {
         if (!user) return;
         try {
             await leaveGame(gameId, user.uid);
-            localStorage.removeItem('depicta-activeGameId');
+            localStorage.removeItem('story-weaver-activeGameId');
             router.push('/');
         } catch (error) {
             console.error("Error leaving lobby:", error);

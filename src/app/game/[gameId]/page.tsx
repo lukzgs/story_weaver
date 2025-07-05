@@ -47,7 +47,7 @@ export default function GamePage() {
   const user = auth.currentUser;
 
   useEffect(() => {
-    const storedMode = localStorage.getItem('depicta-tableViewMode');
+    const storedMode = localStorage.getItem('story-weaver-tableViewMode');
     if (storedMode === 'carousel' || storedMode === 'scroll' || storedMode === 'grid') {
         setTableViewMode(storedMode as 'carousel' | 'scroll' | 'grid');
     }
@@ -150,7 +150,7 @@ export default function GamePage() {
     if (!user) return;
     try {
         await leaveGame(gameId, user.uid);
-        localStorage.removeItem('depicta-activeGameId');
+        localStorage.removeItem('story-weaver-activeGameId');
         router.push('/');
     } catch (error) {
         console.error("Error leaving game:", error);
@@ -334,7 +334,7 @@ export default function GamePage() {
       setIsUpdatingName(true);
       try {
           await updatePlayerName(gameId, user.uid, trimmedName);
-          localStorage.setItem('depicta-playerName', trimmedName);
+          localStorage.setItem('story-weaver-playerName', trimmedName);
           setIsEditingName(false);
           toast({ description: t('nameUpdated') });
       } catch (error) {
@@ -352,7 +352,7 @@ export default function GamePage() {
   const handleTableViewModeChange = () => {
     setTableViewMode(prevMode => {
       const newMode = prevMode === 'carousel' ? 'scroll' : prevMode === 'scroll' ? 'grid' : 'carousel';
-      localStorage.setItem('depicta-tableViewMode', newMode);
+      localStorage.setItem('story-weaver-tableViewMode', newMode);
       return newMode;
     });
   };

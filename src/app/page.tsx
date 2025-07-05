@@ -114,7 +114,7 @@ export default function HomePage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const storedName = localStorage.getItem('depicta-playerName');
+    const storedName = localStorage.getItem('story-weaver-playerName');
     if (storedName) {
       setPlayerName(storedName);
     }
@@ -141,7 +141,7 @@ export default function HomePage() {
     if (!user) return;
 
     const reconnectToGame = async () => {
-        const activeGameId = localStorage.getItem('depicta-activeGameId');
+        const activeGameId = localStorage.getItem('story-weaver-activeGameId');
         if (activeGameId) {
             try {
                 const game = await getGame(activeGameId);
@@ -156,10 +156,10 @@ export default function HomePage() {
                     }
                 }
                 // If game not found, or user not in it, clean up
-                localStorage.removeItem('depicta-activeGameId');
+                localStorage.removeItem('story-weaver-activeGameId');
             } catch (error) {
                 console.error("Reconnection failed:", error);
-                localStorage.removeItem('depicta-activeGameId');
+                localStorage.removeItem('story-weaver-activeGameId');
             }
         }
         setIsReconnecting(false);
@@ -171,7 +171,7 @@ export default function HomePage() {
 
   const setAndStorePlayerName = (name: string) => {
     setPlayerName(name);
-    localStorage.setItem('depicta-playerName', name);
+    localStorage.setItem('story-weaver-playerName', name);
   };
 
   const handleCreateGame = async () => {
@@ -186,7 +186,7 @@ export default function HomePage() {
 
     try {
         const gameId = await createGame(player);
-        localStorage.setItem('depicta-activeGameId', gameId);
+        localStorage.setItem('story-weaver-activeGameId', gameId);
         router.push(`/lobby/${gameId}`);
     } catch (error) {
         console.error("Error creating game:", error);
@@ -228,7 +228,7 @@ export default function HomePage() {
         };
 
         await joinGame(gameId, player);
-        localStorage.setItem('depicta-activeGameId', gameId);
+        localStorage.setItem('story-weaver-activeGameId', gameId);
         router.push(`/lobby/${gameId}`);
     } catch (error) {
         console.error("Error joining game:", error);
