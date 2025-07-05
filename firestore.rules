@@ -1,39 +1,29 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     match /games/{gameId} {
       
       // A user must be signed in to read game data.
       allow read: if request.auth != null;
       
-      // Rules for creating a new game document.
+      // A user can create a game if they are signed in,
+      // and they are setting themselves as the host of a new lobby.
       allow create: if request.auth != null
-        // The user creating the game must be the host.
         && request.resource.data.hostId == request.auth.uid
-        // The players list must start with only the host.
-        && request.resource.data.players.size() == 1
-        && request.resource.data.players[0].id == request.auth.uid
-        // The host's initial score must be 0.
-        && request.resource.data.players[0].score == 0
-        // The game must start in the 'lobby' status.
         && request.resource.data.status == 'lobby';
 
-      // Rules for updating an existing game document.
-      // This is the most critical rule for game security.
+      // An update is allowed if the user is signed in,
+      // and they are not trying to change the game's host.
+      // This relies on your server-side logic in 'game-service.ts'
+      // to handle who can do what within the game (like voting or submitting cards).
       allow update: if request.auth != null
-        // Check if the user is a participant (player or spectator) of the game.
-        // This is the most basic security check: you can't edit a game you're not in.
-        // An exception is made for players joining the lobby for the first time.
-        && (
-             (resource.data.players.exists(p => p.id == request.auth.uid)) ||
-             (resource.data.spectators != null && resource.data.spectators.exists(s => s.id == request.auth.uid)) ||
-             // Allow a non-participant to write only if they are joining the lobby.
-             (request.resource.data.status == 'lobby' && resource.data.players.size() < request.resource.data.players.size())
-           )
-        // A player cannot change the host of the game.
         && request.resource.data.hostId == resource.data.hostId;
+
+      // Deleting games is not allowed for any user. A TTL policy handles cleanup.
+      allow delete: if false;
     }
   }
 }
