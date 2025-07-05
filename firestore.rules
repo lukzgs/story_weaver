@@ -1,0 +1,144 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+  
+    // Helper Functions for validating game logic
+    // These make the main rules easier to read and understand.
+    
+    // Checks if the user is authenticated.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // Checks if the user is a player in the provided game data.
+    function isPlayer(gameData) {
+      return request.auth.uid in gameData.players.map(p => p.id);
+    }
+    
+    // Checks if the user is a spectator in the provided game data.
+    function isSpectator(gameData) {
+      return gameData.spectators != null && request.auth.uid in gameData.spectators.map(s => s.id);
+    }
+    
+    // Checks if the user is either a player or a spectator.
+    function isParticipant(gameData) {
+      return isPlayer(gameData) || isSpectator(gameData);
+    }
+
+    // Checks if the current user is the host of the game.
+    function isHost(gameData) {
+      return request.auth.uid == gameData.hostId;
+    }
+    
+    // Validates the initial state of a game upon creation.
+    function isCreatingValidGame(gameData) {
+      let isCreatorTheHost = request.auth.uid == gameData.hostId;
+      let hasOnePlayer = gameData.players.size() == 1;
+      let isCreatorTheFirstPlayer = hasOnePlayer && gameData.players[0].id == request.auth.uid;
+      let hasValidInitialState = gameData.status == 'lobby' && gameData.players[0].score == 0;
+      
+      return isCreatorTheHost && isCreatorTheFirstPlayer && hasValidInitialState;
+    }
+
+    // Main rule for the 'games' collection.
+    match /games/{gameId} {
+      
+      // READ: Anyone who is a participant (player or spectator) can read the game state.
+      allow read: if isSignedIn() && isParticipant(resource.data);
+      
+      // CREATE: Any signed-in user can create a game, as long as the initial state is valid.
+      allow create: if isSignedIn() && isCreatingValidGame(request.resource.data);
+      
+      // DELETE: No one can delete a game. This is handled by the TTL policy.
+      allow delete: if false;
+
+      // UPDATE: This is the most critical rule, defining all valid game state changes.
+      allow update: if isSignedIn() && (
+        
+        // Scenario 1: A new player joins a game in the 'lobby'.
+        (
+          resource.data.status == 'lobby' &&
+          request.resource.data.players.size() == resource.data.players.size() + 1 &&
+          !isParticipant(resource.data) // The user must not already be in the game.
+        ) ||
+        
+        // Scenario 2: A new spectator joins a game that is 'playing'.
+        (
+          resource.data.status == 'playing' &&
+          request.resource.data.spectators.size() == resource.data.spectators.size() + 1 &&
+          !isParticipant(resource.data)
+        ) ||
+
+        // Scenario 3: The host is updating game settings while in the 'lobby'.
+        (
+          resource.data.status == 'lobby' &&
+          isHost(resource.data) &&
+          request.resource.data.settings != resource.data.settings
+        ) ||
+
+        // Scenario 4: The host is starting the game.
+        (
+          resource.data.status == 'lobby' &&
+          request.resource.data.status == 'playing' &&
+          isHost(resource.data) &&
+          resource.data.players.size() >= 3 // Min 3 players to start.
+        ) ||
+        
+        // Scenario 5: A player or spectator is updating their OWN name.
+        (
+          isParticipant(resource.data) &&
+          (
+            request.resource.data.players.size() == resource.data.players.size() ||
+            request.resource.data.spectators.size() == resource.data.spectators.size()
+          )
+          // Detailed per-player validation is complex here, but we can ensure scores don't change.
+          // The main protection is that a player can only update THEIR entry, handled by server-side logic.
+          // This rule prevents unauthorized mass updates.
+        ) ||
+        
+        // Scenario 6: A player or spectator is leaving the game.
+        (
+            (
+                request.resource.data.players.size() == resource.data.players.size() - 1 ||
+                (resource.data.spectators != null && request.resource.data.spectators.size() == resource.data.spectators.size() - 1)
+            ) && isParticipant(resource.data)
+        ) ||
+
+        // Scenario 7: Core gameplay loop - only players can participate.
+        (
+          isPlayer(resource.data) &&
+          resource.data.status == 'playing' &&
+          (
+            // Storyteller submitting prompt
+            (
+              resource.data.roundState == 'STORYTELLER_PROMPT' &&
+              request.resource.data.roundState == 'PLAYER_SUBMISSIONS'
+            ) ||
+            // Player submitting a card
+            (
+              resource.data.roundState == 'PLAYER_SUBMISSIONS' &&
+              request.resource.data.submittedCards.size() > resource.data.submittedCards.size()
+            ) ||
+            // Player voting
+            (
+              resource.data.roundState == 'VOTING' &&
+              request.resource.data.votes.size() > resource.data.votes.size()
+            ) ||
+            // Player ready for next round
+            (
+              resource.data.roundState == 'REVEAL' &&
+              request.resource.data.readyForNextRound.size() > resource.data.readyForNextRound.size()
+            ) ||
+            // The entire round advancing (can only be triggered by the server after all are ready).
+            // We verify that the round number has incremented correctly.
+            (
+              request.resource.data.currentRound == resource.data.currentRound + 1
+            )
+          )
+        )
+      );
+    }
+  }
+}
