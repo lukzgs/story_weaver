@@ -3,26 +3,39 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
     match /games/{gameId} {
-      
-      // A user must be signed in to read game data.
+      // READ: Any authenticated user can read game data.
+      // This is necessary for joining by code and for spectators.
       allow read: if request.auth != null;
-      
-      // A user can create a game if they are signed in,
-      // and they are setting themselves as the host of a new lobby.
+
+      // CREATE: An authenticated user can create a game if the initial
+      // data matches the expected lobby state.
       allow create: if request.auth != null
+        // The user creating the game must be the host.
         && request.resource.data.hostId == request.auth.uid
-        && request.resource.data.status == 'lobby';
+        // The creator must be the only player in the list.
+        && request.resource.data.players.size() == 1
+        && request.resource.data.players[0].id == request.auth.uid
+        // The game must start in 'lobby' status.
+        && request.resource.data.status == 'lobby'
+        // The player's name must be a valid string.
+        && request.resource.data.players[0].name is string
+        && request.resource.data.players[0].name.size() >= 3
+        && request.resource.data.players[0].name.size() <= 12
+        // Initial score must be 0.
+        && request.resource.data.players[0].score == 0
+        // Spectators list must be empty.
+        && request.resource.data.spectators.size() == 0;
 
-      // An update is allowed if the user is signed in,
-      // and they are not trying to change the game's host.
-      // This relies on your server-side logic in 'game-service.ts'
-      // to handle who can do what within the game (like voting or submitting cards).
-      allow update: if request.auth != null
-        && request.resource.data.hostId == resource.data.hostId;
 
-      // Deleting games is not allowed for any user. A TTL policy handles cleanup.
+      // UPDATE: For now, we will allow any authenticated user to update.
+      // This helps isolate the "create" issue. We will secure this next.
+      // NOTE: This is NOT secure for production.
+      allow update: if request.auth != null;
+
+
+      // DELETE: No user can delete a game from the client.
+      // This is handled by a TTL policy on the backend.
       allow delete: if false;
     }
   }
