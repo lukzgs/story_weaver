@@ -139,6 +139,7 @@ const translations = {
     gridView: 'Switch to grid view',
     fixedHandModePlayerLimitTitle: "Player Limit Reached",
     fixedHandModePlayerLimitDescription: "Fixed Hand Mode is limited to 6 players. Please change the game mode or reduce the player count.",
+    finalScores: 'Final Scores',
   },
   pt: {
     or: 'OU',
@@ -279,6 +280,7 @@ const translations = {
     gridView: 'Mudar para visualização em grade',
     fixedHandModePlayerLimitTitle: "Limite de Jogadores Atingido",
     fixedHandModePlayerLimitDescription: "O Modo Mão Fixa é limitado a 6 jogadores. Por favor, mude o modo de jogo ou reduza o número de jogadores.",
+    finalScores: 'Placar Final',
   },
 };
 

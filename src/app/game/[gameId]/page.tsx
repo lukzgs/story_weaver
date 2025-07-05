@@ -8,7 +8,7 @@ import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Copy, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
@@ -19,7 +19,9 @@ import { leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyFor
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { shuffleArray } from '@/lib/utils';
+import { cn, shuffleArray } from '@/lib/utils';
+import { Card as UICard, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 
 export default function GamePage() {
@@ -412,12 +414,47 @@ export default function GamePage() {
   }
   
   if (game.status === 'finished') {
-    const winner = game.players.sort((a, b) => b.score - a.score)[0];
+    const rankedPlayers = [...game.players].sort((a, b) => b.score - a.score);
+    const winner = rankedPlayers[0];
+
     return (
         <div className="flex flex-col h-screen w-full items-center justify-center bg-background gap-4 p-4 text-center">
             <h1 className="text-4xl font-headline text-primary">{t('gameOverTitle')}</h1>
-            <p className="text-2xl">{t('winnerAnnouncement', { winnerName: winner.name, winnerScore: winner.score })}</p>
-            <Button onClick={() => router.push('/')}>{t('backToHomeButton')}</Button>
+            <p className="text-2xl mb-4">{t('winnerAnnouncement', { winnerName: winner.name, winnerScore: winner.score })}</p>
+            
+            <UICard className="w-full max-w-md p-4 animate-fade-in">
+                <CardHeader className="p-2 pb-4">
+                    <CardTitle className="text-2xl font-headline text-center">{t('finalScores')}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 p-2">
+                    {rankedPlayers.map((player, index) => (
+                        <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                            <div className="flex items-center gap-4">
+                                <span className={cn(
+                                    "font-bold text-lg w-8 text-center",
+                                    index === 0 && "text-yellow-400",
+                                    index === 1 && "text-slate-400",
+                                    index === 2 && "text-amber-600"
+                                )}>
+                                    #{index + 1}
+                                </span>
+                                <Avatar className="h-10 w-10 border border-ring">
+                                    <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                </Avatar>
+                                <p className="font-medium text-lg">{player.name}</p>
+                            </div>
+                            <div className="flex items-center gap-2 font-bold text-lg">
+                                <Star className="h-5 w-5 text-yellow-500" />
+                                <span>{player.score}</span>
+                            </div>
+                        </div>
+                    ))}
+                </CardContent>
+            </UICard>
+
+            <Button onClick={() => router.push('/')} size="lg" className="mt-4">
+                {t('backToHomeButton')}
+            </Button>
         </div>
     );
   }
