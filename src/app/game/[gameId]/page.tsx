@@ -161,7 +161,11 @@ export default function GamePage() {
   };
 
   const handlePrepareSubmission = (card: Card) => {
-    setCardForSubmission(prev => prev?.id === card.id ? null : card);
+    if (isHandDisabledForSubmission) {
+      setViewingCard(card);
+    } else {
+      setCardForSubmission(prev => prev?.id === card.id ? null : card);
+    }
   };
   
   const handleViewCard = (card: Card) => {
@@ -179,22 +183,14 @@ export default function GamePage() {
   const handleTableCardClick = (cardData: SubmittedCard) => {
     if (!game || !user) return;
 
-    // Anyone can view a card after it has been revealed on the table
-    // (i.e. all players have submitted)
-    const allCardsSubmitted = game.submittedCards && game.players && game.submittedCards.length === game.players.length;
-    if (allCardsSubmitted || game.roundState === 'REVEAL') {
-        setViewingCard(cardData.card);
-        return;
-    }
-    
-    // Storyteller can always view a card on the table.
-    if (storyteller?.id === user.uid) {
-        setViewingCard(cardData.card);
-        return;
-    }
-
-    // During VOTING phase for players.
+    // During VOTING phase
     if (game.roundState === 'VOTING') {
+        // Storyteller can't vote, just view
+        if (storyteller?.id === user.uid) {
+            setViewingCard(cardData.card);
+            return;
+        }
+
         const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
         if (hasVoted) {
             // Already voted, so just view the card.
@@ -212,9 +208,23 @@ export default function GamePage() {
             });
             return;
         }
-        
+
         // If all checks pass, open the voting dialog.
         setCardForVoting(cardData);
+        return; 
+    }
+
+    // During REVEAL phase (or any other time cards are revealed)
+    // Anyone can view a card after it has been revealed.
+    if (game.roundState === 'REVEAL') {
+        setViewingCard(cardData.card);
+        return;
+    }
+    
+    // Fallback for storyteller to view cards during submission phase.
+    if (storyteller?.id === user.uid) {
+        setViewingCard(cardData.card);
+        return;
     }
   };
 
@@ -460,7 +470,7 @@ export default function GamePage() {
                         <Copy className="h-4 w-4" />
                     </Button>
                 </div>
-                <div className="hidden flex-wrap gap-2 justify-center">
+                <div className="flex-wrap gap-2 justify-center hidden">
                     <Button onClick={handleBotSubmitCard} variant="secondary" size="sm" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
                         {isBotSubmitting ? <Loader2 className="animate-spin" /> : t('botSubmitCardButton')}
                     </Button>
