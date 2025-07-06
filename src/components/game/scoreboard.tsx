@@ -56,7 +56,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                         </button>
                     )}
                     {player.id === hostId && (
-                        <Crown className="w-4 h-4 text-yellow-500 shrink-0" title={t('host')} />
+                        <Crown className="w-4 h-4 text-yellow-500 shrink-0" />
                     )}
                   </div>
                   <div className="flex items-center gap-1 text-xs md:text-sm xl:text-base 2xl:text-lg text-muted-foreground">

@@ -1,64 +1,34 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // HELPER FUNCTIONS to make rules more readable.
-      // anyone (even unauth’d) can read:
- allow read:  if true;
+    // Helper function to check if the request is from the server (admin SDK)
+    function isServerRequest() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'custom' && request.auth.token.internal == true;
+    }
 
-    // Returns true if the user is authenticated.
+    // Helper function to check if user is authenticated
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Returns true if the requesting user is the host of the game.
-    function isHost(gameData) {
-      return request.auth.uid == gameData.hostId;
-    }
-    
-    // Returns true if the requesting user is in the 'players' list.
-    function isPlayer(gameData) {
-      return gameData.players.filter((player) => player.id == request.auth.uid).size() > 0;
-    }
-
-    // Returns true if the requesting user is in the 'spectators' list.
-    function isSpectator(gameData) {
-      return gameData.spectators != null && gameData.spectators.filter((spectator) => spectator.id == request.auth.uid).size() > 0;
+    // Default rules for all collections
+    match /{document=**} {
+      // Allow read access only for authenticated users
+      allow read: if isAuthenticated();
+      
+      // Allow write access only for server requests (admin SDK with custom claims)
+      allow write: if isServerRequest();
     }
 
-    // Returns true if the user is either a player or a spectator.
-    function isParticipant(gameData) {
-      return isPlayer(gameData) || isSpectator(gameData);
-    }
-
-    // RULES for the 'games' collection.
+    // Specific rules for games collection (keeping for clarity)
     match /games/{gameId} {
-
-      // CREATE access is granted if the user is creating a game for themselves
-      // in a valid initial state.
-      allow create: if isAuthenticated()
-        // The creator must be the host.
-        && request.resource.data.hostId == request.auth.uid
-        // The players list must start with only the host.
-        && request.resource.data.players.size() == 1
-        && request.resource.data.players[0].id == request.auth.uid
-        // The game must start as a 'lobby' with 0 score and no spectators.
-        && request.resource.data.status == 'lobby'
-        && request.resource.data.players[0].score == 0
-        && request.resource.data.spectators.size() == 0;
-
-      // UPDATE access is granted only to participants of the game, and critical
-      // fields like the hostId cannot be changed.
-      allow update: if isAuthenticated()
-        // The user must be a player or spectator in the game they are trying to update.
-        && isParticipant(resource.data)
-        // The host of the game cannot be changed after creation.;
- allow write: if false;
-      // DELETE access is denied for all clients. Game documents are removed
-      // automatically by the Firestore Time-to-Live (TTL) policy you have set up.
-      allow delete: if false;
+      // Allow read access for authenticated users
+      allow read: if isAuthenticated();
+      
+      // Allow write access only for server requests
+      allow write: if isServerRequest();
     }
   }
 }

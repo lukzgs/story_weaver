@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -7,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card as UICard, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, PlusCircle, LogIn } from "lucide-react";
+import { Loader2, PlusCircle, LogIn, Plus, Users } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLanguage } from "@/context/language-context";
@@ -67,7 +66,7 @@ function InitialCard({
                         )}
                     </div>
                     <div className="space-y-4">
-                        <Button onClick={handleCreateGame} size="lg" className="w-full text-lg" disabled={isActionsDisabled}>
+                        <Button onClick={handleCreateGame} className="w-full text-lg" disabled={isActionsDisabled}>
                             {isCreating ? (
                                 <Loader2 className="mr-2 h-6 w-6 animate-spin" />
                             ) : (
@@ -90,7 +89,7 @@ function InitialCard({
                                 className="text-lg"
                                 maxLength={4}
                             />
-                            <Button onClick={handleJoinGame} size="lg" className="text-lg" disabled={isActionsDisabled || !joinCode}>
+                            <Button onClick={handleJoinGame} className="text-lg" disabled={isActionsDisabled || !joinCode}>
                                 {isJoining ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <LogIn className="mr-2 h-6 w-6" />} 
                                 {isJoining ? t('joiningGameButton') : t('joinGameButton')}
                             </Button>

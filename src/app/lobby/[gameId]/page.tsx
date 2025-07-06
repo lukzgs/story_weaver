@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -14,9 +13,8 @@ import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
-import { auth, firestore } from '@/lib/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { startGame, updateGameSettings, addBotToGame, leaveGame } from '@/lib/game-service';
+import { auth } from '@/lib/firebase';
+import { getGame, updateGameSettings, startGame, leaveGame, addBotToGame } from '@/lib/game-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 
@@ -27,33 +25,61 @@ export default function LobbyPage() {
     const [isAddingBot, setIsAddingBot] = useState(false);
     const router = useRouter();
     const params = useParams();
-    const gameId = params.gameId as string;
+    const gameId = params?.gameId as string;
     const { t } = useLanguage();
     const { toast } = useToast();
     const user = auth.currentUser;
 
     useEffect(() => {
         if (!gameId) return;
-        const gameRef = doc(firestore, 'games', gameId);
 
-        const unsubscribe = onSnapshot(gameRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const gameData = docSnap.data() as Game;
-                setGame(gameData);
-                if (gameData.status === 'playing') {
-                    router.replace(`/game/${gameId}`);
+        let intervalId: ReturnType<typeof setInterval>;
+        let isActive = true;
+
+        const pollGame = async () => {
+            if (!isActive) return;
+
+            try {
+                const gameData = await getGame(gameId);
+                if (gameData && isActive) {
+                    setGame(gameData);
+                    if (gameData.status === 'playing') {
+                        router.replace(`/game/${gameId}`);
+                    }
+                } else if (!gameData && isActive) {
+                    toast({
+                        variant: 'destructive',
+                        title: t('gameNotFoundErrorTitle'),
+                        description: t('gameNotFoundErrorDescription'),
+                    });
+                    router.push('/');
                 }
-            } else {
-                toast({
-                    variant: 'destructive',
-                    title: t('gameNotFoundErrorTitle'),
-                    description: t('gameNotFoundErrorDescription'),
-                });
-                router.push('/');
+            } catch (error) {
+                if (isActive) {
+                    console.error('Error fetching game:', error);
+                    toast({
+                        variant: 'destructive',
+                        title: t('gameNotFoundErrorTitle'),
+                        description: t('gameNotFoundErrorDescription'),
+                    });
+                    router.push('/');
+                }
             }
-        });
+        };
 
-        return () => unsubscribe();
+        // Initial poll
+        pollGame();
+
+        // Set up polling interval (every 2 seconds)
+        intervalId = setInterval(pollGame, 2000);
+
+        // Cleanup function
+        return () => {
+            isActive = false;
+            if (intervalId) {
+                clearInterval(intervalId);
+            }
+        };
     }, [gameId, router, t, toast]);
 
     useEffect(() => {
@@ -112,7 +138,7 @@ export default function LobbyPage() {
     }
 
     const handleSettingsChange = (key: keyof GameSettings, value: number) => {
-        setCurrentSettings(prev => prev ? { ...prev, [key]: value } : null);
+        setCurrentSettings((prev: any) => prev ? { ...prev, [key]: value } : null);
     }
     
     const handleSettingsCommit = async (key: keyof GameSettings, value: number) => {
@@ -265,7 +291,7 @@ export default function LobbyPage() {
                 <LanguageToggle />
                 <ThemeToggle />
             </div>
-             <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10" onClick={handleLeaveLobby}>
+             <Button className="border bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3 absolute top-4 left-4 z-10" onClick={handleLeaveLobby}>
                 {t('leaveLobbyButton')}
              </Button>
 
@@ -280,7 +306,7 @@ export default function LobbyPage() {
                     <div className="flex items-center justify-center gap-4 rounded-lg border bg-muted p-4">
                         <p className="text-sm font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
                         <p className="text-2xl font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
-                        <Button variant="ghost" size="icon" onClick={copyGameCode}>
+                        <Button className="hover:bg-accent hover:text-accent-foreground h-10 w-10" onClick={copyGameCode}>
                             <Copy className="h-5 w-5" />
                         </Button>
                     </div>
@@ -308,8 +334,8 @@ export default function LobbyPage() {
                                                 id="max-score"
                                                 disabled={!isHost || !currentSettings.useMaxScore}
                                                 value={[currentSettings.maxScore]}
-                                                onValueChange={(value) => handleSettingsChange('maxScore', value[0])}
-                                                onValueCommit={(value) => handleSettingsCommit('maxScore', value[0])}
+                                                onValueChange={(value: any) => handleSettingsChange('maxScore', value[0])}
+                                                onValueCommit={(value: any) => handleSettingsCommit('maxScore', value[0])}
                                                 max={150} min={15} step={5}
                                             />
                                         </div>
@@ -337,8 +363,8 @@ export default function LobbyPage() {
                                                 id="max-rounds"
                                                 disabled={!isHost || !currentSettings.useMaxRounds}
                                                 value={[currentSettings.maxRounds]}
-                                                onValueChange={(value) => handleSettingsChange('maxRounds', value[0])}
-                                                onValueCommit={(value) => handleSettingsCommit('maxRounds', value[0])}
+                                                onValueChange={(value: any) => handleSettingsChange('maxRounds', value[0])}
+                                                onValueCommit={(value: any) => handleSettingsCommit('maxRounds', value[0])}
                                                 max={25} min={5} step={1}
                                             />
                                         </div>
@@ -366,8 +392,8 @@ export default function LobbyPage() {
                                                 id="rounds-as-storyteller"
                                                 disabled={!isHost || !currentSettings.useRoundsAsStoryteller}
                                                 value={[currentSettings.roundsAsStoryteller]}
-                                                onValueChange={(value) => handleSettingsChange('roundsAsStoryteller', value[0])}
-                                                onValueCommit={(value) => handleSettingsCommit('roundsAsStoryteller', value[0])}
+                                                onValueChange={(value: any) => handleSettingsChange('roundsAsStoryteller', value[0])}
+                                                onValueCommit={(value: any) => handleSettingsCommit('roundsAsStoryteller', value[0])}
                                                 max={5} min={1} step={1}
                                             />
                                         </div>
@@ -408,8 +434,7 @@ export default function LobbyPage() {
                          <div className="flex flex-col gap-2 mt-4">
                             <Button
                                 onClick={handleAddBot}
-                                variant="outline"
-                                className="w-full hidden"
+                                className="border bg-background hover:bg-accent hover:text-accent-foreground w-full hidden"
                                 disabled={isAddingBot || (game?.players.length ?? 0) >= 12}
                             >
                                 {isAddingBot ? <Loader2 className="animate-spin" /> : <UserPlus />}
@@ -441,7 +466,7 @@ export default function LobbyPage() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                    {game.players.map((player) => (
+                    {game.players.map((player: any) => (
                         <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
                             <Avatar className="h-9 w-9 border border-ring">
                                 <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
@@ -449,7 +474,7 @@ export default function LobbyPage() {
                             <div className="flex items-center gap-2 overflow-hidden">
                               <p className="font-medium truncate">{player.name}</p>
                               {player.id === game.hostId && (
-                                  <Crown className="h-4 w-4 text-yellow-500 shrink-0" title={t('host')}/>
+                                  <Crown className="h-4 w-4 text-yellow-500 shrink-0" />
                               )}
                             </div>
                         </div>

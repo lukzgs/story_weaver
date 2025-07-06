@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -12,21 +11,19 @@ import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
-import { auth, firestore } from '@/lib/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { useToast } from '@/hooks/use-toast';
-import { createGame, leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
+import { auth } from '@/lib/firebase';
+import { getGame, createGame, leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn, shuffleArray } from '@/lib/utils';
 import { Card as UICard, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-
+import { useToast } from '@/hooks/use-toast';
 
 export default function GamePage() {
   const params = useParams();
-  const gameId = params.gameId as string;
+  const gameId = params?.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
   const [isSpectator, setIsSpectator] = useState(false);
   const [isGameCodeVisible, setIsGameCodeVisible] = useState(true);
@@ -55,95 +52,117 @@ export default function GamePage() {
   }, []);
 
   useEffect(() => {
-    if (!gameId || !firestore) return;
-    const gameRef = doc(firestore, 'games', gameId);
+    if (!gameId) return;
 
-    const unsubscribe = onSnapshot(gameRef, (docSnap) => {
-        if (docSnap.exists()) {
-            const gameData = docSnap.data() as Game;
+    let intervalId: ReturnType<typeof setInterval>;
+    let isActive = true;
 
-            // --- BULLETPROOF NORMALIZATION LOGIC ---
-            // This logic ensures that no matter the format of the card data from Firestore,
-            // we always end up with a complete Card object with a valid imageUrl.
-            const getCardDetails = (cardIdentifier: any): Card | undefined => {
-                if (!cardIdentifier) return undefined;
-            
-                let cardId: string | undefined;
-            
-                if (typeof cardIdentifier === 'string') {
-                    // Handles old format where hand was an array of strings: ['c001', 'c002']
-                    cardId = cardIdentifier;
-                } else if (typeof cardIdentifier === 'object' && cardIdentifier !== null) {
-                    // Handles new format: { id: 'c001', imageUrl: '...' }
-                    // Also tolerates a potential old format for submitted cards: { cardId: 'c001' }
-                    cardId = cardIdentifier.id || cardIdentifier.cardId;
-                }
-            
-                if (!cardId) return undefined;
-                
-                // Find the full card object from our definitive local source of truth.
-                const fullCard = fullDeck.find(c => c.id === cardId);
-                if (!fullCard) {
-                    console.warn(`Card with ID "${cardId}" not found in fullDeck.`);
-                    return undefined;
-                }
-                return fullCard;
-            };
+    const pollGame = async () => {
+      if (!isActive) return;
 
-            const normalizedPlayers = gameData.players.map(player => ({
-                ...player,
-                // Ensure every card in every player's hand is a full Card object.
-                hand: player.hand?.map(getCardDetails).filter((c): c is Card => !!c)
-            }));
+      try {
+        const gameData = await getGame(gameId);
+        if (gameData && isActive) {
+          // --- BULLETPROOF NORMALIZATION LOGIC ---
+          // This logic ensures that no matter the format of the card data from Firestore,
+          // we always end up with a complete Card object with a valid imageUrl.
+          const getCardDetails = (cardIdentifier: any): Card | undefined => {
+              if (!cardIdentifier) return undefined;
+          
+              let cardId: string | undefined;
+          
+              if (typeof cardIdentifier === 'string') {
+                  // Handles old format where hand was an array of strings: ['c001', 'c002']
+                  cardId = cardIdentifier;
+              } else if (typeof cardIdentifier === 'object' && cardIdentifier !== null) {
+                  // Handles new format: { id: 'c001', imageUrl: '...' }
+                  // Also tolerates a potential old format for submitted cards: { cardId: 'c001' }
+                  cardId = cardIdentifier.id || cardIdentifier.cardId;
+              }
+          
+              if (!cardId) return undefined;
+              
+              // Find the full card object from our definitive local source of truth.
+              const fullCard = fullDeck.find(c => c.id === cardId);
+              if (!fullCard) {
+                  console.warn(`Card with ID "${cardId}" not found in fullDeck.`);
+                  return undefined;
+              }
+              return fullCard;
+          };
 
-            const normalizedSubmittedCards = gameData.submittedCards?.map(sc => {
-                const cardDetails = getCardDetails(sc.card);
-                if (!cardDetails) return null; // If card can't be found, filter it out.
-                return {
-                    ...sc,
-                    card: cardDetails
-                };
-            }).filter((sc): sc is SubmittedCard & { card: Card } => !!sc?.card);
-            
-            const normalizedGame = { 
-                ...gameData, 
-                players: normalizedPlayers,
-                submittedCards: normalizedSubmittedCards,
-            };
-            // --- END NORMALIZATION ---
+          const normalizedPlayers = gameData.players.map((player: any) => ({
+              ...player,
+              // Ensure every card in every player's hand is a full Card object.
+              hand: player.hand?.map(getCardDetails).filter((c: any): c is Card => !!c)
+          }));
 
-            setGame(normalizedGame as Game);
+          const normalizedSubmittedCards = gameData.submittedCards?.map((sc: any) => {
+              const cardDetails = getCardDetails(sc.card);
+              if (!cardDetails) return null; // If card can't be found, filter it out.
+              return {
+                  ...sc,
+                  card: cardDetails
+              };
+          }).filter((sc: any): sc is SubmittedCard & { card: Card } => !!sc?.card);
+          
+          const normalizedGame = { 
+              ...gameData, 
+              players: normalizedPlayers,
+              submittedCards: normalizedSubmittedCards,
+          };
+          // --- END NORMALIZATION ---
 
-             if (user) {
-                const isUserSpectator = gameData.spectators?.some(s => s.id === user.uid) ?? false;
-                setIsSpectator(isUserSpectator);
-            }
-        } else {
-            router.push('/');
+          setGame(normalizedGame as Game);
+
+          if (user) {
+              const isUserSpectator = gameData.spectators?.some((s: any) => s.id === user.uid) ?? false;
+              setIsSpectator(isUserSpectator);
+          }
+        } else if (!gameData && isActive) {
+          console.error('Game not found');
+          // Handle game not found
         }
-    });
+      } catch (error) {
+        if (isActive) {
+          console.error('Error fetching game:', error);
+        }
+      }
+    };
 
-    return () => unsubscribe();
-  }, [gameId, router, user]);
+    // Initial poll
+    pollGame();
 
-  const playerIdsKey = useMemo(() => game?.players.map(p => p.id).sort().join(',') ?? '', [game?.players]);
+    // Set up polling interval (every 2 seconds)
+    intervalId = setInterval(pollGame, 2000);
+
+    // Cleanup function
+    return () => {
+      isActive = false;
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [gameId, user]);
+
+  const playerIdsKey = useMemo(() => game?.players.map((p: any) => p.id).sort().join(',') ?? '', [game?.players]);
   const shuffledPlayerIds = useMemo(() => {
     if (!game?.players || game.players.length === 0) return [];
-    return shuffleArray(game.players.map(p => p.id));
+    return shuffleArray(game.players.map((p: any) => p.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerIdsKey]);
 
   const orderedSubmittedCards = useMemo(() => {
       if (!game?.submittedCards) return [];
-      const cardMap = new Map(game.submittedCards.map(sc => [sc.playerId, sc]));
+      const cardMap = new Map(game.submittedCards.map((sc: any) => [sc.playerId, sc]));
       return shuffledPlayerIds
-          .map(playerId => cardMap.get(playerId))
-          .filter((card): card is SubmittedCard => !!card);
+          .map((playerId: any) => cardMap.get(playerId))
+          .filter((card: any): card is SubmittedCard => !!card);
   }, [game?.submittedCards, shuffledPlayerIds]);
 
 
-  const storyteller = game?.players.find(p => p.isStoryteller);
-  const currentPlayer = game?.players.find(p => p.id === user?.uid);
+  const storyteller = game?.players.find((p: any) => p.isStoryteller);
+  const currentPlayer = game?.players.find((p: any) => p.id === user?.uid);
   const amIPlayer = !!currentPlayer;
   const hand = currentPlayer?.hand || [];
   
@@ -167,7 +186,7 @@ export default function GamePage() {
     if (isHandDisabledForSubmission) {
       setViewingCard(card);
     } else {
-      setCardForSubmission(prev => prev?.id === card.id ? null : card);
+      setCardForSubmission((prev: any) => prev?.id === card.id ? null : card);
     }
   };
   
@@ -194,7 +213,7 @@ export default function GamePage() {
             return;
         }
 
-        const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
+        const hasVoted = !!game.votes?.some((v: any) => v.voterId === user.uid);
         if (hasVoted) {
             // Already voted, so just view the card.
             setViewingCard(cardData.card);
@@ -312,7 +331,7 @@ export default function GamePage() {
   };
 
   const handleInitiateNameChange = () => {
-      const currentPlayer = game?.players.find(p => p.id === user?.uid) || game?.spectators?.find(s => s.id === user?.uid);
+      const currentPlayer = game?.players.find((p: any) => p.id === user?.uid) || game?.spectators?.find((s: any) => s.id === user?.uid);
       if (currentPlayer) {
           setNewName(currentPlayer.name);
           setIsEditingName(true);
@@ -351,7 +370,7 @@ export default function GamePage() {
   };
 
   const handleTableViewModeChange = () => {
-    setTableViewMode(prevMode => {
+    setTableViewMode((prevMode: any) => {
       const newMode = prevMode === 'carousel' ? 'scroll' : prevMode === 'scroll' ? 'grid' : 'carousel';
       localStorage.setItem('story-weaver-tableViewMode', newMode);
       return newMode;
@@ -360,7 +379,7 @@ export default function GamePage() {
 
   const handleNewGame = async () => {
     if (!user) return;
-    const hostPlayer = game?.players.find(p => p.id === user.uid);
+    const hostPlayer = game?.players.find((p: any) => p.id === user.uid);
     if (!hostPlayer) {
         console.error("Current user is not a player in the finished game.");
         toast({
@@ -397,7 +416,7 @@ export default function GamePage() {
   // Card navigation handlers
   const handleNavigateHandSubmission = (direction: 'prev' | 'next') => {
     if (!cardForSubmission || !hand || hand.length === 0) return;
-    const currentCardIndex = hand.findIndex(c => c.id === cardForSubmission.id);
+    const currentCardIndex = hand.findIndex((c: any) => c.id === cardForSubmission.id);
     if (currentCardIndex === -1) return;
 
     const nextIndex = (direction === 'next')
@@ -409,7 +428,7 @@ export default function GamePage() {
   
   const handleNavigateHandView = (direction: 'prev' | 'next') => {
     if (!viewingCard || !hand || hand.length === 0) return;
-    const currentCardIndex = hand.findIndex(c => c.id === viewingCard.id);
+    const currentCardIndex = hand.findIndex((c: any) => c.id === viewingCard.id);
     if (currentCardIndex === -1) return;
 
     const nextIndex = (direction === 'next')
@@ -422,7 +441,7 @@ export default function GamePage() {
   const handleNavigateTable = (direction: 'prev' | 'next') => {
       if (!cardForVoting || !orderedSubmittedCards || orderedSubmittedCards.length === 0) return;
       
-      const currentCardIndex = orderedSubmittedCards.findIndex(sc => sc.card.id === cardForVoting.card.id);
+      const currentCardIndex = orderedSubmittedCards.findIndex((sc: any) => sc.card.id === cardForVoting.card.id);
       if (currentCardIndex === -1) return;
   
       const nextIndex = (direction === 'next')
@@ -505,13 +524,12 @@ export default function GamePage() {
                     ))}
                 </CardContent>
             </UICard>
-
             {isHost ? (
-                <Button onClick={handleNewGame} disabled={isCreatingNewGame} size="lg" className="mt-4">
+                <Button onClick={handleNewGame} disabled={isCreatingNewGame} className="mt-4">
                     {isCreatingNewGame ? <Loader2 className="animate-spin" /> : t('newGameButton')}
                 </Button>
             ) : (
-                <Button onClick={() => router.push('/')} size="lg" className="mt-4">
+                <Button onClick={() => router.push('/')} className="mt-4">
                     {t('backToHomeButton')}
                 </Button>
             )}
@@ -521,8 +539,8 @@ export default function GamePage() {
 
 
   const amIStoryteller = !!currentPlayer?.isStoryteller;
-  const hasSubmittedCard = !!game.submittedCards?.some(c => c.playerId === user.uid);
-  const hasVoted = !!game.votes?.some(v => v.voterId === user.uid);
+  const hasSubmittedCard = !!game.submittedCards?.some((c: any) => c.playerId === user.uid);
+  const hasVoted = !!game.votes?.some((v: any) => v.voterId === user.uid);
   
   const isHandDisabledForSubmission = hasSubmittedCard || (amIStoryteller && !!game.prompt) || (!amIStoryteller && !game.prompt) || game.roundState === 'REVEAL' || game.roundState === 'VOTING';
   const isHandDimmed = game.roundState === 'VOTING' || game.roundState === 'REVEAL';
@@ -544,11 +562,11 @@ export default function GamePage() {
       <main className="flex flex-1 flex-col overflow-y-hidden">
         <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-4 md:p-6 lg:p-8 z-10">
             <div className="flex justify-start">
-                <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={handleLeaveGame}>
+                <Button className="hidden md:inline-flex" onClick={handleLeaveGame}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     {t('leaveGameButton')}
                 </Button>
-                <Button variant="outline" size="icon" className="md:hidden h-10 w-10" onClick={handleLeaveGame}>
+                <Button className="md:hidden h-10 w-10" onClick={handleLeaveGame}>
                     <ArrowLeft className="h-4 w-4" />
                     <span className="sr-only">{t('leaveGameButton')}</span>
                 </Button>
@@ -559,22 +577,22 @@ export default function GamePage() {
                     <p className="text-lg font-bold tracking-widest text-foreground px-2">
                         {isGameCodeVisible ? game.gameCode.toUpperCase() : '****'}
                     </p>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsGameCodeVisible(!isGameCodeVisible)}>
+                    <Button className="h-7 w-7" onClick={() => setIsGameCodeVisible(!isGameCodeVisible)}>
                         {isGameCodeVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         <span className="sr-only">{t('toggleGameCodeVisibility')}</span>
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
+                    <Button className="h-7 w-7" onClick={copyGameCode}>
                         <Copy className="h-4 w-4" />
                     </Button>
                 </div>
                 <div className="flex-wrap gap-2 justify-center hidden">
-                    <Button onClick={handleBotSubmitCard} variant="secondary" size="sm" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
+                    <Button onClick={handleBotSubmitCard} className="bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 rounded-md px-3" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
                         {isBotSubmitting ? <Loader2 className="animate-spin" /> : t('botSubmitCardButton')}
                     </Button>
-                    <Button onClick={handleBotVote} variant="outline" size="sm" disabled={isBotVoting || game.roundState !== 'VOTING'}>
+                    <Button onClick={handleBotVote} className="border bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3" disabled={isBotVoting || game.roundState !== 'VOTING'}>
                         {isBotVoting ? <Loader2 className="animate-spin" /> : t('botVoteButton')}
                     </Button>
-                    <Button onClick={handleBotReady} variant="secondary" size="sm" disabled={isBotGettingReady || game.roundState !== 'REVEAL'}>
+                    <Button onClick={handleBotReady} className="bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 rounded-md px-3" disabled={isBotGettingReady || game.roundState !== 'REVEAL'}>
                         {isBotGettingReady ? <Loader2 className="animate-spin" /> : t('botNextRoundButton')}
                     </Button>
                 </div>
@@ -639,10 +657,10 @@ export default function GamePage() {
                   promptSubmitted={false} 
                   userId={user.uid} 
                   isCardSubmitted={false}
-                  cardList={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? orderedSubmittedCards.map(sc => sc.card) : hand}
+                  cardList={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? orderedSubmittedCards.map((sc: any) => sc.card) : hand}
                   onNavigate={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? (direction) => {
                       if (!viewingCard) return;
-                      const currentIdx = orderedSubmittedCards.findIndex(sc => sc.card.id === viewingCard.id);
+                      const currentIdx = orderedSubmittedCards.findIndex((sc: any) => sc.card.id === viewingCard.id);
                       if (currentIdx === -1) return;
                       const nextIdx = (direction === 'next' ? currentIdx + 1 : currentIdx - 1 + orderedSubmittedCards.length) % orderedSubmittedCards.length;
                       setViewingCard(orderedSubmittedCards[nextIdx].card);
@@ -656,13 +674,12 @@ export default function GamePage() {
                   submittedCardForVote={cardForVoting}
                   card={cardForVoting?.card ?? null}
                   hasVoted={hasVoted}
-                  amIStoryteller={amIStoryteller}
+                  isStoryteller={amIStoryteller}
                   gameId={gameId}
                   userId={user.uid}
                   cardList={orderedSubmittedCards}
                   onNavigate={handleNavigateTable}
                   // Unused props for this mode
-                  isStoryteller={amIStoryteller}
                   isCardSubmitted={false}
                   promptSubmitted={false}
                 />
@@ -684,13 +701,13 @@ export default function GamePage() {
                   <Input
                       id="name"
                       value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
+                      onChange={(e: any) => setNewName(e.target.value)}
                       className="col-span-3"
                       maxLength={12}
                   />
               </div>
               <DialogFooter>
-                  <Button onClick={() => setIsEditingName(false)} variant="outline">{t('cancelButton')}</Button>
+                  <Button onClick={() => setIsEditingName(false)} className="border bg-background hover:bg-accent hover:text-accent-foreground">{t('cancelButton')}</Button>
                   <Button onClick={handleConfirmNameChange} disabled={isUpdatingName}>
                       {isUpdatingName ? <Loader2 className="animate-spin" /> : t('saveChangesButton')}
                   </Button>

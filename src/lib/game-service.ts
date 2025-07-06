@@ -1,7 +1,6 @@
-
 'use server';
-import { firestoreLite as firestore } from './firebase-lite';
-import { collection, doc, setDoc, getDoc, updateDoc, arrayUnion, runTransaction, type Transaction, type DocumentReference } from 'firebase/firestore/lite';
+import { db, admin } from './firebase-admin';
+import type * as adminTypes from 'firebase-admin';
 import type { Player, Game, GameSettings, Card, SubmittedCard, Vote } from './types';
 import { fullDeck } from './card-deck';
 import { shuffleArray } from './utils';
@@ -23,9 +22,9 @@ async function generateUniqueGameCode(): Promise<string> {
     let codeExists = true;
     while (codeExists) {
         gameCode = Math.random().toString(36).substring(2, 6).toLowerCase();
-        const gameRef = doc(firestore, 'games', gameCode);
-        const gameSnap = await getDoc(gameRef);
-        codeExists = gameSnap.exists();
+        const gameRef = db.collection('games').doc(gameCode);
+        const gameSnap = await gameRef.get();
+        codeExists = gameSnap.exists;
     }
     return gameCode;
 }
@@ -66,11 +65,11 @@ export async function createGame(host: Player): Promise<string> {
             noNewCardsMode: false,
         },
         deck: [],
-        expireAt: expirationDate,
+        expireAt: admin.firestore.Timestamp.fromDate(expirationDate),
     };
 
     try {
-        await setDoc(doc(firestore, 'games', gameId), newGame);
+        await db.collection('games').doc(gameId).set(newGame);
         return gameId;
     } catch (error) {
         console.error("Error creating game:", error);
@@ -85,11 +84,11 @@ export async function createGame(host: Player): Promise<string> {
  * @returns {Promise<void>}
  */
 export async function joinGame(gameId: string, player: Player): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) {
+            if (!gameSnap.exists) {
                 throw new Error("Game not found.");
             }
 
@@ -115,9 +114,9 @@ export async function joinGame(gameId: string, player: Player): Promise<void> {
             };
 
             if (gameData.status === 'lobby') {
-                transaction.update(gameRef, { players: arrayUnion(newPlayerWithColor) });
+                transaction.update(gameRef, { players: admin.firestore.FieldValue.arrayUnion(newPlayerWithColor) });
             } else if (gameData.status === 'playing') {
-                transaction.update(gameRef, { spectators: arrayUnion(newPlayerWithColor) });
+                transaction.update(gameRef, { spectators: admin.firestore.FieldValue.arrayUnion(newPlayerWithColor) });
             } else {
                 throw new Error("This game has finished.");
             }
@@ -135,10 +134,10 @@ export async function joinGame(gameId: string, player: Player): Promise<void> {
  * @returns {Promise<Game | null>} The game data or null if not found.
  */
 export async function getGame(gameId: string): Promise<Game | null> {
-    const gameRef = doc(firestore, 'games', gameId.toLowerCase());
-    const gameSnap = await getDoc(gameRef);
+    const gameRef = db.collection('games').doc(gameId.toLowerCase());
+    const gameSnap = await gameRef.get();
 
-    if (gameSnap.exists()) {
+    if (gameSnap.exists) {
         const gameData = gameSnap.data() as Game;
         // Firestore Timestamps are not serializable and cannot be passed from Server to Client Components.
         // We convert it to a serializable format (ISO string) before returning.
@@ -156,11 +155,11 @@ export async function getGame(gameId: string): Promise<Game | null> {
  * @param {string} gameId - The ID of the game to start.
  */
 export async function startGame(gameId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
 
             const gameData = gameSnap.data() as Game;
             if (gameData.players.length < 3) throw new Error("A minimum of 3 players is required.");
@@ -211,7 +210,7 @@ export async function startGame(gameId: string): Promise<void> {
  * @param {Partial<GameSettings>} settings - The settings to update.
  */
 export async function updateGameSettings(gameId: string, settings: Partial<GameSettings>): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     const updateData: { [key: string]: any } = {};
 
     Object.keys(settings).forEach(key => {
@@ -223,7 +222,7 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
 
     if (Object.keys(updateData).length > 0) {
         try {
-            await updateDoc(gameRef, updateData);
+            await gameRef.update(updateData);
         } catch (error) {
             console.error("Error updating game settings:", error);
             throw new Error("Could not update game settings.");
@@ -240,11 +239,11 @@ export async function updateGameSettings(gameId: string, settings: Partial<GameS
  * @param {Card} card - The card chosen by the storyteller.
  */
 export async function submitPrompt(gameId: string, storytellerId: string, prompt: string, card: Card): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
             
             const gameData = gameSnap.data() as Game;
             const { players } = gameData;
@@ -262,7 +261,7 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
             
             transaction.update(gameRef, {
                 prompt: prompt,
-                submittedCards: arrayUnion(submittedCard),
+                submittedCards: admin.firestore.FieldValue.arrayUnion(submittedCard),
                 roundState: 'PLAYER_SUBMISSIONS',
                 players: updatedPlayers,
             });
@@ -280,11 +279,11 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
  * @param {Card} card - The card being submitted.
  */
 export async function submitPlayerCard(gameId: string, playerId: string, card: Card): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
 
             const gameData = gameSnap.data() as Game;
             const { players, submittedCards = [] } = gameData;
@@ -368,11 +367,11 @@ function calculateRoundPoints(game: Game): { [playerId: string]: number } {
  * @param votedForPlayerId The ID of the player who owns the card being voted for.
  */
 export async function submitVote(gameId: string, voterId: string, votedForPlayerId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
             
             const gameData = gameSnap.data() as Game;
             const { players, votes = [] } = gameData;
@@ -413,11 +412,11 @@ export async function submitVote(gameId: string, voterId: string, votedForPlayer
  * @returns {Promise<void>}
  */
 export async function leaveGame(gameId: string, userId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) {
+            if (!gameSnap.exists) {
                 return; // Game doesn't exist, nothing to do.
             }
 
@@ -452,11 +451,11 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
  * @param {string} gameId - The ID of the game.
  */
 export async function addBotToGame(gameId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) {
+            if (!gameSnap.exists) {
                 throw new Error("Game not found.");
             }
 
@@ -478,7 +477,7 @@ export async function addBotToGame(gameId: string): Promise<void> {
             };
             
             transaction.update(gameRef, {
-                players: arrayUnion(newBot)
+                players: admin.firestore.FieldValue.arrayUnion(newBot)
             });
         });
     } catch (error) {
@@ -492,11 +491,11 @@ export async function addBotToGame(gameId: string): Promise<void> {
  * @param {string} gameId - The ID of the game.
  */
 export async function botSubmitCard(gameId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
             
             const gameData = gameSnap.data() as Game;
             if (gameData.roundState !== 'PLAYER_SUBMISSIONS') {
@@ -547,11 +546,11 @@ export async function botSubmitCard(gameId: string): Promise<void> {
  * @param {string} gameId - The ID of the game.
  */
 export async function botVote(gameId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
             
             const gameData = gameSnap.data() as Game;
             if (gameData.roundState !== 'VOTING') {
@@ -605,11 +604,11 @@ export async function botVote(gameId: string): Promise<void> {
  * @param {string} gameId - The ID of the game.
  */
 export async function botReadyForNextRound(gameId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
 
             const game = gameSnap.data() as Game;
             if (game.roundState !== 'REVEAL') throw new Error("It's not the round reveal phase.");
@@ -645,7 +644,7 @@ export async function botReadyForNextRound(gameId: string): Promise<void> {
  * @param gameRef The reference to the game document.
  * @param game The current game data object.
  */
-async function advanceToNextRound(transaction: Transaction, gameRef: DocumentReference, game: Game): Promise<void> {
+async function advanceToNextRound(transaction: adminTypes.firestore.Transaction, gameRef: adminTypes.firestore.DocumentReference, game: Game): Promise<void> {
     const { players, settings, deck = [], currentRound = 1, roundPoints = {} } = game;
     const storyteller = players.find(p => p.isStoryteller);
     if (!storyteller) throw new Error("Storyteller not found for scoring.");
@@ -676,7 +675,7 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
         transaction.update(gameRef, {
             players: playersWithUpdatedScores,
             status: 'finished',
-            expireAt: expirationDate,
+            expireAt: admin.firestore.Timestamp.fromDate(expirationDate),
         });
         return;
     }
@@ -724,11 +723,11 @@ async function advanceToNextRound(transaction: Transaction, gameRef: DocumentRef
  * @param {string} userId - The ID of the player who is ready.
  */
 export async function playerReadyForNextRound(gameId: string, userId: string): Promise<void> {
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) throw new Error("Game not found.");
+            if (!gameSnap.exists) throw new Error("Game not found.");
 
             const game = gameSnap.data() as Game;
 
@@ -769,11 +768,11 @@ export async function updatePlayerName(gameId: string, playerId: string, newName
         throw new Error("Invalid name. Must be between 3 and 12 characters.");
     }
 
-    const gameRef = doc(firestore, 'games', gameId);
+    const gameRef = db.collection('games').doc(gameId);
     try {
-        await runTransaction(firestore, async (transaction) => {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists()) {
+            if (!gameSnap.exists) {
                 throw new Error("Game not found.");
             }
 

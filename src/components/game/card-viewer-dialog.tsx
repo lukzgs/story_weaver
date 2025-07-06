@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -176,18 +175,14 @@ export function CardViewerDialog({
           {canNavigate && (
             <>
               <Button
-                variant="outline"
-                size="icon"
-                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100"
+                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100 border border-input"
                 onClick={() => onNavigate('prev')}
                 aria-label={t('previousCardLabel')}
               >
                 <ChevronLeft className="h-6 w-6" />
               </Button>
               <Button
-                variant="outline"
-                size="icon"
-                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-background/30 text-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background/70 hover:text-foreground focus:opacity-100 border border-input"
                 onClick={() => onNavigate('next')}
                 aria-label={t('nextCardLabel')}
               >
