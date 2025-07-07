@@ -406,45 +406,131 @@ export async function submitVote(gameId: string, voterId: string, votedForPlayer
 }
 
 /**
- * Removes a player or spectator from a game. The hostId remains unchanged.
+ * Removes a player or spectator from a game, handling all game state side effects.
  * @param {string} gameId - The ID of the game to leave.
  * @param {string} userId - The ID of the user leaving.
- * @returns {Promise<void>}
  */
 export async function leaveGame(gameId: string, userId: string): Promise<void> {
     const gameRef = db.collection('games').doc(gameId);
     try {
         await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
             const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists) {
-                return; // Game doesn't exist, nothing to do.
+            if (!gameSnap.exists) return; // Game doesn't exist.
+
+            const game = gameSnap.data() as Game;
+
+            const playerIndex = game.players.findIndex(p => p.id === userId);
+            if (playerIndex === -1) {
+                // User is not a player, maybe a spectator or already left.
+                const updatedSpectators = game.spectators?.filter(s => s.id !== userId) ?? [];
+                if (updatedSpectators.length !== (game.spectators?.length ?? 0)) {
+                    transaction.update(gameRef, { spectators: updatedSpectators });
+                }
+                return;
             }
 
-            const gameData = gameSnap.data() as Game;
+            // --- From here, we know the user is a player ---
+            const leavingPlayer = game.players[playerIndex];
+            const remainingPlayersRaw = game.players.filter(p => p.id !== userId);
+
+            // If game becomes too small after player leaves, end it.
+            if (game.status === 'playing' && remainingPlayersRaw.length < 3) {
+                const expirationDate = new Date();
+                expirationDate.setDate(expirationDate.getDate() + 1);
+                transaction.update(gameRef, {
+                    status: 'finished',
+                    players: remainingPlayersRaw,
+                    prompt: '', submittedCards: [], votes: [], roundPoints: {}, readyForNextRound: [],
+                });
+                return;
+            }
+
+            // If game is in lobby or already finished, just remove the player.
+            if (game.status !== 'playing') {
+                transaction.update(gameRef, { players: remainingPlayersRaw });
+                return;
+            }
+
+            // --- Game is 'playing', handle the active round ---
             
-            // Filter out the leaving user from players and spectators arrays.
-            // The hostId property of the game is NOT modified. The original host remains the host.
-            const updatedPlayers = gameData.players.filter(p => p.id !== userId);
-            const updatedSpectators = gameData.spectators?.filter(s => s.id !== userId) ?? [];
+            // Case 1: The Storyteller leaves. The round is aborted and a new one starts.
+            if (leavingPlayer.isStoryteller) {
+                // Determine the next storyteller based on the original player order
+                const originalPlayerIds = game.players.map(p => p.id);
+                let nextStorytellerId = '';
+                for (let i = 1; i < originalPlayerIds.length; i++) {
+                    const nextIndex = (playerIndex + i) % originalPlayerIds.length;
+                    const potentialNextId = originalPlayerIds[nextIndex];
+                    if (remainingPlayersRaw.some(p => p.id === potentialNextId)) {
+                        nextStorytellerId = potentialNextId;
+                        break;
+                    }
+                }
 
-            // Check if the user was actually in the game to avoid unnecessary writes.
-            const wasPlayer = gameData.players.length > updatedPlayers.length;
-            const wasSpectator = (gameData.spectators?.length ?? 0) > updatedSpectators.length;
+                // Fallback if no next storyteller is found (e.g., only one player left)
+                if (!nextStorytellerId && remainingPlayersRaw.length > 0) {
+                    nextStorytellerId = remainingPlayersRaw[0].id;
+                }
 
-            if (!wasPlayer && !wasSpectator) {
-                return; // User was not in the game, do nothing.
+                const updatedPlayers = remainingPlayersRaw.map(p => ({
+                    ...p,
+                    isStoryteller: p.id === nextStorytellerId
+                }));
+
+                transaction.update(gameRef, {
+                    players: updatedPlayers,
+                    roundState: 'STORYTELLER_PROMPT',
+                    prompt: '',
+                    submittedCards: [],
+                    votes: [],
+                    roundPoints: {},
+                    readyForNextRound: [],
+                });
+                return;
             }
             
-            transaction.update(gameRef, {
-                players: updatedPlayers,
-                spectators: updatedSpectators,
-            });
+            // Case 2: A regular player leaves. Clean up their submissions and votes.
+            const updates: { [key: string]: any } = { players: remainingPlayersRaw };
+            const remainingNonStorytellers = remainingPlayersRaw.filter(p => !p.isStoryteller);
+            
+            // Remove their submitted card
+            const submittedCards = game.submittedCards?.filter(sc => sc.playerId !== userId) ?? [];
+            if (submittedCards.length !== (game.submittedCards?.length ?? 0)) {
+                updates.submittedCards = submittedCards;
+            }
+            
+            // Remove their vote
+            const votes = game.votes?.filter(v => v.voterId !== userId) ?? [];
+            if (votes.length !== (game.votes?.length ?? 0)) {
+                updates.votes = votes;
+            }
+
+            // After cleanup, check if the round state should advance.
+            if (game.roundState === 'PLAYER_SUBMISSIONS' && updates.submittedCards) {
+                if (updates.submittedCards.length === remainingPlayersRaw.length) {
+                    updates.roundState = 'VOTING';
+                }
+            } else if (game.roundState === 'VOTING' && updates.votes) {
+                if (updates.votes.length === remainingNonStorytellers.length) {
+                    updates.roundState = 'REVEAL';
+                    const tempGameForScoring: Game = {
+                        ...game,
+                        players: remainingPlayersRaw,
+                        votes: updates.votes,
+                        submittedCards: updates.submittedCards || game.submittedCards,
+                    };
+                    updates.roundPoints = calculateRoundPoints(tempGameForScoring);
+                }
+            }
+            
+            transaction.update(gameRef, updates);
         });
     } catch (error) {
         console.error("Error leaving game:", error);
-        throw new Error("Could not leave the game.");
+        throw error instanceof Error ? error : new Error("Could not leave the game.");
     }
 }
+
 
 /**
  * Adds a bot player to the game. For testing purposes.
