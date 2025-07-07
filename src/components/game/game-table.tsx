@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -81,6 +80,7 @@ export function GameTable({
   const cardRows = useMemo(() => chunk(submittedCards, 4), [submittedCards]);
 
   const isRevealPhase = roundState === 'REVEAL';
+  const shouldShowOwnerInfo = isRevealPhase || (amIStoryteller && roundState === 'VOTING');
   const hasPlayerClickedReady = readyForNextRound?.includes(userId);
 
 
@@ -137,11 +137,11 @@ export function GameTable({
                       const isClickable = revealed;
                       const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                       const owner = players.find(p => p.id === submittedCard.playerId);
-                      const isStorytellerCard = isRevealPhase && storyteller?.id === owner?.id;
+                      const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
 
                       return (
                         <div key={submittedCard.card.id} className="flex flex-col items-center gap-2">
-                          {isRevealPhase && owner ? (
+                          {shouldShowOwnerInfo && owner ? (
                                 <div className="flex h-8 items-center justify-center gap-2 font-bold text-foreground text-center">
                                     {isStorytellerCard && (
                                         <TooltipProvider>
@@ -214,12 +214,12 @@ export function GameTable({
                     const isClickable = revealed;
                     const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                     const owner = players.find(p => p.id === submittedCard.playerId);
-                    const isStorytellerCard = isRevealPhase && storyteller?.id === owner?.id;
+                    const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
                     
                     return (
                       <CarouselItem key={submittedCard.card.id} className="basis-full">
                         <div className="flex flex-col items-center gap-2 p-1">
-                           {isRevealPhase && owner ? (
+                           {shouldShowOwnerInfo && owner ? (
                                 <div className="flex h-8 w-[85%] items-center justify-center gap-2 font-bold text-foreground text-center">
                                     {isStorytellerCard && (
                                         <TooltipProvider>
@@ -290,12 +290,12 @@ export function GameTable({
                   const isClickable = revealed;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
-                  const isStorytellerCard = isRevealPhase && storyteller?.id === owner?.id;
+                  const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
 
                   return (
                     <div key={submittedCard.card.id} className="w-52 flex-shrink-0">
                       <div className="flex flex-col items-center gap-2 p-1">
-                          {isRevealPhase && owner ? (
+                          {shouldShowOwnerInfo && owner ? (
                                 <div className="flex h-8 w-full items-center justify-center gap-2 font-bold text-foreground text-center">
                                     {isStorytellerCard && (
                                         <TooltipProvider>
@@ -364,11 +364,11 @@ export function GameTable({
                   const isClickable = revealed;
                   const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
-                  const isStorytellerCard = isRevealPhase && storyteller?.id === owner?.id;
+                  const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
                   return (
                     <div key={submittedCard.card.id} className="w-full flex-shrink-0">
                       <div className="flex flex-col items-center gap-2">
-                          {isRevealPhase && owner ? (
+                          {shouldShowOwnerInfo && owner ? (
                                 <div className="flex h-8 w-full items-center justify-center gap-2 font-bold text-foreground text-center">
                                     {isStorytellerCard && (
                                         <TooltipProvider>
