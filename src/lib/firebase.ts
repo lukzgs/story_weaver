@@ -1,7 +1,6 @@
 
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -14,11 +13,11 @@ const firebaseConfig = {
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-// Standard Firestore initialization with real-time and offline support.
-// Used by game and lobby pages for onSnapshot listeners.
-// For one-off database operations (e.g., in server actions),
-// use `firebase-lite.ts` to reduce the client-side bundle size.
-const firestore = getFirestore(app);
+// This file initializes the Firebase client-side SDK.
+// It is used for authentication.
+// All database operations are handled by server actions,
+// which use the Firebase Admin SDK on the server-side.
+// This approach significantly reduces the client-side bundle size.
 const auth = getAuth(app);
 
-export { app, firestore, auth };
+export { app, auth };
