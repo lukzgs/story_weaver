@@ -104,7 +104,7 @@ export default function LobbyPage() {
                 useMaxRounds: settings?.useMaxRounds ?? false,
                 useRoundsAsStoryteller: settings?.useRoundsAsStoryteller ?? false,
                 noNewCardsMode: settings?.noNewCardsMode ?? false,
-                narratorSeesAll: settings?.narratorSeesAll ?? false,
+                storytellerSeesAll: settings?.storytellerSeesAll ?? false,
             });
         }
     }, [game, currentSettings]);
@@ -218,7 +218,7 @@ export default function LobbyPage() {
         }
     }
 
-    const handleVariantToggle = async (key: 'noNewCardsMode' | 'narratorSeesAll') => {
+    const handleVariantToggle = async (key: 'noNewCardsMode' | 'storytellerSeesAll') => {
         if (!currentSettings || !game) return;
 
         const isChecking = !currentSettings[key];
@@ -442,17 +442,17 @@ export default function LobbyPage() {
                                     </div>
                                     <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
                                         <div>
-                                            <Label htmlFor="narratorSeesAll" className="font-medium">
-                                                {t('narratorSeesAllLabel')}
+                                            <Label htmlFor="storytellerSeesAll" className="font-medium">
+                                                {t('storytellerSeesAllLabel')}
                                             </Label>
                                             <p className="text-xs text-muted-foreground">
-                                                {t('narratorSeesAllDescription')}
+                                                {t('storytellerSeesAllDescription')}
                                             </p>
                                         </div>
                                         <Checkbox
-                                            id="narratorSeesAll"
-                                            checked={!!currentSettings.narratorSeesAll}
-                                            onCheckedChange={() => handleVariantToggle('narratorSeesAll')}
+                                            id="storytellerSeesAll"
+                                            checked={!!currentSettings.storytellerSeesAll}
+                                            onCheckedChange={() => handleVariantToggle('storytellerSeesAll')}
                                             disabled={!isHost}
                                         />
                                     </div>
