@@ -93,6 +93,7 @@ export default function LobbyPage() {
                 useMaxRounds: settings?.useMaxRounds ?? false,
                 useRoundsAsStoryteller: settings?.useRoundsAsStoryteller ?? false,
                 noNewCardsMode: settings?.noNewCardsMode ?? false,
+                narratorSeesAll: settings?.narratorSeesAll ?? false,
             });
         }
     }, [game, currentSettings]);
@@ -206,12 +207,13 @@ export default function LobbyPage() {
         }
     }
 
-    const handleBooleanSettingToggle = async (key: 'noNewCardsMode') => {
+    const handleVariantToggle = async (key: 'noNewCardsMode' | 'narratorSeesAll') => {
         if (!currentSettings || !game) return;
 
         const isChecking = !currentSettings[key];
-
-        if (isChecking && game.players.length > 6) {
+        const newSettings = { ...currentSettings, [key]: isChecking };
+    
+        if (key === 'noNewCardsMode' && isChecking && game.players.length > 6) {
             toast({
                 variant: 'destructive',
                 title: t('fixedHandModePlayerLimitTitle'),
@@ -219,26 +221,27 @@ export default function LobbyPage() {
             });
             return;
         }
-
-        const newSettings = { ...currentSettings };
-        newSettings[key] = isChecking;
-
+    
         const updatePayload: Partial<GameSettings> = { [key]: isChecking };
-
+    
         // If activating 'noNewCardsMode', disable all other win conditions.
-        if (isChecking) {
-            newSettings.useMaxScore = false;
-            newSettings.useMaxRounds = false;
-            newSettings.useRoundsAsStoryteller = false;
-            updatePayload.useMaxScore = false;
-            updatePayload.useMaxRounds = false;
-            updatePayload.useRoundsAsStoryteller = false;
-        } else {
-            // If deactivating 'noNewCardsMode', revert to a default win condition.
-            newSettings.useMaxScore = true;
-            updatePayload.useMaxScore = true;
+        if (key === 'noNewCardsMode') {
+            if (isChecking) {
+                newSettings.useMaxScore = false;
+                newSettings.useMaxRounds = false;
+                newSettings.useRoundsAsStoryteller = false;
+                updatePayload.useMaxScore = false;
+                updatePayload.useMaxRounds = false;
+                updatePayload.useRoundsAsStoryteller = false;
+            } else {
+                // If deactivating 'noNewCardsMode', revert to a default win condition if none are active.
+                if (!newSettings.useMaxScore && !newSettings.useMaxRounds && !newSettings.useRoundsAsStoryteller) {
+                    newSettings.useMaxScore = true;
+                    updatePayload.useMaxScore = true;
+                }
+            }
         }
-
+    
         setCurrentSettings(newSettings);
         try {
             await updateGameSettings(game.id, updatePayload);
@@ -409,21 +412,39 @@ export default function LobbyPage() {
                             
                             <div className="pt-2">
                                 <h4 className="mb-4 text-sm font-medium text-muted-foreground">{t('gameVariantsTitle')}</h4>
-                                 <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
-                                    <div>
-                                        <Label htmlFor="noNewCardsMode" className="font-medium">
-                                            {t('fixedHandModeLabel')}
-                                        </Label>
-                                        <p className="text-xs text-muted-foreground">
-                                            {t('fixedHandModeDescription')}
-                                        </p>
+                                 <div className="space-y-3">
+                                    <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div>
+                                            <Label htmlFor="noNewCardsMode" className="font-medium">
+                                                {t('fixedHandModeLabel')}
+                                            </Label>
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('fixedHandModeDescription')}
+                                            </p>
+                                        </div>
+                                        <Checkbox
+                                            id="noNewCardsMode"
+                                            checked={currentSettings.noNewCardsMode}
+                                            onCheckedChange={() => handleVariantToggle('noNewCardsMode')}
+                                            disabled={!isHost || game.players.length > 6}
+                                        />
                                     </div>
-                                    <Checkbox
-                                        id="noNewCardsMode"
-                                        checked={currentSettings.noNewCardsMode}
-                                        onCheckedChange={() => handleBooleanSettingToggle('noNewCardsMode')}
-                                        disabled={!isHost || game.players.length > 6}
-                                    />
+                                    <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div>
+                                            <Label htmlFor="narratorSeesAll" className="font-medium">
+                                                {t('narratorSeesAllLabel')}
+                                            </Label>
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('narratorSeesAllDescription')}
+                                            </p>
+                                        </div>
+                                        <Checkbox
+                                            id="narratorSeesAll"
+                                            checked={!!currentSettings.narratorSeesAll}
+                                            onCheckedChange={() => handleVariantToggle('narratorSeesAll')}
+                                            disabled={!isHost}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 

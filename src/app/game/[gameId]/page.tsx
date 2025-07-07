@@ -622,6 +622,7 @@ export default function GamePage() {
               readyForNextRound={game.readyForNextRound}
               tableViewMode={tableViewMode}
               onTableViewModeChange={handleTableViewModeChange}
+              narratorSeesAll={game.settings?.narratorSeesAll ?? false}
             />
             {!isSpectator && (
               <>

@@ -32,6 +32,7 @@ interface GameTableProps {
   readyForNextRound: string[] | undefined;
   tableViewMode: 'carousel' | 'scroll' | 'grid';
   onTableViewModeChange: () => void;
+  narratorSeesAll: boolean;
 }
 
 // Helper function to break an array into chunks of a specific size
@@ -59,6 +60,7 @@ export function GameTable({
   readyForNextRound,
   tableViewMode,
   onTableViewModeChange,
+  narratorSeesAll,
 }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
   const { t } = useLanguage();
@@ -80,7 +82,7 @@ export function GameTable({
   const cardRows = useMemo(() => chunk(submittedCards, 4), [submittedCards]);
 
   const isRevealPhase = roundState === 'REVEAL';
-  const shouldShowOwnerInfo = isRevealPhase || (amIStoryteller && roundState === 'VOTING');
+  const shouldShowOwnerInfo = isRevealPhase || (amIStoryteller && roundState === 'VOTING' && narratorSeesAll);
   const hasPlayerClickedReady = readyForNextRound?.includes(userId);
 
 

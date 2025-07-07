@@ -33,6 +33,7 @@ export type GameSettings = {
   useMaxRounds: boolean;
   useRoundsAsStoryteller: boolean;
   noNewCardsMode: boolean;
+  narratorSeesAll?: boolean;
 };
 
 export type Game = {
