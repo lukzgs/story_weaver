@@ -305,7 +305,7 @@ export default function LobbyPage() {
                 <LanguageToggle />
                 <ThemeToggle />
             </div>
-             <Button className="border bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3 absolute top-4 left-4 z-10" onClick={() => setIsLeaveConfirmOpen(true)}>
+             <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10" onClick={() => setIsLeaveConfirmOpen(true)}>
                 {t('leaveLobbyButton')}
              </Button>
 

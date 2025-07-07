@@ -573,11 +573,11 @@ export default function GamePage() {
       <main className="flex flex-1 flex-col overflow-y-hidden">
         <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-4 md:p-6 lg:p-8 z-10">
             <div className="flex justify-start">
-                <Button className="hidden md:inline-flex" onClick={() => setIsLeaveConfirmOpen(true)}>
+                <Button variant="outline" className="hidden md:inline-flex" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     {t('leaveGameButton')}
                 </Button>
-                <Button className="md:hidden h-10 w-10" onClick={() => setIsLeaveConfirmOpen(true)}>
+                <Button variant="outline" size="icon" className="md:hidden" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <ArrowLeft className="h-4 w-4" />
                     <span className="sr-only">{t('leaveGameButton')}</span>
                 </Button>
