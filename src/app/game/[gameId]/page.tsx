@@ -6,7 +6,7 @@ import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -20,6 +20,16 @@ import { cn, shuffleArray } from '@/lib/utils';
 import { Card as UICard, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function GamePage() {
   const params = useParams();
@@ -39,6 +49,7 @@ export default function GamePage() {
   const [isUpdatingName, setIsUpdatingName] = useState(false);
   const [tableViewMode, setTableViewMode] = useState<'carousel' | 'scroll' | 'grid'>('carousel');
   const [isCreatingNewGame, setIsCreatingNewGame] = useState(false);
+  const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -562,11 +573,11 @@ export default function GamePage() {
       <main className="flex flex-1 flex-col overflow-y-hidden">
         <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-4 md:p-6 lg:p-8 z-10">
             <div className="flex justify-start">
-                <Button className="hidden md:inline-flex" onClick={handleLeaveGame}>
+                <Button className="hidden md:inline-flex" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     {t('leaveGameButton')}
                 </Button>
-                <Button className="md:hidden h-10 w-10" onClick={handleLeaveGame}>
+                <Button className="md:hidden h-10 w-10" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <ArrowLeft className="h-4 w-4" />
                     <span className="sr-only">{t('leaveGameButton')}</span>
                 </Button>
@@ -715,6 +726,22 @@ export default function GamePage() {
               </DialogFooter>
           </DialogContent>
       </Dialog>
+
+      {/* Leave game confirmation dialog */}
+      <AlertDialog open={isLeaveConfirmOpen} onOpenChange={setIsLeaveConfirmOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>{t('leaveGameConfirmTitle')}</AlertDialogTitle>
+                <AlertDialogDescription>
+                    {t('leaveGameConfirmDescription')}
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>{t('cancelButton')}</AlertDialogCancel>
+                <AlertDialogAction onClick={handleLeaveGame} className={buttonVariants({ variant: 'destructive' })}>{t('leaveButton')}</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

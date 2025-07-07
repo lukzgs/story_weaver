@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import type { Game, Player, GameSettings } from '@/lib/types';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Crown, Copy, Play, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,12 +17,23 @@ import { auth } from '@/lib/firebase';
 import { getGame, updateGameSettings, startGame, leaveGame, addBotToGame } from '@/lib/game-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [isAddingBot, setIsAddingBot] = useState(false);
+    const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
     const router = useRouter();
     const params = useParams();
     const gameId = params?.gameId as string;
@@ -294,7 +305,7 @@ export default function LobbyPage() {
                 <LanguageToggle />
                 <ThemeToggle />
             </div>
-             <Button className="border bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3 absolute top-4 left-4 z-10" onClick={handleLeaveLobby}>
+             <Button className="border bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3 absolute top-4 left-4 z-10" onClick={() => setIsLeaveConfirmOpen(true)}>
                 {t('leaveLobbyButton')}
              </Button>
 
@@ -503,6 +514,20 @@ export default function LobbyPage() {
                 </CardContent>
             </Card>
 
+            <AlertDialog open={isLeaveConfirmOpen} onOpenChange={setIsLeaveConfirmOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('leaveLobbyConfirmTitle')}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t('leaveLobbyConfirmDescription')}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{t('cancelButton')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleLeaveLobby} className={buttonVariants({ variant: 'destructive' })}>{t('leaveButton')}</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </main>
     );
 }

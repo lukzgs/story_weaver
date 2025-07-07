@@ -144,6 +144,11 @@ const translations = {
     fixedHandModePlayerLimitTitle: "Player Limit Reached",
     fixedHandModePlayerLimitDescription: "Fixed Hand Mode is limited to 6 players. Please change the game mode or reduce the player count.",
     finalScores: 'Final Scores',
+    leaveGameConfirmTitle: "Leave Game?",
+    leaveGameConfirmDescription: "Are you sure you want to leave the game?",
+    leaveLobbyConfirmTitle: "Leave Lobby?",
+    leaveLobbyConfirmDescription: "Are you sure you want to leave the lobby?",
+    leaveButton: "Leave",
   },
   pt: {
     or: 'OU',
@@ -289,6 +294,11 @@ const translations = {
     fixedHandModePlayerLimitTitle: "Limite de Jogadores Atingido",
     fixedHandModePlayerLimitDescription: "O Modo Mão Fixa é limitado a 6 jogadores. Por favor, mude o modo de jogo ou reduza o número de jogadores.",
     finalScores: 'Placar Final',
+    leaveGameConfirmTitle: "Sair do Jogo?",
+    leaveGameConfirmDescription: "Você tem certeza que quer sair do jogo?",
+    leaveLobbyConfirmTitle: "Sair do Lobby?",
+    leaveLobbyConfirmDescription: "Você tem certeza que quer sair do lobby?",
+    leaveButton: "Sair",
   },
 };
 
