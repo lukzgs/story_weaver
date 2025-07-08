@@ -38,30 +38,30 @@ export default function FontDemoPage() {
 
                 <div className="text-center mb-12">
                     <h1 className="font-headline text-5xl font-bold text-primary">Font Showcase</h1>
-                    <p className="text-muted-foreground mt-2">Here are some alternative font combinations for the project.</p>
+                    <p className="text-muted-foreground mt-2">The current font combination is Merriweather & PT Sans.</p>
                 </div>
 
                 <div className="space-y-12">
                     <FontShowcase 
-                        title="Original: Playfair Display & PT Sans"
+                        title="Current: Merriweather & PT Sans"
                         headlineFont="font-headline"
                         bodyFont="font-body"
                     />
 
                     <FontShowcase 
-                        title="Option 1: Lora & Lato"
+                        title="Alternative: Playfair Display & PT Sans (Previous)"
+                        headlineFont="font-playfair-display"
+                        bodyFont="font-body"
+                    />
+
+                    <FontShowcase 
+                        title="Alternative: Lora & Lato"
                         headlineFont="font-lora"
                         bodyFont="font-lato"
                     />
 
                     <FontShowcase 
-                        title="Option 2: Merriweather & Open Sans"
-                        headlineFont="font-merriweather"
-                        bodyFont="font-open-sans"
-                    />
-
-                    <FontShowcase 
-                        title="Option 3: Cormorant Garamond & Montserrat"
+                        title="Alternative: Cormorant Garamond & Montserrat"
                         headlineFont="font-cormorant-garamond"
                         bodyFont="font-montserrat"
                     />

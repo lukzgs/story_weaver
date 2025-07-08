@@ -15,11 +15,12 @@ export default {
         'qhd': '2560px',
       },
       fontFamily: {
-        // Original
+        // Project fonts
         body: ['var(--font-pt-sans)'],
-        headline: ['var(--font-playfair-display)'],
+        headline: ['var(--font-merriweather)'],
 
-        // Suggestions
+        // Font demo classes
+        'playfair-display': ['var(--font-playfair-display)'],
         lora: ['var(--font-lora)'],
         lato: ['var(--font-lato)'],
         merriweather: ['var(--font-merriweather)'],
