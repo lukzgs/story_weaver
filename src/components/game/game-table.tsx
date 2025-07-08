@@ -207,7 +207,7 @@ export function GameTable({
           <Carousel className="w-full max-w-xs" opts={{ loop: false }}>
               <CarouselContent>
                   {submittedCards.map((card, index) => (
-                      <CarouselItem key={card.id} className="basis-full">
+                      <CarouselItem key={card.card.id} className="basis-full">
                         <div className="p-1 flex justify-center">
                             {renderCard(card, index, 'mobile-carousel')}
                         </div>
