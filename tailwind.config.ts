@@ -15,8 +15,18 @@ export default {
         'qhd': '2560px',
       },
       fontFamily: {
+        // Original
         body: ['var(--font-pt-sans)'],
         headline: ['var(--font-playfair-display)'],
+
+        // Suggestions
+        lora: ['var(--font-lora)'],
+        lato: ['var(--font-lato)'],
+        merriweather: ['var(--font-merriweather)'],
+        'open-sans': ['var(--font-open-sans)'],
+        'cormorant-garamond': ['var(--font-cormorant-garamond)'],
+        montserrat: ['var(--font-montserrat)'],
+        
         code: ['monospace'],
       },
       colors: {

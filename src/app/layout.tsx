@@ -3,7 +3,16 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from '@/components/theme-provider';
 import { LanguageProvider } from '@/context/language-context';
-import { ptSans, playfairDisplay } from '@/lib/fonts';
+import { 
+  ptSans, 
+  playfairDisplay,
+  lora,
+  lato,
+  merriweather,
+  openSans,
+  cormorantGaramond,
+  montserrat
+} from '@/lib/fonts';
 
 export const metadata: Metadata = {
   title: 'Story Weaver',
@@ -18,7 +27,17 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head />
-      <body className={`font-body antialiased ${ptSans.variable} ${playfairDisplay.variable}`}>
+      <body className={`
+        font-body antialiased 
+        ${ptSans.variable} 
+        ${playfairDisplay.variable}
+        ${lora.variable}
+        ${lato.variable}
+        ${merriweather.variable}
+        ${openSans.variable}
+        ${cormorantGaramond.variable}
+        ${montserrat.variable}
+      `}>
         <LanguageProvider>
           <ThemeProvider
             attribute="class"
