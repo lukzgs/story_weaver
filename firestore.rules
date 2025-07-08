@@ -2,33 +2,23 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if the request is from the server (admin SDK)
-    function isServerRequest() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'custom' && request.auth.token.internal == true;
-    }
-
-    // Helper function to check if user is authenticated
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    // Default rules for all collections
-    match /{document=**} {
-      // Allow read access only for authenticated users
-      allow read: if isAuthenticated();
-      
-      // Allow write access only for server requests (admin SDK with custom claims)
-      allow write: if isServerRequest();
-    }
-
-    // Specific rules for games collection (keeping for clarity)
+    
+    // Rules for the 'games' collection
     match /games/{gameId} {
-      // Allow read access for authenticated users
-      allow read: if isAuthenticated();
+      // Allow READ access for any authenticated user.
+      // This is required for the real-time listeners (onSnapshot) to work.
+      allow read: if request.auth != null;
       
-      // Allow write access only for server requests
-      allow write: if isServerRequest();
+      // DENY all write access from the client.
+      // All writes are handled securely by the server using the Admin SDK,
+      // which bypasses these rules entirely.
+      allow write: if false;
+    }
+
+    // This rule applies to any subcollections within a game document.
+    match /games/{gameId}/{subcollection}/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
     }
   }
 }

@@ -15,7 +15,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
-import { getGame, updateGameSettings, startGame, leaveGame, addBotToGame } from '@/lib/game-service';
+import { updateGameSettings, startGame, leaveGame, addBotToGame } from '@/lib/game-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
