@@ -1,6 +1,7 @@
 
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -13,11 +14,11 @@ const firebaseConfig = {
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-// This file initializes the Firebase client-side SDK.
-// It is used for authentication.
-// All database operations are handled by server actions,
-// which use the Firebase Admin SDK on the server-side.
-// This approach significantly reduces the client-side bundle size.
+// Initializes the Firebase client-side SDK.
+// `auth` is used for authentication.
+// `db` is used for real-time listeners (onSnapshot) for reading game state.
+// All database *writes* are handled by server actions for security.
 const auth = getAuth(app);
+const db = getFirestore(app);
 
-export { app, auth };
+export { app, auth, db };

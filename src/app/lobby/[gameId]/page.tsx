@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { doc, onSnapshot } from 'firebase/firestore';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { getGame, updateGameSettings, startGame, leaveGame, addBotToGame } from '@/lib/game-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
@@ -42,51 +43,40 @@ export default function LobbyPage() {
     const user = auth.currentUser;
 
     useEffect(() => {
-        if (!gameId) return;
+        if (!gameId || !user) return;
 
-        let isActive = true;
+        const gameRef = doc(db, 'games', gameId);
 
-        const pollGame = async () => {
-            if (!isActive) return;
+        const unsubscribe = onSnapshot(gameRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const gameData = docSnap.data() as Game;
+                setGame(gameData);
 
-            try {
-                const gameData = await getGame(gameId);
-                if (gameData && isActive) {
-                    setGame(gameData);
-                    if (gameData.status === 'playing') {
-                        router.replace(`/game/${gameId}`);
-                    }
-                } else if (!gameData && isActive) {
-                    toast({
-                        variant: 'destructive',
-                        title: t('gameNotFoundErrorTitle'),
-                        description: t('gameNotFoundErrorDescription'),
-                    });
-                    router.push('/');
+                if (gameData.status === 'playing') {
+                    router.replace(`/game/${gameId}`);
                 }
-            } catch (error) {
-                if (isActive) {
-                    console.error('Error fetching game:', error);
-                    toast({
-                        variant: 'destructive',
-                        title: t('gameNotFoundErrorTitle'),
-                        description: t('gameNotFoundErrorDescription'),
-                    });
-                    router.push('/');
-                }
-            } finally {
-                if (isActive) {
-                    setTimeout(pollGame, 2000);
-                }
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: t('gameNotFoundErrorTitle'),
+                    description: t('gameNotFoundErrorDescription'),
+                });
+                router.push('/');
             }
-        };
-        
-        pollGame(); // Start the polling loop
+        }, (error) => {
+            console.error('Error listening to game updates:', error);
+            toast({
+                variant: 'destructive',
+                title: t('errorTitle'),
+                description: 'Failed to connect to the game.',
+            });
+            router.push('/');
+        });
 
-        return () => {
-            isActive = false;
-        };
-    }, [gameId, router, t, toast]);
+        // Cleanup the listener when the component unmounts
+        return () => unsubscribe();
+
+    }, [gameId, user, router, t, toast]);
 
     useEffect(() => {
         if (game && !currentSettings) {

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
@@ -11,8 +12,8 @@ import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star } from 'lucide-react';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
-import { auth } from '@/lib/firebase';
-import { getGame, createGame, leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
+import { auth, db } from '@/lib/firebase';
+import { createGame, leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -65,75 +66,77 @@ export default function GamePage() {
   useEffect(() => {
     if (!gameId || !user) return;
 
-    let isActive = true;
+    const gameRef = doc(db, 'games', gameId);
 
-    const pollGame = async () => {
-      if (!isActive) return;
+    const unsubscribe = onSnapshot(gameRef, (docSnap) => {
+        if (docSnap.exists()) {
+            const gameData = docSnap.data() as Game;
 
-      try {
-        const gameData = await getGame(gameId);
-        if (gameData && isActive) {
-          // --- BULLETPROOF NORMALIZATION LOGIC ---
-          const getCardDetails = (cardIdentifier: any): Card | undefined => {
-              if (!cardIdentifier) return undefined;
-              let cardId: string | undefined;
-              if (typeof cardIdentifier === 'string') {
-                  cardId = cardIdentifier;
-              } else if (typeof cardIdentifier === 'object' && cardIdentifier !== null) {
-                  cardId = cardIdentifier.id || cardIdentifier.cardId;
-              }
-              if (!cardId) return undefined;
-              const fullCard = fullDeck.find(c => c.id === cardId);
-              if (!fullCard) {
-                  console.warn(`Card with ID "${cardId}" not found in fullDeck.`);
-                  return undefined;
-              }
-              return fullCard;
-          };
+            // --- BULLETPROOF NORMALIZATION LOGIC ---
+            // This logic ensures that card data, which is stored as just an ID in some places,
+            // is replaced with the full card object from the `fullDeck`.
+            const getCardDetails = (cardIdentifier: any): Card | undefined => {
+                if (!cardIdentifier) return undefined;
+                let cardId: string | undefined;
+                if (typeof cardIdentifier === 'string') {
+                    cardId = cardIdentifier;
+                } else if (typeof cardIdentifier === 'object' && cardIdentifier !== null) {
+                    cardId = cardIdentifier.id || cardIdentifier.cardId;
+                }
+                if (!cardId) return undefined;
+                const fullCard = fullDeck.find(c => c.id === cardId);
+                if (!fullCard) {
+                    console.warn(`Card with ID "${cardId}" not found in fullDeck.`);
+                    return undefined;
+                }
+                return fullCard;
+            };
 
-          const normalizedPlayers = gameData.players.map((player: any) => ({
-              ...player,
-              hand: player.hand?.map(getCardDetails).filter((c: any): c is Card => !!c)
-          }));
+            const normalizedPlayers = gameData.players.map((player: any) => ({
+                ...player,
+                hand: player.hand?.map(getCardDetails).filter((c: any): c is Card => !!c)
+            }));
 
-          const normalizedSubmittedCards = gameData.submittedCards?.map((sc: any) => {
-              const cardDetails = getCardDetails(sc.card);
-              if (!cardDetails) return null;
-              return { ...sc, card: cardDetails };
-          }).filter((sc: any): sc is SubmittedCard & { card: Card } => !!sc?.card);
-          
-          const normalizedGame = { 
-              ...gameData, 
-              players: normalizedPlayers,
-              submittedCards: normalizedSubmittedCards,
-          };
-          // --- END NORMALIZATION ---
+            const normalizedSubmittedCards = gameData.submittedCards?.map((sc: any) => {
+                const cardDetails = getCardDetails(sc.card);
+                if (!cardDetails) return null;
+                return { ...sc, card: cardDetails };
+            }).filter((sc: any): sc is SubmittedCard & { card: Card } => !!sc?.card);
+            
+            const normalizedGame = { 
+                ...gameData, 
+                players: normalizedPlayers,
+                submittedCards: normalizedSubmittedCards,
+            };
+            // --- END NORMALIZATION ---
 
-          setGame(normalizedGame as Game);
+            setGame(normalizedGame as Game);
 
-          const isUserSpectator = gameData.spectators?.some((s: any) => s.id === user.uid) ?? false;
-          setIsSpectator(isUserSpectator);
-          
-        } else if (!gameData && isActive) {
-          console.error('Game not found');
+            const isUserSpectator = gameData.spectators?.some((s: any) => s.id === user.uid) ?? false;
+            setIsSpectator(isUserSpectator);
+            
+        } else {
+            // Game document does not exist (e.g., was deleted)
+            toast({
+              variant: 'destructive',
+              title: t('gameNotFoundErrorTitle'),
+              description: "The game you were in no longer exists.",
+            });
+            router.push('/');
         }
-      } catch (error) {
-        if (isActive) {
-          console.error('Error fetching game:', error);
-        }
-      } finally {
-        if (isActive) {
-            setTimeout(pollGame, 2000);
-        }
-      }
-    };
+    }, (error) => {
+        console.error('Error listening to game updates:', error);
+        toast({
+            variant: 'destructive',
+            title: t('errorTitle'),
+            description: 'Lost connection to the game.',
+        });
+        router.push('/');
+    });
 
-    pollGame(); // Start the polling loop
-
-    return () => {
-      isActive = false;
-    };
-  }, [gameId, user]);
+    // Cleanup the listener when the component unmounts
+    return () => unsubscribe();
+  }, [gameId, user, router, toast]);
 
   const playerIdsKey = useMemo(() => game?.players.map((p: any) => p.id).sort().join(',') ?? '', [game?.players]);
   const shuffledPlayerIds = useMemo(() => {
@@ -656,8 +659,8 @@ export default function GamePage() {
               promptSubmitted={false} 
               userId={user.uid} 
               isCardSubmitted={false}
-              cardList={amIPlayer ? hand : orderedSubmittedCards.map(sc => sc.card)}
-              onNavigate={amIPlayer ? handleNavigateHandView : handleNavigateTableView}
+              cardList={hand.length > 0 ? hand : orderedSubmittedCards.map(sc => sc.card)}
+              onNavigate={hand.length > 0 ? handleNavigateHandView : handleNavigateTableView}
             />
         </div>
       </main>
