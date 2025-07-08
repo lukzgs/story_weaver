@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -84,6 +85,7 @@ export function GameTable({
   const isRevealPhase = roundState === 'REVEAL';
   const shouldShowOwnerInfo = isRevealPhase || (amIStoryteller && roundState === 'VOTING' && storytellerSeesAll);
   const hasPlayerClickedReady = readyForNextRound?.includes(userId);
+  const shouldShowVotes = isRevealPhase || (amIStoryteller && roundState === 'VOTING');
 
 
   // Main container for the game table area
@@ -137,7 +139,7 @@ export function GameTable({
                 <div key={rowIndex} className="flex justify-center items-start gap-4 md:gap-6 lg:gap-8 flex-nowrap">
                     {row.map((submittedCard, cardIndex) => {
                       const isClickable = revealed;
-                      const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                      const votesForThisCard = shouldShowVotes ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                       const owner = players.find(p => p.id === submittedCard.playerId);
                       const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
 
@@ -176,7 +178,7 @@ export function GameTable({
                               style={{ animationDelay: `${(rowIndex * 4 + cardIndex) * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
-                          {isRevealPhase && (
+                          {shouldShowVotes && (
                             <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-64 lg:w-72 xl:w-80">
                                 <TooltipProvider>
                                 {votesForThisCard.map(vote => {
@@ -214,7 +216,7 @@ export function GameTable({
               <CarouselContent>
                   {submittedCards.map((submittedCard, index) => {
                     const isClickable = revealed;
-                    const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                    const votesForThisCard = shouldShowVotes ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                     const owner = players.find(p => p.id === submittedCard.playerId);
                     const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
                     
@@ -254,7 +256,7 @@ export function GameTable({
                               style={{ animationDelay: `${index * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
-                          {isRevealPhase && (
+                          {shouldShowVotes && (
                             <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-[85%]">
                                   <TooltipProvider>
                                   {votesForThisCard.map(vote => {
@@ -290,7 +292,7 @@ export function GameTable({
             <div className="flex flex-nowrap gap-4 px-4 pb-4">
               {submittedCards.map((submittedCard, index) => {
                   const isClickable = revealed;
-                  const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                  const votesForThisCard = shouldShowVotes ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
                   const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
 
@@ -330,7 +332,7 @@ export function GameTable({
                               style={{ animationDelay: `${index * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
-                          {isRevealPhase && (
+                          {shouldShowVotes && (
                               <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-full">
                                   <TooltipProvider>
                                       {votesForThisCard.map(vote => {
@@ -364,7 +366,7 @@ export function GameTable({
             <div className="grid grid-cols-2 gap-4 p-4">
               {submittedCards.map((submittedCard, index) => {
                   const isClickable = revealed;
-                  const votesForThisCard = isRevealPhase ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
+                  const votesForThisCard = shouldShowVotes ? votes?.filter(v => v.votedCardPlayerId === submittedCard.playerId) || [] : [];
                   const owner = players.find(p => p.id === submittedCard.playerId);
                   const isStorytellerCard = shouldShowOwnerInfo && storyteller?.id === owner?.id;
                   return (
@@ -403,7 +405,7 @@ export function GameTable({
                               style={{ animationDelay: `${index * 100}ms` }}
                               onClick={isClickable ? () => onCardClick(submittedCard) : undefined}
                           />
-                          {isRevealPhase && (
+                          {shouldShowVotes && (
                               <div className="flex flex-wrap justify-center items-center gap-1 h-auto mt-1 w-full">
                                   <TooltipProvider>
                                       {votesForThisCard.map(vote => {
