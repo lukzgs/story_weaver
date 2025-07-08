@@ -6,8 +6,8 @@ import { fullDeck } from './card-deck';
 import { shuffleArray } from './utils';
 
 const AVATAR_COLORS = [
-    'bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-chart-6',
-    'bg-chart-7', 'bg-chart-8', 'bg-chart-9', 'bg-chart-10', 'bg-chart-11', 'bg-chart-12'
+    'bg-red-400', 'bg-blue-400', 'bg-green-400', 'bg-yellow-400', 'bg-indigo-400', 'bg-pink-400', 
+    'bg-purple-400', 'bg-teal-400', 'bg-orange-400', 'bg-cyan-400', 'bg-lime-400', 'bg-rose-400'
 ];
 
 const CARDS_PER_HAND = 6;
@@ -107,10 +107,12 @@ export async function joinGame(gameId: string, player: Player): Promise<void> {
                 throw new Error("Game is full.");
             }
             
-            const colorIndex = totalParticipants % AVATAR_COLORS.length;
+            const usedColors = gameData.players.map(p => p.avatarColor);
+            const availableColor = AVATAR_COLORS.find(c => !usedColors.includes(c)) || AVATAR_COLORS[totalParticipants % AVATAR_COLORS.length];
+
             const newPlayerWithColor: Player = {
                 ...player,
-                avatarColor: AVATAR_COLORS[colorIndex],
+                avatarColor: availableColor,
                 storytellerCount: 0,
             };
 
@@ -555,11 +557,14 @@ export async function addBotToGame(gameId: string): Promise<void> {
             const botId = `bot_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
             const botName = `Bot ${botCount + 1}`;
 
+            const usedColors = gameData.players.map(p => p.avatarColor);
+            const availableColor = AVATAR_COLORS.find(c => !usedColors.includes(c)) || AVATAR_COLORS[gameData.players.length % AVATAR_COLORS.length];
+
             const newBot: Player = {
                 id: botId,
                 name: botName,
                 score: 0,
-                avatarColor: AVATAR_COLORS[gameData.players.length % AVATAR_COLORS.length],
+                avatarColor: availableColor,
                 storytellerCount: 0,
             };
             
