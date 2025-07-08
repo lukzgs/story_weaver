@@ -442,7 +442,8 @@ export default function LobbyPage() {
                          <div className="flex flex-col gap-2 mt-4">
                             <Button
                                 onClick={handleAddBot}
-                                className="border bg-background hover:bg-accent hover:text-accent-foreground w-full hidden"
+                                variant="secondary"
+                                className="w-full"
                                 disabled={isAddingBot || (game?.players.length ?? 0) >= 12}
                             >
                                 {isAddingBot ? <Loader2 className="animate-spin" /> : <UserPlus />}

@@ -536,6 +536,182 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
 
 
 /**
+ * Calculates scores, deals new cards, and sets up the next round.
+ * @param transaction The Firestore transaction object.
+ * @param gameRef The reference to the game document.
+ * @param game The current game data object.
+ */
+async function advanceToNextRound(transaction: adminTypes.firestore.Transaction, gameRef: adminTypes.firestore.DocumentReference, game: Game): Promise<void> {
+    const { players, settings, deck = [], currentRound = 1, roundPoints = {} } = game;
+    const storyteller = players.find(p => p.isStoryteller);
+    if (!storyteller) throw new Error("Storyteller not found for scoring.");
+    
+    let playersWithUpdatedScores = players.map(p => ({
+        ...p,
+        score: p.score + (roundPoints[p.id] || 0)
+    }));
+
+    // Increment storyteller count for the player who was just storyteller
+    playersWithUpdatedScores = playersWithUpdatedScores.map(p => {
+        if (p.id === storyteller.id) {
+            return { ...p, storytellerCount: (p.storytellerCount || 0) + 1 };
+        }
+        return p;
+    });
+    
+    // --- Now check end conditions with the final state of this round ---
+    const winnerByScore = settings?.useMaxScore && playersWithUpdatedScores.some(p => p.score >= (settings.maxScore ?? 30));
+    const roundLimitReached = settings?.useMaxRounds && currentRound >= (settings.maxRounds ?? 10);
+    const storytellerTurnLimitReached = settings?.useRoundsAsStoryteller && playersWithUpdatedScores.every(p => (p.storytellerCount || 0) >= (settings.roundsAsStoryteller ?? 2));
+    const isDeckEmpty = !settings?.noNewCardsMode && deck.length < players.length;
+    const playersOutOfCards = settings?.noNewCardsMode && playersWithUpdatedScores.some(p => p.hand?.length === 0);
+
+    if (winnerByScore || roundLimitReached || storytellerTurnLimitReached || isDeckEmpty || playersOutOfCards) {
+        const expirationDate = new Date();
+        expirationDate.setDate(expirationDate.getDate() + 1);
+        transaction.update(gameRef, {
+            players: playersWithUpdatedScores,
+            status: 'finished',
+            expireAt: admin.firestore.Timestamp.fromDate(expirationDate),
+        });
+        return;
+    }
+    
+    // --- Not finished, so prepare for next round ---
+    const mutableDeck = [...deck];
+    const playersWithNewCards = playersWithUpdatedScores.map(player => {
+        if (game.settings?.noNewCardsMode) {
+            return player;
+        }
+
+        const newCardId = mutableDeck.shift();
+        const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
+        const hand = [...(player.hand || [])];
+        if (newCard) {
+            hand.push(newCard);
+        }
+        return { ...player, hand };
+    });
+
+    const currentStorytellerIndex = players.findIndex(p => p.isStoryteller);
+    const nextStorytellerIndex = (currentStorytellerIndex + 1) % players.length;
+    const playersForNextRound = playersWithNewCards.map((p, index) => ({
+        ...p,
+        isStoryteller: index === nextStorytellerIndex
+    }));
+
+    transaction.update(gameRef, {
+        players: playersForNextRound,
+        deck: mutableDeck,
+        prompt: '',
+        submittedCards: [],
+        votes: [],
+        roundState: 'STORYTELLER_PROMPT',
+        readyForNextRound: [],
+        currentRound: currentRound + 1,
+        roundPoints: {},
+    });
+}
+
+/**
+ * Marks a player as ready for the next round. If all players are ready,
+ * it triggers the logic to advance the game.
+ * @param {string} gameId - The ID of the game.
+ * @param {string} userId - The ID of the player who is ready.
+ */
+export async function playerReadyForNextRound(gameId: string, userId: string): Promise<void> {
+    const gameRef = db.collection('games').doc(gameId);
+    try {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists) throw new Error("Game not found.");
+
+            const game = gameSnap.data() as Game;
+
+            // Guard clause: Only actual players can signal readiness.
+            const isPlayerInGame = game.players.some(p => p.id === userId);
+            if (!isPlayerInGame) {
+                // Silently ignore if a spectator or non-existent user calls this.
+                return;
+            }
+
+            if (game.roundState !== 'REVEAL') return;
+            if (game.readyForNextRound?.includes(userId)) return;
+
+            const updatedReadyList = [...(game.readyForNextRound || []), userId];
+
+            if (updatedReadyList.length >= game.players.length) {
+                await advanceToNextRound(transaction, gameRef, game);
+            } else {
+                transaction.update(gameRef, { readyForNextRound: updatedReadyList });
+            }
+        });
+    } catch (error) {
+        console.error("Error starting next round:", error);
+        if (error instanceof Error) throw error;
+        throw new Error("Could not start the next round.");
+    }
+}
+
+/**
+ * Updates a player's name in the game.
+ * @param {string} gameId - The ID of the game.
+ * @param {string} playerId - The ID of the player updating their name.
+ * @param {string} newName - The new name for the player.
+ */
+export async function updatePlayerName(gameId: string, playerId: string, newName: string): Promise<void> {
+    const trimmedName = newName.trim();
+    if (!trimmedName || trimmedName.length < 3 || trimmedName.length > 12) {
+        throw new Error("Invalid name. Must be between 3 and 12 characters.");
+    }
+
+    const gameRef = db.collection('games').doc(gameId);
+    try {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists) {
+                throw new Error("Game not found.");
+            }
+
+            const gameData = gameSnap.data() as Game;
+            let playerFound = false;
+
+            const updatedPlayers = gameData.players.map(p => {
+                if (p.id === playerId) {
+                    playerFound = true;
+                    return { ...p, name: trimmedName };
+                }
+                return p;
+            });
+            
+            const updatedSpectators = gameData.spectators?.map(s => {
+                 if (s.id === playerId) {
+                    playerFound = true;
+                    return { ...s, name: trimmedName };
+                }
+                return s;
+            }) ?? [];
+
+            if (!playerFound) {
+                throw new Error("Player not found in this game.");
+            }
+            
+            const updates: { players: Player[]; spectators?: Player[] } = {
+                players: updatedPlayers
+            };
+            if(gameData.spectators) {
+                updates.spectators = updatedSpectators;
+            }
+
+            transaction.update(gameRef, updates);
+        });
+    } catch (error) {
+        console.error("Error updating player name:", error);
+        throw error instanceof Error ? error : new Error("Could not update player name.");
+    }
+}
+
+/**
  * Adds a bot player to the game. For testing purposes.
  * @param {string} gameId - The ID of the game.
  */
@@ -726,182 +902,5 @@ export async function botReadyForNextRound(gameId: string): Promise<void> {
         console.error("Error with bot readying up:", error);
         if (error instanceof Error) throw error;
         throw new Error("Could not make bot ready up.");
-    }
-}
-
-
-/**
- * Calculates scores, deals new cards, and sets up the next round.
- * @param transaction The Firestore transaction object.
- * @param gameRef The reference to the game document.
- * @param game The current game data object.
- */
-async function advanceToNextRound(transaction: adminTypes.firestore.Transaction, gameRef: adminTypes.firestore.DocumentReference, game: Game): Promise<void> {
-    const { players, settings, deck = [], currentRound = 1, roundPoints = {} } = game;
-    const storyteller = players.find(p => p.isStoryteller);
-    if (!storyteller) throw new Error("Storyteller not found for scoring.");
-    
-    let playersWithUpdatedScores = players.map(p => ({
-        ...p,
-        score: p.score + (roundPoints[p.id] || 0)
-    }));
-
-    // Increment storyteller count for the player who was just storyteller
-    playersWithUpdatedScores = playersWithUpdatedScores.map(p => {
-        if (p.id === storyteller.id) {
-            return { ...p, storytellerCount: (p.storytellerCount || 0) + 1 };
-        }
-        return p;
-    });
-    
-    // --- Now check end conditions with the final state of this round ---
-    const winnerByScore = settings?.useMaxScore && playersWithUpdatedScores.some(p => p.score >= (settings.maxScore ?? 30));
-    const roundLimitReached = settings?.useMaxRounds && currentRound >= (settings.maxRounds ?? 10);
-    const storytellerTurnLimitReached = settings?.useRoundsAsStoryteller && playersWithUpdatedScores.every(p => (p.storytellerCount || 0) >= (settings.roundsAsStoryteller ?? 2));
-    const isDeckEmpty = !settings?.noNewCardsMode && deck.length < players.length;
-    const playersOutOfCards = settings?.noNewCardsMode && playersWithUpdatedScores.some(p => p.hand?.length === 0);
-
-    if (winnerByScore || roundLimitReached || storytellerTurnLimitReached || isDeckEmpty || playersOutOfCards) {
-        const expirationDate = new Date();
-        expirationDate.setDate(expirationDate.getDate() + 1);
-        transaction.update(gameRef, {
-            players: playersWithUpdatedScores,
-            status: 'finished',
-            expireAt: admin.firestore.Timestamp.fromDate(expirationDate),
-        });
-        return;
-    }
-    
-    // --- Not finished, so prepare for next round ---
-    const mutableDeck = [...deck];
-    const playersWithNewCards = playersWithUpdatedScores.map(player => {
-        if (game.settings?.noNewCardsMode) {
-            return player;
-        }
-
-        const newCardId = mutableDeck.shift();
-        const newCard = newCardId ? fullDeck.find(c => c.id === newCardId) : null;
-        const hand = [...(player.hand || [])];
-        if (newCard) {
-            hand.push(newCard);
-        }
-        return { ...player, hand };
-    });
-
-    const currentStorytellerIndex = players.findIndex(p => p.isStoryteller);
-    const nextStorytellerIndex = (currentStorytellerIndex + 1) % players.length;
-    const playersForNextRound = playersWithNewCards.map((p, index) => ({
-        ...p,
-        isStoryteller: index === nextStorytellerIndex
-    }));
-
-    transaction.update(gameRef, {
-        players: playersForNextRound,
-        deck: mutableDeck,
-        prompt: '',
-        submittedCards: [],
-        votes: [],
-        roundState: 'STORYTELLER_PROMPT',
-        readyForNextRound: [],
-        currentRound: currentRound + 1,
-        roundPoints: {},
-    });
-}
-
-/**
- * Marks a player as ready for the next round. If all players are ready,
- * it triggers the logic to advance the game.
- * @param {string} gameId - The ID of the game.
- * @param {string} userId - The ID of the player who is ready.
- */
-export async function playerReadyForNextRound(gameId: string, userId: string): Promise<void> {
-    const gameRef = db.collection('games').doc(gameId);
-    try {
-        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
-            const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists) throw new Error("Game not found.");
-
-            const game = gameSnap.data() as Game;
-
-            // Guard clause: Only actual players can signal readiness.
-            const isPlayerInGame = game.players.some(p => p.id === userId);
-            if (!isPlayerInGame) {
-                // Silently ignore if a spectator or non-existent user calls this.
-                return;
-            }
-
-            if (game.roundState !== 'REVEAL') return;
-            if (game.readyForNextRound?.includes(userId)) return;
-
-            const updatedReadyList = [...(game.readyForNextRound || []), userId];
-
-            if (updatedReadyList.length >= game.players.length) {
-                await advanceToNextRound(transaction, gameRef, game);
-            } else {
-                transaction.update(gameRef, { readyForNextRound: updatedReadyList });
-            }
-        });
-    } catch (error) {
-        console.error("Error starting next round:", error);
-        if (error instanceof Error) throw error;
-        throw new Error("Could not start the next round.");
-    }
-}
-
-/**
- * Updates a player's name in the game.
- * @param {string} gameId - The ID of the game.
- * @param {string} playerId - The ID of the player updating their name.
- * @param {string} newName - The new name for the player.
- */
-export async function updatePlayerName(gameId: string, playerId: string, newName: string): Promise<void> {
-    const trimmedName = newName.trim();
-    if (!trimmedName || trimmedName.length < 3 || trimmedName.length > 12) {
-        throw new Error("Invalid name. Must be between 3 and 12 characters.");
-    }
-
-    const gameRef = db.collection('games').doc(gameId);
-    try {
-        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
-            const gameSnap = await transaction.get(gameRef);
-            if (!gameSnap.exists) {
-                throw new Error("Game not found.");
-            }
-
-            const gameData = gameSnap.data() as Game;
-            let playerFound = false;
-
-            const updatedPlayers = gameData.players.map(p => {
-                if (p.id === playerId) {
-                    playerFound = true;
-                    return { ...p, name: trimmedName };
-                }
-                return p;
-            });
-            
-            const updatedSpectators = gameData.spectators?.map(s => {
-                 if (s.id === playerId) {
-                    playerFound = true;
-                    return { ...s, name: trimmedName };
-                }
-                return s;
-            }) ?? [];
-
-            if (!playerFound) {
-                throw new Error("Player not found in this game.");
-            }
-            
-            const updates: { players: Player[]; spectators?: Player[] } = {
-                players: updatedPlayers
-            };
-            if(gameData.spectators) {
-                updates.spectators = updatedSpectators;
-            }
-
-            transaction.update(gameRef, updates);
-        });
-    } catch (error) {
-        console.error("Error updating player name:", error);
-        throw error instanceof Error ? error : new Error("Could not update player name.");
     }
 }
