@@ -219,7 +219,7 @@ export default function GamePage() {
     // During VOTING phase
     if (game.roundState === 'VOTING') {
         // Storyteller and spectators can just view the card
-        if (storyteller?.id === user.uid || isSpectator) {
+        if (amIStoryteller || isSpectator) {
             setViewingCard(cardData.card);
             return;
         }
@@ -255,7 +255,7 @@ export default function GamePage() {
     }
     
     // Fallback for storyteller or spectator to view cards during submission phase.
-    if (storyteller?.id === user.uid || isSpectator) {
+    if (amIStoryteller || isSpectator) {
         setViewingCard(cardData.card);
         return;
     }
@@ -511,19 +511,19 @@ export default function GamePage() {
 
     return (
         <div className="flex flex-col h-screen w-full items-center justify-center bg-background gap-4 p-4 text-center">
-            <h1 className="text-4xl font-headline text-primary">{t('gameOverTitle')}</h1>
-            <p className="text-2xl mb-4">{winnerAnnouncement}</p>
+            <h1 className="font-headline text-primary text-[clamp(2.5rem,5vw,3.75rem)]">{t('gameOverTitle')}</h1>
+            <p className="mb-4 text-[clamp(1.25rem,3vw,1.875rem)]">{winnerAnnouncement}</p>
             
             <UICard className="w-full max-w-md p-4 animate-fade-in">
                 <CardHeader className="p-2 pb-4">
-                    <CardTitle className="text-2xl font-headline text-center">{t('finalScores')}</CardTitle>
+                    <CardTitle className="text-center font-headline text-[clamp(1.5rem,3vw,1.875rem)]">{t('finalScores')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 p-2">
                     {playersWithRank.map((player) => (
                         <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                             <div className="flex items-center gap-4">
                                 <span className={cn(
-                                    "font-bold text-lg w-8 text-center",
+                                    "font-bold w-8 text-center text-[clamp(1rem,1.5vw,1.25rem)]",
                                     player.rank === 1 && "text-yellow-400",
                                     player.rank === 2 && "text-slate-400",
                                     player.rank === 3 && "text-amber-600"
@@ -533,9 +533,9 @@ export default function GamePage() {
                                 <Avatar className="h-10 w-10 border border-ring">
                                     <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                 </Avatar>
-                                <p className="font-medium text-lg">{player.name}</p>
+                                <p className="font-medium text-[clamp(1rem,1.5vw,1.25rem)]">{player.name}</p>
                             </div>
-                            <div className="flex items-center gap-2 font-bold text-lg">
+                            <div className="flex items-center gap-2 font-bold text-[clamp(1rem,1.5vw,1.25rem)]">
                                 <Star className="h-5 w-5 text-yellow-500" />
                                 <span>{player.score}</span>
                             </div>
@@ -579,7 +579,7 @@ export default function GamePage() {
         roundState={game.roundState}
       />
       <main className="flex flex-1 flex-col overflow-y-hidden">
-        <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-4 md:p-6 lg:p-8 z-10">
+        <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-[clamp(1rem,2vw,2rem)] z-10">
             <div className="flex justify-start">
                 <Button variant="outline" className="hidden md:inline-flex" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
@@ -593,7 +593,7 @@ export default function GamePage() {
             <div className="flex flex-col items-center justify-center gap-2">
                 <div className="flex h-10 items-center justify-center gap-1 rounded-lg border bg-muted px-2">
                     <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
-                    <p className="text-lg font-bold tracking-widest text-foreground px-2">
+                    <p className="font-bold tracking-widest text-foreground px-2 text-[clamp(1rem,2vw,1.25rem)]">
                         {isGameCodeVisible ? game.gameCode.toUpperCase() : '****'}
                     </p>
                     <Button className="h-7 w-7" onClick={() => setIsGameCodeVisible(!isGameCodeVisible)}>
@@ -621,7 +621,7 @@ export default function GamePage() {
                 <ThemeToggle />
             </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-6 lg:p-8">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-[clamp(1rem,2vw,2rem)]">
             <GameTable 
               gameId={gameId}
               storyteller={storyteller}

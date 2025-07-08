@@ -152,14 +152,7 @@ export function CardViewerDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className={cn(
-        "max-w-xl p-4",
-        "md:translate-x-[calc(-50%_+_8rem)]",
-        "lg:translate-x-[calc(-50%_+_9rem)]",
-        "xl:translate-x-[calc(-50%_+_10rem)]",
-        "2xl:translate-x-[calc(-50%_+_11rem)]",
-        "fhd:translate-x-[calc(-50%_+_12rem)]"
-      )}>
+      <DialogContent className="w-[clamp(300px,80vw,500px)] max-w-none p-4">
         <DialogHeader>
           <DialogTitle className={viewOnly ? 'sr-only' : ''}>
             {getDialogTitle()}

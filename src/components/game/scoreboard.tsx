@@ -27,9 +27,9 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
     }, [players]);
 
   return (
-    <aside className="w-full shrink-0 md:w-64 lg:w-72 xl:w-80 2xl:w-88 fhd:w-96 md:h-full bg-card border-b md:border-r md:border-b-0 p-2 md:p-4 flex flex-col gap-4 overflow-y-auto max-h-[20vh] md:max-h-full">
+    <aside className="w-full shrink-0 md:w-[clamp(16rem,15vw,24rem)] md:h-full bg-card border-b md:border-r md:border-b-0 p-2 md:p-4 flex flex-col gap-4 overflow-y-auto max-h-[20vh] md:max-h-full">
       <div>
-        <h2 className="hidden font-headline text-3xl xl:text-4xl 2xl:text-5xl font-bold text-center text-primary md:block">{t('scoreboardTitle')}</h2>
+        <h2 className="hidden font-headline font-bold text-center text-primary md:block text-[clamp(1.875rem,4vw,3rem)]">{t('scoreboardTitle')}</h2>
         
         <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3 md:mt-4">
           {sortedPlayers.map((player) => {
@@ -42,25 +42,25 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
 
             return (
               <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
-                <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12 border border-ring">
+                <Avatar className="size-[clamp(2rem,4vw,3rem)] border border-ring">
                   <AvatarImage src={player.avatar} />
                   <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 overflow-hidden">
                   <div className="flex items-center gap-1.5">
-                    <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{player.name}</p>
+                    <p className="font-bold truncate text-[clamp(0.875rem,1.5vw,1.125rem)]">{player.name}</p>
                     {isCurrentUser && (
                         <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title={t('editNameTooltip')}>
-                            <Pencil className="w-3 h-3" />
+                            <Pencil className="size-[clamp(0.75rem,1.2vw,1rem)]" />
                             <span className="sr-only">{t('editNameSr')}</span>
                         </button>
                     )}
                     {player.id === hostId && (
-                        <Crown className="w-4 h-4 text-yellow-500 shrink-0" />
+                        <Crown className="text-yellow-500 shrink-0 size-[clamp(1rem,1.5vw,1.25rem)]" />
                     )}
                   </div>
-                  <div className="flex items-center gap-1 text-xs md:text-sm xl:text-base 2xl:text-lg text-muted-foreground">
-                    <Star className="w-4 h-4" />
+                  <div className="flex items-center gap-1 text-muted-foreground text-[clamp(0.75rem,1.2vw,1.125rem)]">
+                    <Star className="size-[clamp(0.875rem,1.2vw,1.125rem)]" />
                     <span>{player.score}</span>
                      {showPointsGained && (
                       <span className="ml-2 font-bold text-green-500 animate-fade-in">
@@ -72,25 +72,25 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                 <div className="flex items-center gap-1.5 ml-auto">
                   {player.isStoryteller && (
                     <div title={t('storytellerLabel')}>
-                      <BookOpen className="w-4 h-4 text-primary" />
+                      <BookOpen className="text-primary size-[clamp(1rem,1.5vw,1.25rem)]" />
                       <span className="sr-only">{t('storytellerLabel')}</span>
                     </div>
                   )}
                   {isReady && (
                     <div title={t('playerReadyForNextRound')}>
-                      <FastForward className="w-4 h-4 text-purple-500" />
+                      <FastForward className="text-purple-500 size-[clamp(1rem,1.5vw,1.25rem)]" />
                       <span className="sr-only">{t('playerReadyForNextRound')}</span>
                     </div>
                   )}
                   {hasVoted && (
                     <div title={t('playerVoted')}>
-                      <CheckCircle className="w-4 h-4 text-blue-500" />
+                      <CheckCircle className="text-blue-500 size-[clamp(1rem,1.5vw,1.25rem)]" />
                       <span className="sr-only">{t('playerVoted')}</span>
                     </div>
                   )}
                   {hasSubmitted && (
                     <div title={t('cardSubmitted')}>
-                      <CheckCircle className="w-4 h-4 text-green-500" />
+                      <CheckCircle className="text-green-500 size-[clamp(1rem,1.5vw,1.25rem)]" />
                       <span className="sr-only">{t('cardSubmitted')}</span>
                     </div>
                   )}
@@ -103,21 +103,21 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
 
       {spectators && spectators.length > 0 && (
         <div className="mt-2 md:mt-0">
-          <h3 className="font-headline text-lg md:text-2xl xl:text-3xl 2xl:text-4xl font-bold text-center text-primary mb-2">{t('spectators')}</h3>
+          <h3 className="font-headline font-bold text-center text-primary mb-2 text-[clamp(1.125rem,3vw,2.25rem)]">{t('spectators')}</h3>
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3">
               {spectators.map((spectator) => {
                   const isCurrentUserSpectator = spectator.id === currentUserId;
                   return (
                     <div key={spectator.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border opacity-75 h-16 md:h-auto">
-                        <Avatar className="h-8 w-8 md:h-9 md:w-9 xl:h-10 xl:w-10 2xl:h-12 2xl:w-12 border border-ring">
+                        <Avatar className="size-[clamp(2rem,4vw,3rem)] border border-ring">
                           <AvatarImage src={spectator.avatar} />
                           <AvatarFallback className={cn("text-card-foreground", spectator.avatarColor)}>{spectator.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 overflow-hidden flex items-center gap-1.5">
-                          <p className="font-bold truncate text-sm md:text-base xl:text-lg 2xl:text-xl">{spectator.name}</p>
+                          <p className="font-bold truncate text-[clamp(0.875rem,1.5vw,1.125rem)]">{spectator.name}</p>
                           {isCurrentUserSpectator && (
                               <button onClick={onEditName} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" title={t('editNameTooltip')}>
-                                  <Pencil className="w-3 h-3" />
+                                  <Pencil className="size-[clamp(0.75rem,1.2vw,1rem)]" />
                                   <span className="sr-only">{t('editNameSr')}</span>
                               </button>
                           )}

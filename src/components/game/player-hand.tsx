@@ -28,15 +28,15 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
 
   return (
     <div className="w-full pb-4">
-      <p className="text-center font-headline text-lg mb-2 text-foreground/80">{t('yourHand')}</p>
+      <p className="text-center font-headline mb-2 text-foreground/80 text-[clamp(1.125rem,2vw,1.25rem)]">{t('yourHand')}</p>
       
       {/* Desktop View */}
-      <div className="hidden md:flex justify-center items-end gap-1 md:gap-2 h-auto">
+      <div className="hidden md:flex justify-center items-end gap-[1vw] h-auto">
         {cards.map((card) => (
           <div
             key={card.id}
             className={cn(
-                "w-1/6 max-w-[120px] md:max-w-[140px] lg:max-w-[150px] xl:max-w-[160px] 2xl:max-w-[180px] fhd:max-w-[200px] qhd:max-w-[220px] transition-transform duration-300 cursor-pointer",
+                "w-[clamp(80px,12vw,200px)] transition-transform duration-300 cursor-pointer",
                 !disabled && "hover:-translate-y-4",
                 isDimmed && "opacity-70"
             )}
