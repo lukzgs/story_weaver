@@ -10,8 +10,8 @@ interface PromptDisplayProps {
 export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
   const { t } = useLanguage();
 
-  const containerClasses = "p-[clamp(1rem,2vw,1.5rem)] rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[clamp(120px,15vh,200px)] flex flex-col justify-center items-center";
-  const textClasses = "font-headline text-foreground text-[clamp(1.5rem,4vw,3.75rem)]";
+  const containerClasses = "p-[clamp(0.75rem,1.5vw,1.25rem)] rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[clamp(100px,12vh,150px)] flex flex-col justify-center items-center";
+  const textClasses = "font-headline text-foreground text-[clamp(1.25rem,3vw,2.5rem)]";
   const subTextClasses = "text-sm text-muted-foreground";
 
   if (isStoryteller) {
