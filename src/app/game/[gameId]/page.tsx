@@ -63,9 +63,8 @@ export default function GamePage() {
   }, []);
 
   useEffect(() => {
-    if (!gameId) return;
+    if (!gameId || !user) return;
 
-    let intervalId: ReturnType<typeof setInterval>;
     let isActive = true;
 
     const pollGame = async () => {
@@ -75,25 +74,15 @@ export default function GamePage() {
         const gameData = await getGame(gameId);
         if (gameData && isActive) {
           // --- BULLETPROOF NORMALIZATION LOGIC ---
-          // This logic ensures that no matter the format of the card data from Firestore,
-          // we always end up with a complete Card object with a valid imageUrl.
           const getCardDetails = (cardIdentifier: any): Card | undefined => {
               if (!cardIdentifier) return undefined;
-          
               let cardId: string | undefined;
-          
               if (typeof cardIdentifier === 'string') {
-                  // Handles old format where hand was an array of strings: ['c001', 'c002']
                   cardId = cardIdentifier;
               } else if (typeof cardIdentifier === 'object' && cardIdentifier !== null) {
-                  // Handles new format: { id: 'c001', imageUrl: '...' }
-                  // Also tolerates a potential old format for submitted cards: { cardId: 'c001' }
                   cardId = cardIdentifier.id || cardIdentifier.cardId;
               }
-          
               if (!cardId) return undefined;
-              
-              // Find the full card object from our definitive local source of truth.
               const fullCard = fullDeck.find(c => c.id === cardId);
               if (!fullCard) {
                   console.warn(`Card with ID "${cardId}" not found in fullDeck.`);
@@ -104,17 +93,13 @@ export default function GamePage() {
 
           const normalizedPlayers = gameData.players.map((player: any) => ({
               ...player,
-              // Ensure every card in every player's hand is a full Card object.
               hand: player.hand?.map(getCardDetails).filter((c: any): c is Card => !!c)
           }));
 
           const normalizedSubmittedCards = gameData.submittedCards?.map((sc: any) => {
               const cardDetails = getCardDetails(sc.card);
-              if (!cardDetails) return null; // If card can't be found, filter it out.
-              return {
-                  ...sc,
-                  card: cardDetails
-              };
+              if (!cardDetails) return null;
+              return { ...sc, card: cardDetails };
           }).filter((sc: any): sc is SubmittedCard & { card: Card } => !!sc?.card);
           
           const normalizedGame = { 
@@ -126,33 +111,27 @@ export default function GamePage() {
 
           setGame(normalizedGame as Game);
 
-          if (user) {
-              const isUserSpectator = gameData.spectators?.some((s: any) => s.id === user.uid) ?? false;
-              setIsSpectator(isUserSpectator);
-          }
+          const isUserSpectator = gameData.spectators?.some((s: any) => s.id === user.uid) ?? false;
+          setIsSpectator(isUserSpectator);
+          
         } else if (!gameData && isActive) {
           console.error('Game not found');
-          // Handle game not found
         }
       } catch (error) {
         if (isActive) {
           console.error('Error fetching game:', error);
         }
+      } finally {
+        if (isActive) {
+            setTimeout(pollGame, 2000);
+        }
       }
     };
 
-    // Initial poll
-    pollGame();
+    pollGame(); // Start the polling loop
 
-    // Set up polling interval (every 2 seconds)
-    intervalId = setInterval(pollGame, 2000);
-
-    // Cleanup function
     return () => {
       isActive = false;
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
     };
   }, [gameId, user]);
 
@@ -216,9 +195,7 @@ export default function GamePage() {
   const handleTableCardClick = (cardData: SubmittedCard) => {
     if (!game || !user) return;
 
-    // During VOTING phase
     if (game.roundState === 'VOTING') {
-        // Storyteller and spectators can just view the card
         if (amIStoryteller || isSpectator) {
             setViewingCard(cardData.card);
             return;
@@ -226,14 +203,12 @@ export default function GamePage() {
 
         const hasVoted = !!game.votes?.some((v: any) => v.voterId === user.uid);
         if (hasVoted) {
-            // Already voted, so just view the card.
             setViewingCard(cardData.card);
             return;
         }
 
         const isMyCard = cardData.playerId === user.uid;
         if (isMyCard) {
-            // It's their own card, they can't vote for it, so just view it and show a toast.
             setViewingCard(cardData.card);
             toast({
                 variant: 'destructive',
@@ -242,20 +217,11 @@ export default function GamePage() {
             return;
         }
 
-        // If all checks pass, open the voting dialog.
         setCardForVoting(cardData);
         return; 
     }
 
-    // During REVEAL phase (or any other time cards are revealed)
-    // Anyone can view a card after it has been revealed.
-    if (game.roundState === 'REVEAL') {
-        setViewingCard(cardData.card);
-        return;
-    }
-    
-    // Fallback for storyteller or spectator to view cards during submission phase.
-    if (amIStoryteller || isSpectator) {
+    if (game.roundState === 'REVEAL' || game.roundState === 'PLAYER_SUBMISSIONS') {
         setViewingCard(cardData.card);
         return;
     }
@@ -403,14 +369,13 @@ export default function GamePage() {
 
     setIsCreatingNewGame(true);
 
-    const newPlayer: Player = {
-        id: user.uid,
+    const newPlayerInfo = {
+        id: hostPlayer.id,
         name: hostPlayer.name,
-        score: 0,
     };
 
     try {
-        const newGameId = await createGame(newPlayer);
+        const newGameId = await createGame(newPlayerInfo);
         localStorage.setItem('story-weaver-activeGameId', newGameId);
         router.push(`/lobby/${newGameId}`);
     } catch (error) {
@@ -424,7 +389,6 @@ export default function GamePage() {
     }
   };
 
-  // Card navigation handlers
   const handleNavigateHandSubmission = (direction: 'prev' | 'next') => {
     if (!cardForSubmission || !hand || hand.length === 0) return;
     const currentCardIndex = hand.findIndex((c: any) => c.id === cardForSubmission.id);
@@ -653,7 +617,6 @@ export default function GamePage() {
                   disabled={isHandDisabledForSubmission}
                   isDimmed={isHandDimmed}
                 />
-                {/* Dialog for submitting a card from hand */}
                 <CardViewerDialog 
                   card={cardForSubmission}
                   isOpen={!!cardForSubmission}
@@ -666,7 +629,6 @@ export default function GamePage() {
                   cardList={hand}
                   onNavigate={handleNavigateHandSubmission}
                 />
-                 {/* Dialog for voting on a card from the table */}
                  <CardViewerDialog
                   isOpen={!!cardForVoting}
                   onOpenChange={(open) => { if (!open) setCardForVoting(null); }}
@@ -679,13 +641,11 @@ export default function GamePage() {
                   userId={user.uid}
                   cardList={orderedSubmittedCards}
                   onNavigate={handleNavigateTable}
-                  // Unused props for this mode
                   isCardSubmitted={false}
                   promptSubmitted={false}
                 />
               </>
             )}
-            {/* Dialog for just viewing a card. Now available to spectators. */}
             <CardViewerDialog
               card={viewingCard}
               isOpen={!!viewingCard}
@@ -696,21 +656,12 @@ export default function GamePage() {
               promptSubmitted={false} 
               userId={user.uid} 
               isCardSubmitted={false}
-              cardList={
-                  (isSpectator || (amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT'))
-                  ? orderedSubmittedCards.map((sc: any) => sc.card) 
-                  : hand
-              }
-              onNavigate={
-                  (isSpectator || (amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT'))
-                  ? handleNavigateTableView
-                  : handleNavigateHandView
-              }
+              cardList={amIPlayer ? hand : orderedSubmittedCards.map(sc => sc.card)}
+              onNavigate={amIPlayer ? handleNavigateHandView : handleNavigateTableView}
             />
         </div>
       </main>
       
-      {/* Name change dialog */}
       <Dialog open={isEditingName} onOpenChange={setIsEditingName}>
           <DialogContent>
               <DialogHeader>
@@ -737,7 +688,6 @@ export default function GamePage() {
           </DialogContent>
       </Dialog>
 
-      {/* Leave game confirmation dialog */}
       <AlertDialog open={isLeaveConfirmOpen} onOpenChange={setIsLeaveConfirmOpen}>
         <AlertDialogContent>
             <AlertDialogHeader>

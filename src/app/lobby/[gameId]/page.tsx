@@ -44,7 +44,6 @@ export default function LobbyPage() {
     useEffect(() => {
         if (!gameId) return;
 
-        let intervalId: ReturnType<typeof setInterval>;
         let isActive = true;
 
         const pollGame = async () => {
@@ -75,21 +74,17 @@ export default function LobbyPage() {
                     });
                     router.push('/');
                 }
+            } finally {
+                if (isActive) {
+                    setTimeout(pollGame, 2000);
+                }
             }
         };
+        
+        pollGame(); // Start the polling loop
 
-        // Initial poll
-        pollGame();
-
-        // Set up polling interval (every 2 seconds)
-        intervalId = setInterval(pollGame, 2000);
-
-        // Cleanup function
         return () => {
             isActive = false;
-            if (intervalId) {
-                clearInterval(intervalId);
-            }
         };
     }, [gameId, router, t, toast]);
 
@@ -174,7 +169,6 @@ export default function LobbyPage() {
         
         newSettings[key] = isChecking;
     
-        // Mutual exclusivity for round-based conditions
         if (key === 'useMaxRounds' && isChecking) {
             newSettings.useRoundsAsStoryteller = false;
         }
@@ -182,7 +176,6 @@ export default function LobbyPage() {
             newSettings.useMaxRounds = false;
         }
     
-        // Ensure at least one condition is active
         const activeCount = (newSettings.useMaxScore ? 1 : 0) + (newSettings.useMaxRounds ? 1 : 0) + (newSettings.useRoundsAsStoryteller ? 1 : 0);
         if (activeCount === 0 && !newSettings.noNewCardsMode) {
              toast({
@@ -190,10 +183,9 @@ export default function LobbyPage() {
                 title: t('winConditionErrorTitle'),
                 description: t('winConditionErrorDescription'),
             });
-            return; // Abort change
+            return; 
         }
 
-        // Fixed hand mode is exclusive
         if (isChecking && newSettings.noNewCardsMode) {
             newSettings.noNewCardsMode = false;
         }
@@ -235,7 +227,6 @@ export default function LobbyPage() {
     
         const updatePayload: Partial<GameSettings> = { [key]: isChecking };
     
-        // If activating 'noNewCardsMode', disable all other win conditions.
         if (key === 'noNewCardsMode') {
             if (isChecking) {
                 newSettings.useMaxScore = false;
@@ -245,7 +236,6 @@ export default function LobbyPage() {
                 updatePayload.useMaxRounds = false;
                 updatePayload.useRoundsAsStoryteller = false;
             } else {
-                // If deactivating 'noNewCardsMode', revert to a default win condition if none are active.
                 if (!newSettings.useMaxScore && !newSettings.useMaxRounds && !newSettings.useRoundsAsStoryteller) {
                     newSettings.useMaxScore = true;
                     updatePayload.useMaxScore = true;
@@ -262,7 +252,6 @@ export default function LobbyPage() {
                 title: t('errorTitle'),
                 description: t('updateSettingsError'),
             });
-            // Revert local state on error
             setCurrentSettings(currentSettings);
         }
     };
@@ -332,7 +321,6 @@ export default function LobbyPage() {
                             <div className="pt-2">
                                 <h4 className="mb-4 text-sm font-medium text-muted-foreground">{t('winConditions')}</h4>
                                 <div className="grid grid-cols-1 gap-y-6">
-                                    {/* Max Score */}
                                     <div className="flex items-center gap-4">
                                         <div className="grid gap-2 w-full">
                                             <div className="flex justify-between items-center">
@@ -361,7 +349,6 @@ export default function LobbyPage() {
                                         />
                                     </div>
 
-                                    {/* Max Rounds */}
                                     <div className="flex items-center gap-4">
                                         <div className="grid gap-2 w-full">
                                             <div className="flex justify-between items-center">
@@ -390,7 +377,6 @@ export default function LobbyPage() {
                                         />
                                     </div>
 
-                                    {/* Rounds As Storyteller */}
                                     <div className="flex items-center gap-4">
                                         <div className="grid gap-2 w-full">
                                             <div className="flex justify-between items-center">
