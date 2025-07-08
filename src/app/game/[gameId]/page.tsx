@@ -221,7 +221,7 @@ export default function GamePage() {
         return; 
     }
 
-    if (game.roundState === 'REVEAL' || game.roundState === 'PLAYER_SUBMISSIONS') {
+    if (game.roundState === 'REVEAL' || game.roundState === 'PLAYER_SUBMISSIONS' || isSpectator) {
         setViewingCard(cardData.card);
         return;
     }
