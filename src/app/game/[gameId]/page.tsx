@@ -218,8 +218,8 @@ export default function GamePage() {
 
     // During VOTING phase
     if (game.roundState === 'VOTING') {
-        // Storyteller can't vote, just view
-        if (storyteller?.id === user.uid) {
+        // Storyteller and spectators can just view the card
+        if (storyteller?.id === user.uid || isSpectator) {
             setViewingCard(cardData.card);
             return;
         }
@@ -254,8 +254,8 @@ export default function GamePage() {
         return;
     }
     
-    // Fallback for storyteller to view cards during submission phase.
-    if (storyteller?.id === user.uid) {
+    // Fallback for storyteller or spectator to view cards during submission phase.
+    if (storyteller?.id === user.uid || isSpectator) {
         setViewingCard(cardData.card);
         return;
     }
@@ -461,6 +461,14 @@ export default function GamePage() {
       
       setCardForVoting(orderedSubmittedCards[nextIndex]);
   };
+  
+  const handleNavigateTableView = (direction: 'prev' | 'next') => {
+      if (!viewingCard || !orderedSubmittedCards || orderedSubmittedCards.length === 0) return;
+      const currentIdx = orderedSubmittedCards.findIndex((sc: any) => sc.card.id === viewingCard.id);
+      if (currentIdx === -1) return;
+      const nextIdx = (direction === 'next' ? currentIdx + 1 : currentIdx - 1 + orderedSubmittedCards.length) % orderedSubmittedCards.length;
+      setViewingCard(orderedSubmittedCards[nextIdx].card);
+  };
 
 
   if (!game || !user) {
@@ -658,26 +666,6 @@ export default function GamePage() {
                   cardList={hand}
                   onNavigate={handleNavigateHandSubmission}
                 />
-                {/* Dialog for just viewing a card from hand */}
-                <CardViewerDialog
-                  card={viewingCard}
-                  isOpen={!!viewingCard}
-                  onOpenChange={(open) => { if (!open) setViewingCard(null); }}
-                  viewOnly={true}
-                  isStoryteller={amIStoryteller} 
-                  gameId={gameId} 
-                  promptSubmitted={false} 
-                  userId={user.uid} 
-                  isCardSubmitted={false}
-                  cardList={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? orderedSubmittedCards.map((sc: any) => sc.card) : hand}
-                  onNavigate={amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT' ? (direction) => {
-                      if (!viewingCard) return;
-                      const currentIdx = orderedSubmittedCards.findIndex((sc: any) => sc.card.id === viewingCard.id);
-                      if (currentIdx === -1) return;
-                      const nextIdx = (direction === 'next' ? currentIdx + 1 : currentIdx - 1 + orderedSubmittedCards.length) % orderedSubmittedCards.length;
-                      setViewingCard(orderedSubmittedCards[nextIdx].card);
-                  } : handleNavigateHandView}
-                />
                  {/* Dialog for voting on a card from the table */}
                  <CardViewerDialog
                   isOpen={!!cardForVoting}
@@ -697,6 +685,28 @@ export default function GamePage() {
                 />
               </>
             )}
+            {/* Dialog for just viewing a card. Now available to spectators. */}
+            <CardViewerDialog
+              card={viewingCard}
+              isOpen={!!viewingCard}
+              onOpenChange={(open) => { if (!open) setViewingCard(null); }}
+              viewOnly={true}
+              isStoryteller={amIStoryteller} 
+              gameId={gameId} 
+              promptSubmitted={false} 
+              userId={user.uid} 
+              isCardSubmitted={false}
+              cardList={
+                  (isSpectator || (amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT'))
+                  ? orderedSubmittedCards.map((sc: any) => sc.card) 
+                  : hand
+              }
+              onNavigate={
+                  (isSpectator || (amIStoryteller && game.roundState !== 'STORYTELLER_PROMPT'))
+                  ? handleNavigateTableView
+                  : handleNavigateHandView
+              }
+            />
         </div>
       </main>
       
