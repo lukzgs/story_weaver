@@ -10,7 +10,7 @@ interface PromptDisplayProps {
 export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
   const { t } = useLanguage();
 
-  const containerClasses = "p-[clamp(0.75rem,1.5vw,1.25rem)] rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[clamp(100px,12vh,150px)] flex flex-col justify-center items-center";
+  const containerClasses = "p-[clamp(0.5rem,1vw,1rem)] rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[clamp(80px,10vh,120px)] flex flex-col justify-center items-center";
   const textClasses = "font-headline text-foreground text-[clamp(1.25rem,3vw,2.5rem)]";
   const subTextClasses = "text-sm text-muted-foreground";
 
@@ -49,7 +49,7 @@ export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
   // Non-storyteller, waiting for prompt
   return (
     <div className={containerClasses}>
-      <p className={textClasses}>{t('storytellerChoosingPrompt')}</p>
+      <p className="font-body text-foreground text-[clamp(0.75rem,1.5vw,1.25rem)]">{t('storytellerChoosingPrompt')}</p>
     </div>
   );
 }
