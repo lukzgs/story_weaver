@@ -492,37 +492,36 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
                 return;
             }
             
-            // Case 2: A regular player leaves. Clean up their submissions and votes.
+            // Case 2: A regular player leaves. Clean up their submissions, votes, and ready status.
             const updates: { [key: string]: any } = { players: remainingPlayersRaw };
             const remainingNonStorytellers = remainingPlayersRaw.filter(p => !p.isStoryteller);
-            
-            // Remove their submitted card
-            const submittedCards = game.submittedCards?.filter(sc => sc.playerId !== userId) ?? [];
-            if (submittedCards.length !== (game.submittedCards?.length ?? 0)) {
-                updates.submittedCards = submittedCards;
-            }
-            
-            // Remove their vote
-            const votes = game.votes?.filter(v => v.voterId !== userId) ?? [];
-            if (votes.length !== (game.votes?.length ?? 0)) {
-                updates.votes = votes;
-            }
 
-            // After cleanup, check if the round state should advance.
-            if (game.roundState === 'PLAYER_SUBMISSIONS' && updates.submittedCards) {
-                if (updates.submittedCards.length === remainingPlayersRaw.length) {
+            const submittedCards = game.submittedCards?.filter(sc => sc.playerId !== userId) ?? [];
+            updates.submittedCards = submittedCards;
+
+            const votes = game.votes?.filter(v => v.voterId !== userId) ?? [];
+            updates.votes = votes;
+
+            if (game.roundState === 'PLAYER_SUBMISSIONS') {
+                if (submittedCards.length === remainingPlayersRaw.length) {
                     updates.roundState = 'VOTING';
                 }
-            } else if (game.roundState === 'VOTING' && updates.votes) {
-                if (updates.votes.length === remainingNonStorytellers.length) {
+            } else if (game.roundState === 'VOTING') {
+                if (votes.length === remainingNonStorytellers.length) {
                     updates.roundState = 'REVEAL';
-                    const tempGameForScoring: Game = {
-                        ...game,
-                        players: remainingPlayersRaw,
-                        votes: updates.votes,
-                        submittedCards: updates.submittedCards || game.submittedCards,
-                    };
+                    const tempGameForScoring: Game = { ...game, players: remainingPlayersRaw, votes, submittedCards };
                     updates.roundPoints = calculateRoundPoints(tempGameForScoring);
+                }
+            } else if (game.roundState === 'REVEAL') {
+                const remainingReadyPlayers = game.readyForNextRound?.filter(id => id !== userId) ?? [];
+
+                if (remainingReadyPlayers.length === remainingPlayersRaw.length) {
+                    // All remaining players are ready. Advance the round.
+                    await advanceToNextRound(transaction, gameRef, { ...game, players: remainingPlayersRaw });
+                    return; // advanceToNextRound handles the transaction update, so we return early.
+                } else {
+                    // Not everyone is ready yet, so just update the ready list.
+                    updates.readyForNextRound = remainingReadyPlayers;
                 }
             }
             
