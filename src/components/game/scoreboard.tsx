@@ -1,4 +1,3 @@
-
 'use client';
 import type { Player, SubmittedCard, Vote, Game } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -30,7 +29,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
   return (
     <aside className="w-full shrink-0 md:w-[clamp(16rem,15vw,24rem)] md:h-full bg-card border-b md:border-r md:border-b-0 p-2 md:p-4 flex flex-col gap-4 overflow-y-auto max-h-[20vh] md:max-h-full">
       <div>
-        <h2 className="hidden font-bold text-center text-primary md:block text-3xl">{t('scoreboardTitle')}</h2>
+        <h2 className="hidden font-headline text-center text-primary md:block text-2xl">{t('scoreboardTitle')}</h2>
         
         <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3 md:mt-4">
           {sortedPlayers.map((player) => {
@@ -85,7 +84,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                   )}
                   {hasVoted && (
                     <div title={t('playerVoted')}>
-                      <CheckCircle className="text-blue-500 size-[clamp(1rem,1.5vw,1.25rem)]" />
+                      <CheckCircle className="text-blue-500 size-[clamp(1rem,1.s5vw,1.25rem)]" />
                       <span className="sr-only">{t('playerVoted')}</span>
                     </div>
                   )}
@@ -104,7 +103,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
 
       {spectators && spectators.length > 0 && (
         <div className="mt-2 md:mt-0">
-          <h3 className="font-bold text-center text-primary mb-2 text-2xl">{t('spectators')}</h3>
+          <h3 className="font-headline text-center text-primary mb-2 text-xl">{t('spectators')}</h3>
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-3">
               {spectators.map((spectator) => {
                   const isCurrentUserSpectator = spectator.id === currentUserId;
