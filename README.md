@@ -88,6 +88,7 @@ This section provides a technical breakdown of key components for easy replicati
 
 #### Input Field (`<Input>`)
 *   **Height:** `2.5rem` (`40px`)
+*   **Font:** `var(--font-body)` (PT Sans)
 *   **Font Size:** `1.125rem` (`18px`)
 *   **Margin Top:** `0.5rem` (`8px`)
 
