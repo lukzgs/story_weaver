@@ -54,3 +54,55 @@ The dark theme provides a cozy, high-contrast experience.
 
 *   **Borders & Radius:** All primary components (cards, buttons, inputs) feature a corner radius defined by the `--radius` variable, set to `0.5rem`. This creates a consistent, soft, and modern appearance.
 *   **Avatars:** Player avatars are circular and display the player's initials. The background color is programmatically assigned from a predefined palette of 12 Tailwind colors (e.g., `bg-red-400`, `bg-blue-400`) defined in `src/lib/game-service.ts`. This ensures visual distinction between players.
+
+## Component Specifications
+
+This section provides a technical breakdown of key components for easy replication.
+
+### Login Card (`src/components/auth/LoginCard.tsx`)
+
+#### Container (`<Card>`)
+*   **Max Width:** `32rem` (`512px`)
+*   **Padding:** `2rem` (`32px`)
+*   **Background:** `hsl(var(--card))` with 80% opacity
+*   **Border:** `2px solid hsl(var(--border))`
+*   **Effects:** `shadow-2xl`, `backdrop-blur-sm`
+
+#### Main Title (`<h1>`)
+*   **Font:** `var(--font-headline)` (Merriweather)
+*   **Font Size:** `3rem` (`48px`), increases to `3.75rem` (`60px`) on screens `>768px`
+*   **Font Weight:** `700` (bold)
+*   **Color:** `hsl(var(--primary))`
+
+#### Description (`<CardDescription>`)
+*   **Font Size:** `1.125rem` (`18px`)
+*   **Color:** `hsl(var(--muted-foreground))`
+*   **Margin Top:** `0.5rem` (`8px`)
+
+#### Content Area (`<CardContent>`)
+*   **Vertical Spacing:** `1.5rem` (`24px`) between child elements.
+
+#### Input Label (`<Label>`)
+*   **Font:** `var(--font-headline)` (Merriweather)
+*   **Font Size:** `1.25rem` (`20px`)
+
+#### Input Field (`<Input>`)
+*   **Height:** `2.5rem` (`40px`)
+*   **Font Size:** `1.125rem` (`18px`)
+*   **Margin Top:** `0.5rem` (`8px`)
+
+#### Hint Text (`<p>`)
+*   **Font Size:** `11px`
+*   **Color:** `hsl(var(--destructive))` for errors, `hsl(var(--muted-foreground))` for hints.
+*   **Margin Top:** `0.5rem` (`8px`)
+
+#### Buttons (`<Button>`)
+*   **Height:** `2.5rem` (`40px`)
+*   **Font Size:** `1.125rem` (`18px`)
+*   **Icon Size:** `1.5rem` x `1.5rem` (`24px` x `24px`)
+*   **Icon Margin:** `0.5rem` (`8px`) to the right of the icon.
+*   **Join Game Input:** The "Join Game" button's associated input field shares the same specs as the main input field.
+
+#### Divider (`<hr>`)
+*   **Color:** `hsl(var(--border))`
+*   **"OR" Text:** The text between the dividers uses the `hsl(var(--muted-foreground))` color.
