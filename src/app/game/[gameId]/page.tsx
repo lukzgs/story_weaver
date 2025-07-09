@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -666,7 +667,7 @@ export default function GamePage() {
       </main>
       
       <Dialog open={isEditingName} onOpenChange={setIsEditingName}>
-          <DialogContent>
+          <DialogContent className="dialog-center-main">
               <DialogHeader>
                   <DialogTitle>{t('changeNameTitle')}</DialogTitle>
                   <DialogDescription>
@@ -692,7 +693,7 @@ export default function GamePage() {
       </Dialog>
 
       <AlertDialog open={isLeaveConfirmOpen} onOpenChange={setIsLeaveConfirmOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="dialog-center-main">
             <AlertDialogHeader>
                 <AlertDialogTitle>{t('leaveGameConfirmTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
