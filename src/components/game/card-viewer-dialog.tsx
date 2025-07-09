@@ -152,7 +152,7 @@ export function CardViewerDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[clamp(300px,80vw,500px)] max-w-none p-4">
+      <DialogContent className={cn("dialog-center-main", "w-[clamp(300px,80vw,500px)] max-w-none p-4")}>
         <DialogHeader>
           <DialogTitle className={viewOnly ? 'sr-only' : ''}>
             {getDialogTitle()}

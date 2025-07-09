@@ -54,3 +54,12 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  @media (min-width: 768px) {
+    .dialog-center-main {
+      /* This calculates the center of the main content area (viewport width + scoreboard width) / 2 */
+      left: calc( (100vw + clamp(16rem, 15vw, 24rem)) / 2 );
+    }
+  }
+}
