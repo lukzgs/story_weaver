@@ -77,10 +77,10 @@ export function LoginCard({
                                 value={joinCode}
                                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                                 placeholder={t('joinCodePlaceholder')}
-                                className="text-lg"
+                                className="text-lg flex-1"
                                 maxLength={4}
                             />
-                            <Button onClick={handleJoinGame} className="text-lg" disabled={isActionsDisabled || !joinCode}>
+                            <Button onClick={handleJoinGame} className="text-lg flex-shrink-0 sm:w-48" disabled={isActionsDisabled || !joinCode}>
                                 {isJoining ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <LogIn className="mr-2 h-6 w-6" />} 
                                 {isJoining ? t('joiningGameButton') : t('joinGameButton')}
                             </Button>
