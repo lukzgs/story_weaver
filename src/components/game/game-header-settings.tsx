@@ -32,9 +32,9 @@ export function GameHeaderSettings({ tableViewMode, onTableViewModeChange }: Gam
 
   const getTableViewModeText = () => {
      switch (tableViewMode) {
-      case 'carousel': return t('scrollView');
-      case 'scroll': return t('gridView');
-      case 'grid': return t('carouselView');
+      case 'carousel': return t('viewModeScroll');
+      case 'scroll': return t('viewModeGrid');
+      case 'grid': return t('viewModeCarousel');
     }
   }
 
