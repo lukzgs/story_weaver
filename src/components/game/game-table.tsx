@@ -32,7 +32,6 @@ interface GameTableProps {
   isSettingReady: boolean;
   readyForNextRound: string[] | undefined;
   tableViewMode: 'carousel' | 'scroll' | 'grid';
-  onTableViewModeChange: () => void;
   storytellerSeesAll: boolean;
 }
 
@@ -54,7 +53,6 @@ export function GameTable({
   isSettingReady,
   readyForNextRound,
   tableViewMode,
-  onTableViewModeChange,
   storytellerSeesAll,
 }: GameTableProps) {
   const [revealed, setRevealed] = useState(false);
@@ -168,30 +166,6 @@ export function GameTable({
           isStoryteller={amIStoryteller}
           prompt={prompt}
         />
-        <div className="md:hidden absolute top-1 right-1">
-            <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={onTableViewModeChange}
-                        >
-                            {tableViewMode === 'carousel' && <GanttChart className="h-4 w-4" />}
-                            {tableViewMode === 'scroll' && <LayoutGrid className="h-4 w-4" />}
-                            {tableViewMode === 'grid' && <Layers className="h-4 w-4" />}
-                            <span className="sr-only">{t('toggleTableView')}</span>
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        {tableViewMode === 'carousel' && <p>{t('scrollView')}</p>}
-                        {tableViewMode === 'scroll' && <p>{t('gridView')}</p>}
-                        {tableViewMode === 'grid' && <p>{t('carouselView')}</p>}
-                    </TooltipContent>
-                </Tooltip>
-            </TooltipProvider>
-        </div>
       </div>
 
       {/* Desktop View */}

@@ -2,7 +2,7 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { onSnapshot, doc } from 'firebase/firestore';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
@@ -10,13 +10,12 @@ import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star, Bot } from 'lucide-react';
-import { LanguageToggle } from '@/components/language-toggle';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { GameHeaderSettings } from '@/components/game/game-header-settings';
 import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
-import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName } from '@/lib/game-service';
+import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame } from '@/lib/game-service';
 import { botSubmitCard, botVote, botReadyUp } from '@/lib/bot-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
@@ -60,15 +59,11 @@ export default function GamePage() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser) {
         setUser(currentUser);
-      } else {
-        // If no user is signed in, they can't be in a game. Redirect home.
-        router.push('/');
-      }
+        if (!currentUser) {
+            router.push('/');
+        }
     });
-
-    // Cleanup subscription on component unmount
     return () => unsubscribe();
   }, [router]);
 
@@ -130,7 +125,6 @@ export default function GamePage() {
             setIsSpectator(isUserSpectator);
             
         } else {
-            // Game document does not exist (e.g., was deleted)
             toast({
               variant: 'destructive',
               title: t('gameNotFoundErrorTitle'),
@@ -148,7 +142,6 @@ export default function GamePage() {
         router.push('/');
     });
 
-    // Cleanup the listener when the component unmounts
     return () => unsubscribe();
   }, [gameId, user, router, toast, t]);
 
@@ -156,7 +149,6 @@ export default function GamePage() {
   const shuffledPlayerIds = useMemo(() => {
     if (!game?.players || game.players.length === 0) return [];
     return shuffleArray(game.players.map((p: any) => p.id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerIdsKey]);
 
   const orderedSubmittedCards = useMemo(() => {
@@ -561,8 +553,10 @@ export default function GamePage() {
                 </div>
             </div>
             <div className="flex justify-end items-center gap-2">
-                <LanguageToggle />
-                <ThemeToggle />
+                 <GameHeaderSettings 
+                    tableViewMode={tableViewMode}
+                    onTableViewModeChange={handleTableViewModeChange}
+                 />
             </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-[clamp(1rem,2vw,2rem)]">
@@ -584,7 +578,6 @@ export default function GamePage() {
               isSettingReady={isSettingReady}
               readyForNextRound={game.readyForNextRound}
               tableViewMode={tableViewMode}
-              onTableViewModeChange={handleTableViewModeChange}
               storytellerSeesAll={game.settings?.storytellerSeesAll ?? false}
             />
             {!isSpectator && (
