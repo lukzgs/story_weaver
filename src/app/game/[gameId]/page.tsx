@@ -14,7 +14,7 @@ import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
-import { createGame, leaveGame, botSubmitCard, botVote, playerReadyForNextRound, botReadyForNextRound, updatePlayerName } from '@/lib/game-service';
+import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -42,9 +42,6 @@ export default function GamePage() {
   const [cardForSubmission, setCardForSubmission] = useState<Card | null>(null);
   const [viewingCard, setViewingCard] = useState<Card | null>(null);
   const [cardForVoting, setCardForVoting] = useState<SubmittedCard | null>(null);
-  const [isBotSubmitting, setIsBotSubmitting] = useState(false);
-  const [isBotVoting, setIsBotVoting] = useState(false);
-  const [isBotGettingReady, setIsBotGettingReady] = useState(false);
   const [isSettingReady, setIsSettingReady] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [newName, setNewName] = useState('');
@@ -137,7 +134,7 @@ export default function GamePage() {
 
     // Cleanup the listener when the component unmounts
     return () => unsubscribe();
-  }, [gameId, user, router, toast]);
+  }, [gameId, user, router, toast, t]);
 
   const playerIdsKey = useMemo(() => game?.players.map((p: any) => p.id).sort().join(',') ?? '', [game?.players]);
   const shuffledPlayerIds = useMemo(() => {
@@ -228,69 +225,6 @@ export default function GamePage() {
     if (game.roundState === 'REVEAL' || game.roundState === 'PLAYER_SUBMISSIONS' || isSpectator) {
         setViewingCard(cardData.card);
         return;
-    }
-  };
-
-  const handleBotSubmitCard = async () => {
-    if (!game) return;
-    setIsBotSubmitting(true);
-    try {
-      await botSubmitCard(gameId);
-      toast({
-        title: t('testSuccess'),
-        description: t('botSubmitSuccess'),
-      });
-    } catch (error) {
-      console.error("Error with bot submission:", error);
-      toast({
-        variant: 'destructive',
-        title: t('testError'),
-        description: error instanceof Error ? error.message : t('botSubmitError'),
-      });
-    } finally {
-      setIsBotSubmitting(false);
-    }
-  };
-
-  const handleBotVote = async () => {
-    if (!game) return;
-    setIsBotVoting(true);
-    try {
-      await botVote(gameId);
-       toast({
-        title: t('testSuccess'),
-        description: t('botVoteSuccess'),
-      });
-    } catch (error) {
-      console.error("Error with bot voting:", error);
-      toast({
-        variant: 'destructive',
-        title: t('testError'),
-        description: error instanceof Error ? error.message : t('botVoteError'),
-      });
-    } finally {
-      setIsBotVoting(false);
-    }
-  };
-  
-  const handleBotReady = async () => {
-    if (!game) return;
-    setIsBotGettingReady(true);
-    try {
-      await botReadyForNextRound(gameId);
-       toast({
-        title: t('testSuccess'),
-        description: t('botReadySuccess'),
-      });
-    } catch (error) {
-      console.error("Error with bot readying for next round:", error);
-      toast({
-        variant: 'destructive',
-        title: t('testError'),
-        description: error instanceof Error ? error.message : t('botReadyError'),
-      });
-    } finally {
-      setIsBotGettingReady(false);
     }
   };
 
@@ -570,17 +504,6 @@ export default function GamePage() {
                     </Button>
                     <Button className="h-7 w-7" onClick={copyGameCode}>
                         <Copy className="h-4 w-4" />
-                    </Button>
-                </div>
-                <div className="flex-wrap gap-2 justify-center hidden">
-                    <Button onClick={handleBotSubmitCard} className="bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 rounded-md px-3" disabled={isBotSubmitting || game.roundState !== 'PLAYER_SUBMISSIONS'}>
-                        {isBotSubmitting ? <Loader2 className="animate-spin" /> : t('botSubmitCardButton')}
-                    </Button>
-                    <Button onClick={handleBotVote} className="border bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3" disabled={isBotVoting || game.roundState !== 'VOTING'}>
-                        {isBotVoting ? <Loader2 className="animate-spin" /> : t('botVoteButton')}
-                    </Button>
-                    <Button onClick={handleBotReady} className="bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 rounded-md px-3" disabled={isBotGettingReady || game.roundState !== 'REVEAL'}>
-                        {isBotGettingReady ? <Loader2 className="animate-spin" /> : t('botNextRoundButton')}
                     </Button>
                 </div>
             </div>

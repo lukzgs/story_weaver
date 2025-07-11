@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -15,7 +16,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
-import { updateGameSettings, startGame, leaveGame, addBotToGame } from '@/lib/game-service';
+import { updateGameSettings, startGame, leaveGame } from '@/lib/game-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
@@ -33,7 +34,6 @@ export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
-    const [isAddingBot, setIsAddingBot] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
     const router = useRouter();
     const params = useParams();
@@ -246,27 +246,6 @@ export default function LobbyPage() {
         }
     };
 
-    const handleAddBot = async () => {
-        if (!game) return;
-        setIsAddingBot(true);
-        try {
-            await addBotToGame(game.id);
-        } catch (error) {
-            console.error("Error adding bot:", error);
-            let description = t('addBotError');
-            if (error instanceof Error) {
-                description = error.message;
-            }
-            toast({
-                variant: 'destructive',
-                title: t('errorTitle'),
-                description,
-            });
-        } finally {
-            setIsAddingBot(false);
-        }
-    };
-
     if (!game || !user || !currentSettings) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -440,15 +419,6 @@ export default function LobbyPage() {
 
                     {isHost && (
                          <div className="flex flex-col gap-2 mt-4">
-                            <Button
-                                onClick={handleAddBot}
-                                variant="secondary"
-                                className="w-full"
-                                disabled={isAddingBot || (game?.players.length ?? 0) >= 12}
-                            >
-                                {isAddingBot ? <Loader2 className="animate-spin" /> : <UserPlus />}
-                                {t('addBotButton')}
-                            </Button>
                             <Button 
                                 onClick={handleStartGame} 
                                 className="w-full font-headline text-lg" 
