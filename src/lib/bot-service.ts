@@ -1,6 +1,6 @@
 
 'use server';
-import { db } from './firebase-admin';
+import { db, admin } from './firebase-admin';
 import type * as adminTypes from 'firebase-admin';
 import type { Player, Game } from './types';
 import { shuffleArray } from './utils';
@@ -58,7 +58,7 @@ export async function addBot(gameId: string): Promise<void> {
       };
 
       transaction.update(gameRef, {
-        players: adminTypes.firestore.FieldValue.arrayUnion(newBot)
+        players: admin.firestore.FieldValue.arrayUnion(newBot)
       });
     });
   } catch (error) {
@@ -107,7 +107,7 @@ export async function botSubmitCard(gameId: string): Promise<void> {
 
         transaction.update(gameRef, {
             prompt: prompt,
-            submittedCards: adminTypes.firestore.FieldValue.arrayUnion({ playerId: botToPlay.id, card: cardToSubmit }),
+            submittedCards: admin.firestore.FieldValue.arrayUnion({ playerId: botToPlay.id, card: cardToSubmit }),
             roundState: 'PLAYER_SUBMISSIONS',
             players: updatedPlayers,
         });
