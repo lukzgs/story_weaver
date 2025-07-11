@@ -156,7 +156,7 @@ const translations = {
     score: 'Pontos:',
     host: 'Anfitrião',
     homeTitle: 'Story Weaver',
-    homeDescription: "É como Dixit, mas melhor!",
+    homeDescription: "É tipo Dixit, mas melhor!",
     yourNameLabel: 'Seu Nome',
     yourNamePlaceholder: 'Digite seu nome...',
     nameMinLengthError: 'O nome deve ter pelo menos 3 caracteres.',
