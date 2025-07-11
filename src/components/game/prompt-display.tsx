@@ -48,8 +48,8 @@ export function PromptDisplay({ isStoryteller, prompt }: PromptDisplayProps) {
 
   // Non-storyteller, waiting for prompt
   return (
-    <div className={containerClasses}>
-      <p className="font-body text-foreground text-[clamp(0.75rem,1.5vw,1.25rem)]">{t('storytellerChoosingPrompt')}</p>
+    <div className="p-4 rounded-lg bg-card/80 shadow-lg text-center backdrop-blur-sm min-h-[80px] flex justify-center items-center">
+      <p className="font-body text-foreground text-[clamp(1.125rem,2vw,1.75rem)]">{t('storytellerChoosingPrompt')}</p>
     </div>
   );
 }
