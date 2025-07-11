@@ -2,7 +2,7 @@
 'use client';
 import { cn } from '@/lib/utils';
 import type { Card as CardType } from '@/lib/types';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface DepictaCardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -13,6 +13,12 @@ interface DepictaCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function DepictaCard({ card, isSelected, isFaceDown, className, ...props }: DepictaCardProps) {
   const [isLoading, setIsLoading] = useState(true);
+
+  // Randomize card back design
+  const cardBackUrl = useMemo(() => {
+    const backNumber = Math.random() < 0.5 ? 1 : 2;
+    return `/cards/back_00${backNumber}.avif`;
+  }, []);
 
   useEffect(() => {
     // Reset loading state if the card source changes.
@@ -40,7 +46,7 @@ export function DepictaCard({ card, isSelected, isFaceDown, className, ...props 
         // The back of the card is a static asset, so it doesn't need a complex loading state.
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src="/cards/back_design.avif"
+          src={cardBackUrl}
           alt="Card back"
           className="object-cover w-full h-full"
         />
