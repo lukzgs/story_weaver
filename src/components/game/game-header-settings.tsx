@@ -5,14 +5,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/context/language-context';
 import { useTheme } from 'next-themes';
-import { Menu, Sun, Moon, Laptop, LayoutGrid, Layers, GanttChart } from 'lucide-react';
+import { Menu, Sun, Moon, Laptop, LayoutGrid, Layers, GanttChart, Languages } from 'lucide-react';
 
 interface GameHeaderSettingsProps {
   tableViewMode: 'carousel' | 'scroll' | 'grid';
@@ -48,22 +47,16 @@ export function GameHeaderSettings({ tableViewMode, onTableViewModeChange }: Gam
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>{t('gameSettingsTitle')}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onTableViewModeChange} className="md:hidden">
           {getTableViewModeIcon()}
           <span>{getTableViewModeText()}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator className="md:hidden" />
-        <DropdownMenuLabel>{t('toggleLanguage')}</DropdownMenuLabel>
-        <DropdownMenuItem onClick={() => setLanguage('en')} disabled={language === 'en'}>
-          {t('english')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setLanguage('pt')} disabled={language === 'pt'}>
-          {t('portuguese')}
+        <DropdownMenuItem onClick={() => setLanguage(language === 'en' ? 'pt' : 'en')}>
+            <Languages className="mr-2 h-4 w-4" />
+            <span>{language === 'en' ? t('portuguese') : t('english')}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>{t('toggleTheme')}</DropdownMenuLabel>
         <DropdownMenuItem onClick={() => setTheme('light')}>
           <Sun className="mr-2 h-4 w-4" />
           <span>{t('light')}</span>
