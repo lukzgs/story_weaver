@@ -76,8 +76,8 @@ export function GameTable({
   const isRevealPhase = roundState === 'REVEAL';
   const isVotingPhase = roundState === 'VOTING';
   const shouldShowOwnerInfo = isRevealPhase || (amIStoryteller && isVotingPhase && storytellerSeesAll);
+  const shouldShowVotesOnTable = isRevealPhase || (amIStoryteller && isVotingPhase && storytellerSeesAll);
   const hasPlayerClickedReady = readyForNextRound?.includes(userId);
-  const shouldShowVotesOnTable = isRevealPhase || (amIStoryteller && isVotingPhase);
 
   const renderCard = (submittedCard: SubmittedCard, index: number, view: 'desktop' | 'mobile-carousel' | 'mobile-scroll' | 'mobile-grid') => {
       const isClickable = revealed;
