@@ -385,21 +385,13 @@ export default function GamePage() {
     if (!gameId) return;
     setIsBotActionLoading(true);
     try {
-        let resultMessage = '';
         if (action === 'submit') {
             await botSubmitCard(gameId);
-            resultMessage = t('botSubmitSuccess');
         } else if (action === 'vote') {
             await botVote(gameId);
-            resultMessage = t('botVoteSuccess');
         } else if (action === 'ready') {
             await botReadyUp(gameId);
-            resultMessage = t('botReadySuccess');
         }
-        toast({
-            title: t('testSuccess'),
-            description: resultMessage,
-        });
     } catch (error) {
         console.error(`Error with bot ${action}:`, error);
         let errorMessage = t('testError');
