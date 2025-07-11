@@ -14,6 +14,8 @@ import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
+import type { User } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
@@ -37,6 +39,7 @@ export default function GamePage() {
   const params = useParams();
   const gameId = params?.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [isSpectator, setIsSpectator] = useState(false);
   const [isGameCodeVisible, setIsGameCodeVisible] = useState(true);
   const [cardForSubmission, setCardForSubmission] = useState<Card | null>(null);
@@ -52,7 +55,21 @@ export default function GamePage() {
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
-  const user = auth.currentUser;
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+      } else {
+        // If no user is signed in, they can't be in a game. Redirect home.
+        router.push('/');
+      }
+    });
+
+    // Cleanup subscription on component unmount
+    return () => unsubscribe();
+  }, [router]);
+
 
   useEffect(() => {
     const storedMode = localStorage.getItem('story-weaver-tableViewMode');
@@ -70,9 +87,6 @@ export default function GamePage() {
         if (docSnap.exists()) {
             const gameData = docSnap.data() as Game;
 
-            // --- BULLETPROOF NORMALIZATION LOGIC ---
-            // This logic ensures that card data, which is stored as just an ID in some places,
-            // is replaced with the full card object from the `fullDeck`.
             const getCardDetails = (cardIdentifier: any): Card | undefined => {
                 if (!cardIdentifier) return undefined;
                 let cardId: string | undefined;
@@ -106,7 +120,7 @@ export default function GamePage() {
                 players: normalizedPlayers,
                 submittedCards: normalizedSubmittedCards,
             };
-            // --- END NORMALIZATION ---
+            
 
             setGame(normalizedGame as Game);
 
