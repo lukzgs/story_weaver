@@ -327,7 +327,7 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
  * @param game The current game data object.
  * @returns A map of player IDs to the points they earned in the round.
  */
-function calculateRoundPoints(game: Game): { [playerId: string]: number } {
+export async function calculateRoundPoints(game: Game): Promise<{ [playerId: string]: number }> {
     const { players, submittedCards = [], votes = [] } = game;
     const storyteller = players.find(p => p.isStoryteller);
 
@@ -397,7 +397,7 @@ export async function submitVote(gameId: string, voterId: string, votedForPlayer
                 updates.roundState = 'REVEAL';
                 // Calculate points as we transition to the REVEAL phase
                 const gameForScoring = { ...gameData, votes: updatedVotes };
-                updates.roundPoints = calculateRoundPoints(gameForScoring);
+                updates.roundPoints = await calculateRoundPoints(gameForScoring);
             }
 
             transaction.update(gameRef, updates);
@@ -511,7 +511,7 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
                 if (votes.length === remainingNonStorytellers.length) {
                     updates.roundState = 'REVEAL';
                     const tempGameForScoring: Game = { ...game, players: remainingPlayersRaw, votes, submittedCards };
-                    updates.roundPoints = calculateRoundPoints(tempGameForScoring);
+                    updates.roundPoints = await calculateRoundPoints(tempGameForScoring);
                 }
             } else if (game.roundState === 'REVEAL') {
                 const remainingReadyPlayers = game.readyForNextRound?.filter(id => id !== userId) ?? [];
@@ -541,7 +541,7 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
  * @param gameRef The reference to the game document.
  * @param game The current game data object.
  */
-async function advanceToNextRound(transaction: adminTypes.firestore.Transaction, gameRef: adminTypes.firestore.DocumentReference, game: Game): Promise<void> {
+export async function advanceToNextRound(transaction: adminTypes.firestore.Transaction, gameRef: adminTypes.firestore.DocumentReference, game: Game): Promise<void> {
     const { players, settings, deck = [], currentRound = 1, roundPoints = {} } = game;
     const storyteller = players.find(p => p.isStoryteller);
     if (!storyteller) throw new Error("Storyteller not found for scoring.");
@@ -710,3 +710,4 @@ export async function updatePlayerName(gameId: string, playerId: string, newName
         throw error instanceof Error ? error : new Error("Could not update player name.");
     }
 }
+

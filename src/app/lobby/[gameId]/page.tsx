@@ -7,7 +7,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Crown, Copy, Play, UserPlus } from 'lucide-react';
+import { Loader2, Users, Crown, Copy, Play, UserPlus, Bot } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -17,6 +17,7 @@ import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { updateGameSettings, startGame, leaveGame } from '@/lib/game-service';
+import { addBot } from '@/lib/bot-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
@@ -35,6 +36,7 @@ export default function LobbyPage() {
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
+    const [isAddingBot, setIsAddingBot] = useState(false);
     const router = useRouter();
     const params = useParams();
     const gameId = params?.gameId as string;
@@ -246,6 +248,23 @@ export default function LobbyPage() {
         }
     };
 
+    const handleAddBot = async () => {
+        if (!game) return;
+        setIsAddingBot(true);
+        try {
+            await addBot(game.id);
+        } catch (error) {
+            console.error("Error adding bot:", error);
+            toast({
+                variant: 'destructive',
+                title: t('errorTitle'),
+                description: error instanceof Error ? error.message : t('addBotError'),
+            });
+        } finally {
+            setIsAddingBot(false);
+        }
+    };
+
     if (!game || !user || !currentSettings) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -419,6 +438,14 @@ export default function LobbyPage() {
 
                     {isHost && (
                          <div className="flex flex-col gap-2 mt-4">
+                            <Button
+                                variant="secondary"
+                                onClick={handleAddBot}
+                                disabled={isAddingBot || game.players.length >= 12}
+                            >
+                                {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
+                                {t('addBotButton')}
+                            </Button>
                             <Button 
                                 onClick={handleStartGame} 
                                 className="w-full font-headline text-lg" 
@@ -452,6 +479,7 @@ export default function LobbyPage() {
                             </Avatar>
                             <div className="flex items-center gap-2 overflow-hidden">
                               <p className="font-medium truncate">{player.name}</p>
+                              {player.isBot && <Bot className="h-4 w-4 text-muted-foreground shrink-0" />}
                               {player.id === game.hostId && (
                                   <Crown className="h-4 w-4 text-yellow-500 shrink-0" />
                               )}

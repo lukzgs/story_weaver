@@ -8,6 +8,7 @@ export type Player = {
   avatar?: string;
   avatarColor?: string;
   hand?: Card[];
+  isBot?: boolean;
 };
 
 export type Card = {
