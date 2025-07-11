@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { doc, onSnapshot } from 'firebase/firestore';
+import type { User } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,6 +35,7 @@ import {
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
+    const [user, setUser] = useState<User | null>(null);
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
@@ -42,7 +45,17 @@ export default function LobbyPage() {
     const gameId = params?.gameId as string;
     const { t } = useLanguage();
     const { toast } = useToast();
-    const user = auth.currentUser;
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            if (currentUser) {
+                setUser(currentUser);
+            } else {
+                router.push('/');
+            }
+        });
+        return () => unsubscribe();
+    }, [router]);
 
     useEffect(() => {
         if (!gameId || !user) return;
@@ -506,3 +519,5 @@ export default function LobbyPage() {
         </main>
     );
 }
+
+    
