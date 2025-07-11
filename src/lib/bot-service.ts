@@ -68,7 +68,9 @@ export async function addBot(gameId: string): Promise<void> {
 }
 
 /**
- * Makes the oldest non-storyteller bot submit a card.
+ * Makes a bot perform a card submission action.
+ * If a bot is the storyteller, it submits a prompt and card.
+ * Otherwise, it makes a non-storyteller bot submit a card.
  * @param {string} gameId - The ID of the game.
  */
 export async function botSubmitCard(gameId: string): Promise<void> {
@@ -80,56 +82,64 @@ export async function botSubmitCard(gameId: string): Promise<void> {
       if (!gameSnap.exists) throw new Error("Game not found.");
       
       const game = gameSnap.data() as Game;
-      if (game.roundState !== 'PLAYER_SUBMISSIONS' && game.roundState !== 'STORYTELLER_PROMPT') return;
-
-      const bots = game.players.filter(p => p.isBot);
       const storyteller = game.players.find(p => p.isStoryteller);
 
-      // Find a bot that hasn't submitted yet
-      const botToPlay = bots.find(bot => {
-        const hasSubmitted = game.submittedCards?.some(sc => sc.playerId === bot.id);
-        const isStoryteller = bot.id === storyteller?.id;
-        return !hasSubmitted && !isStoryteller;
-      });
-      
-      if (!botToPlay || !botToPlay.hand || botToPlay.hand.length === 0) {
-        // No bot to play or bot has no cards
-        return;
-      }
+      // Scenario 1: It's the storyteller's turn to submit a prompt
+      if (game.roundState === 'STORYTELLER_PROMPT') {
+        if (!storyteller || !storyteller.isBot) {
+          // A human is storyteller, do nothing.
+          return;
+        }
 
-      const cardToSubmit = botToPlay.hand[0];
+        const botStoryteller = storyteller;
+        if (!botStoryteller.hand || botStoryteller.hand.length === 0) return;
 
-      // Logic for Bot as Storyteller
-      if (botToPlay.isStoryteller) {
+        const cardToSubmit = botStoryteller.hand[0];
         const prompt = "A bot's dream...";
-        const newHand = botToPlay.hand.filter(c => c.id !== cardToSubmit.id);
-        const updatedPlayers = game.players.map(p => p.id === botToPlay.id ? { ...p, hand: newHand } : p);
+        
+        const newHand = botStoryteller.hand.filter(c => c.id !== cardToSubmit.id);
+        const updatedPlayers = game.players.map(p => p.id === botStoryteller.id ? { ...p, hand: newHand } : p);
 
         transaction.update(gameRef, {
             prompt: prompt,
-            submittedCards: admin.firestore.FieldValue.arrayUnion({ playerId: botToPlay.id, card: cardToSubmit }),
+            submittedCards: admin.firestore.FieldValue.arrayUnion({ playerId: botStoryteller.id, card: cardToSubmit }),
             roundState: 'PLAYER_SUBMISSIONS',
             players: updatedPlayers,
         });
         return;
       }
-      
-      // Logic for regular player bot
-      const newHand = botToPlay.hand.filter(c => c.id !== cardToSubmit.id);
-      const updatedPlayers = game.players.map(p => p.id === botToPlay.id ? { ...p, hand: newHand } : p);
-      const submittedCard = { playerId: botToPlay.id, card: cardToSubmit };
-      const updatedSubmittedCards = [...(game.submittedCards || []), submittedCard];
-      
-      const updates: { [key: string]: any } = {
-          submittedCards: updatedSubmittedCards,
-          players: updatedPlayers,
-      };
 
-      if (updatedSubmittedCards.length === game.players.length) {
-          updates.roundState = 'VOTING';
+      // Scenario 2: It's the players' turn to submit cards
+      if (game.roundState === 'PLAYER_SUBMISSIONS') {
+        const bots = game.players.filter(p => p.isBot);
+
+        // Find a bot that hasn't submitted yet and is not the storyteller
+        const botToPlay = bots.find(bot => {
+          const hasSubmitted = game.submittedCards?.some(sc => sc.playerId === bot.id);
+          return !hasSubmitted && !bot.isStoryteller;
+        });
+        
+        if (!botToPlay || !botToPlay.hand || botToPlay.hand.length === 0) {
+          return;
+        }
+
+        const cardToSubmit = botToPlay.hand[0];
+        const newHand = botToPlay.hand.filter(c => c.id !== cardToSubmit.id);
+        const updatedPlayers = game.players.map(p => p.id === botToPlay.id ? { ...p, hand: newHand } : p);
+        const submittedCard = { playerId: botToPlay.id, card: cardToSubmit };
+        const updatedSubmittedCards = [...(game.submittedCards || []), submittedCard];
+        
+        const updates: { [key: string]: any } = {
+            submittedCards: updatedSubmittedCards,
+            players: updatedPlayers,
+        };
+
+        if (updatedSubmittedCards.length === game.players.length) {
+            updates.roundState = 'VOTING';
+        }
+        
+        transaction.update(gameRef, updates);
       }
-      
-      transaction.update(gameRef, updates);
     });
   } catch (error) {
     console.error("Error making bot submit card:", error);
