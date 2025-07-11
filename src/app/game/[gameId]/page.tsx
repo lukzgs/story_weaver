@@ -626,7 +626,7 @@ export default function GamePage() {
             />
         </div>
          {amIHost && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
+            <div className="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
                 <Button size="sm" variant="outline" onClick={() => handleBotAction('submit')} disabled={isBotActionLoading}>
                     <Bot className="mr-2" /> {t('botSubmitCardButton')}
                 </Button>
