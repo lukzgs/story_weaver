@@ -449,16 +449,20 @@ export default function LobbyPage() {
                         </div>
                     )}
 
-                    {isHost && (
-                         <div className="hidden flex-col gap-2 mt-4">
-                            <Button
-                                variant="secondary"
-                                onClick={handleAddBot}
-                                disabled={isAddingBot || game.players.length >= 12}
-                            >
-                                {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
-                                {t('addBotButton')}
-                            </Button>
+                    <div className="flex flex-col gap-2 mt-4">
+                        {isHost && (
+                            <div className="hidden">
+                                <Button
+                                    variant="secondary"
+                                    onClick={handleAddBot}
+                                    disabled={isAddingBot || game.players.length >= 12}
+                                >
+                                    {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
+                                    {t('addBotButton')}
+                                </Button>
+                            </div>
+                        )}
+                        {isHost && (
                             <Button 
                                 onClick={handleStartGame} 
                                 className="w-full font-headline text-lg" 
@@ -467,8 +471,9 @@ export default function LobbyPage() {
                                 {isStarting ? <Loader2 className="animate-spin" /> : <Play />}
                                 {isStarting ? t('startingGameButton') : `${t('startGameButton')} (${game.players.length} ${t('playersCount')})`}
                             </Button>
-                        </div>
-                    )}
+                        )}
+                    </div>
+                    
                     {!isHost && (
                          <div className="text-center text-muted-foreground">
                             <p>{t('waitingForHost')}</p>
