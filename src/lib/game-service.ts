@@ -64,7 +64,7 @@ export async function createGame(host: Player): Promise<string> {
             useMaxRounds: false,
             useRoundsAsStoryteller: false,
             noNewCardsMode: false,
-            storytellerSeesAll: false,
+            storytellerSeesAll: true,
         },
         deck: [],
         expireAt: admin.firestore.Timestamp.fromDate(expirationDate),
