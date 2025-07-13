@@ -13,8 +13,6 @@ import { Loader2, Users, Crown, Copy, Play, UserPlus, Bot } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { LanguageToggle } from '@/components/language-toggle';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
@@ -32,6 +30,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { GlobalHeaderSettings } from '@/components/game/global-header-settings';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
@@ -290,16 +289,15 @@ export default function LobbyPage() {
     const isHost = game.hostId === user.uid;
 
     return (
-        <main className="relative flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 font-body md:flex-row md:items-start md:justify-center md:gap-8 md:pt-24">
-            <div className="absolute top-4 right-4 flex items-center gap-2">
-                <LanguageToggle />
-                <ThemeToggle />
-            </div>
-             <Button variant="outline" size="sm" className="absolute top-4 left-4 z-10" onClick={() => setIsLeaveConfirmOpen(true)}>
-                {t('leaveLobbyButton')}
-             </Button>
+        <main className="relative flex min-h-screen w-full flex-col items-center bg-background p-4 font-body md:flex-row md:items-start md:justify-center md:gap-8 md:pt-24">
+            <header className="absolute top-4 left-4 right-4 flex justify-between items-center">
+                <Button variant="outline" size="sm" onClick={() => setIsLeaveConfirmOpen(true)}>
+                    {t('leaveLobbyButton')}
+                </Button>
+                <GlobalHeaderSettings />
+            </header>
 
-            <Card className="w-full max-w-2xl shadow-2xl mb-8 md:order-1 md:mb-0">
+            <Card className="w-full max-w-2xl shadow-2xl mt-20 md:order-1 md:mt-0">
                 <CardHeader>
                     <CardTitle className="text-center text-4xl font-headline text-primary">{t('lobbyTitle')}</CardTitle>
                     <CardDescription className="text-center text-lg">
@@ -310,7 +308,7 @@ export default function LobbyPage() {
                     <div className="flex items-center justify-center gap-4 rounded-lg border bg-muted p-4">
                         <p className="text-sm font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
                         <p className="text-2xl font-bold tracking-widest text-foreground">{game.gameCode.toUpperCase()}</p>
-                        <Button className="hover:bg-accent hover:text-accent-foreground h-10 w-10" onClick={copyGameCode}>
+                        <Button variant="ghost" size="icon" className="h-10 w-10 hover:bg-accent hover:text-accent-foreground" onClick={copyGameCode}>
                             <Copy className="h-5 w-5" />
                         </Button>
                     </div>
@@ -450,18 +448,20 @@ export default function LobbyPage() {
                     )}
 
                     <div className="flex flex-col gap-2 mt-4">
-                        {isHost && (
-                            <div className="hidden">
-                                <Button
-                                    variant="secondary"
-                                    onClick={handleAddBot}
-                                    disabled={isAddingBot || game.players.length >= 12}
-                                >
-                                    {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
-                                    {t('addBotButton')}
-                                </Button>
-                            </div>
-                        )}
+                        <div className="hidden">
+                            {isHost && (
+                                <div>
+                                    <Button
+                                        variant="secondary"
+                                        onClick={handleAddBot}
+                                        disabled={isAddingBot || game.players.length >= 12}
+                                    >
+                                        {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
+                                        {t('addBotButton')}
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
                         {isHost && (
                             <Button 
                                 onClick={handleStartGame} 

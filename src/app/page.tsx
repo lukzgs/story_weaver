@@ -3,8 +3,6 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { LanguageToggle } from "@/components/language-toggle";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useLanguage } from "@/context/language-context";
 import { useToast } from "@/hooks/use-toast";
 import { auth } from "@/lib/firebase";
@@ -12,6 +10,7 @@ import { signInAnonymously, onAuthStateChanged, type User } from "firebase/auth"
 import { createGame, joinGame, getGame } from "@/lib/game-service";
 import type { Player } from "@/lib/types";
 import { LoginCard } from "@/components/auth/LoginCard";
+import { GlobalHeaderSettings } from "@/components/game/global-header-settings";
 
 export default function HomePage() {
   const [playerName, setPlayerName] = useState('');
@@ -180,8 +179,7 @@ export default function HomePage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-8 md:p-12 font-body">
         <div className="absolute top-4 right-4 flex items-center gap-2">
-            <LanguageToggle />
-            <ThemeToggle />
+            <GlobalHeaderSettings />
         </div>
         <LoginCard
             playerName={playerName}

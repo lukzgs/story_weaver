@@ -518,15 +518,12 @@ export default function GamePage() {
         roundState={game.roundState}
       />
       <main className="flex flex-1 flex-col overflow-y-hidden">
-        <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-[clamp(1rem,2vw,2rem)] z-10">
+        <header className="grid grid-cols-3 items-center w-full shrink-0 border-b bg-background p-2 md:p-4 z-10">
             <div className="flex justify-start">
-                <Button variant="outline" className="hidden md:inline-flex" onClick={() => setIsLeaveConfirmOpen(true)}>
+                <Button variant="outline" size="sm" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
-                    {t('leaveGameButton')}
-                </Button>
-                <Button variant="outline" size="icon" className="md:hidden" onClick={() => setIsLeaveConfirmOpen(true)}>
-                    <ArrowLeft className="h-4 w-4" />
-                    <span className="sr-only">{t('leaveGameButton')}</span>
+                    <span className="hidden md:inline">{t('leaveGameButton')}</span>
+                    <span className="md:hidden sr-only">{t('leaveGameButton')}</span>
                 </Button>
             </div>
             <div className="flex flex-col items-center justify-center gap-2">
@@ -535,11 +532,11 @@ export default function GamePage() {
                     <p className="font-bold tracking-widest text-foreground px-2 text-[clamp(1rem,2vw,1.25rem)]">
                         {isGameCodeVisible ? game.gameCode.toUpperCase() : '****'}
                     </p>
-                    <Button className="h-7 w-7" onClick={() => setIsGameCodeVisible(!isGameCodeVisible)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsGameCodeVisible(!isGameCodeVisible)}>
                         {isGameCodeVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         <span className="sr-only">{t('toggleGameCodeVisibility')}</span>
                     </Button>
-                    <Button className="h-7 w-7" onClick={copyGameCode}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={copyGameCode}>
                         <Copy className="h-4 w-4" />
                     </Button>
                 </div>
@@ -625,8 +622,8 @@ export default function GamePage() {
               onNavigate={hand.length > 0 ? handleNavigateHandView : handleNavigateTableView}
             />
         </div>
-         {amIHost && (
-            <div className="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
+         <div className="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
+            <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleBotAction('submit')} disabled={isBotActionLoading}>
                     <Bot className="mr-2" /> {t('botSubmitCardButton')}
                 </Button>
@@ -637,7 +634,7 @@ export default function GamePage() {
                     <Bot className="mr-2" /> {t('botNextRoundButton')}
                 </Button>
             </div>
-        )}
+        </div>
       </main>
       
       <Dialog open={isEditingName} onOpenChange={setIsEditingName}>
