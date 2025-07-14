@@ -569,7 +569,7 @@ export default function GamePage() {
               tableViewMode={tableViewMode}
               storytellerSeesAll={game.settings?.storytellerSeesAll ?? false}
             />
-            {!isSpectator && (
+            {!isSpectator && !currentPlayer?.isBot && (
               <>
                 <PlayerHand 
                   cards={hand}
