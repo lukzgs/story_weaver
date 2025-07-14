@@ -85,7 +85,7 @@ export default function HomePage() {
   };
 
   const handleCreateGame = async () => {
-    if (playerName.trim().length < 3 || !user) return;
+    if (playerName.trim().length < 2 || !user) return;
     setIsCreating(true);
 
     const player: Player = {
@@ -114,7 +114,7 @@ export default function HomePage() {
   };
 
   const handleJoinGame = async () => {
-    if (!joinCode || playerName.trim().length < 3 || !user) return;
+    if (!joinCode || playerName.trim().length < 2 || !user) return;
     setIsJoining(true);
     
     const gameId = joinCode.toLowerCase();
@@ -163,7 +163,7 @@ export default function HomePage() {
     }
   };
 
-  const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 3 || !user;
+  const isActionsDisabled = isCreating || isJoining || playerName.trim().length < 2 || !user;
 
   if (isReconnecting) {
     return (

@@ -74,7 +74,7 @@ export function CardViewerDialog({
 
   const handleSubmitPrompt = async () => {
     if (!card) return;
-    if (currentPrompt.trim().length < 3) {
+    if (currentPrompt.trim().length < 2) {
       toast({
         variant: 'destructive',
         title: t('promptTooShortTitle'),
@@ -201,7 +201,7 @@ export function CardViewerDialog({
                     maxLength={100}
                     className="text-base"
                   />
-                  <Button onClick={handleSubmitPrompt} disabled={isSubmitting || currentPrompt.trim().length < 3}>
+                  <Button onClick={handleSubmitPrompt} disabled={isSubmitting || currentPrompt.trim().length < 2}>
                     {isSubmitting ? <Loader2 className="animate-spin" /> : t('submitPromptButton')}
                   </Button>
                 </div>

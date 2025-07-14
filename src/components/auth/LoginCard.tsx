@@ -50,7 +50,7 @@ export function LoginCard({
                             className="mt-2 text-lg"
                             maxLength={12}
                         />
-                         {playerName.length > 0 && playerName.trim().length < 3 ? (
+                         {playerName.length > 0 && playerName.trim().length < 2 ? (
                             <p className="text-[11px] text-destructive mt-2">{t('nameMinLengthError')}</p>
                         ) : (
                             <p className="text-[11px] text-muted-foreground mt-2">{t('nameVisibilityHint')}</p>

@@ -661,8 +661,8 @@ export async function playerReadyForNextRound(gameId: string, userId: string): P
  */
 export async function updatePlayerName(gameId: string, playerId: string, newName: string): Promise<void> {
     const trimmedName = newName.trim();
-    if (!trimmedName || trimmedName.length < 3 || trimmedName.length > 12) {
-        throw new Error("Invalid name. Must be between 3 and 12 characters.");
+    if (!trimmedName || trimmedName.length < 2 || trimmedName.length > 12) {
+        throw new Error("Invalid name. Must be between 2 and 12 characters.");
     }
 
     const gameRef = db.collection('games').doc(gameId);

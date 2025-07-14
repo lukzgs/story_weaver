@@ -266,7 +266,7 @@ export default function GamePage() {
       if (!user || !gameId) return;
       const trimmedName = newName.trim();
 
-      if (trimmedName.length < 3 || trimmedName.length > 12) {
+      if (trimmedName.length < 2 || trimmedName.length > 12) {
           toast({
               variant: 'destructive',
               title: t('invalidNameTitle'),
