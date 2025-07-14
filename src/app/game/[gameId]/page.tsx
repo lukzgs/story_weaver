@@ -622,7 +622,7 @@ export default function GamePage() {
               onNavigate={hand.length > 0 ? handleNavigateHandView : handleNavigateTableView}
             />
         </div>
-         <div className="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
+         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
             <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleBotAction('submit')} disabled={isBotActionLoading}>
                     <Bot className="mr-2" /> {t('botSubmitCardButton')}

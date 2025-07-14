@@ -448,7 +448,7 @@ export default function LobbyPage() {
                     )}
 
                     <div className="flex flex-col gap-2 mt-4">
-                        <div className="hidden">
+                        <div>
                             {isHost && (
                                 <div>
                                     <Button
