@@ -2,8 +2,12 @@
 'use client';
 import { cn } from '@/lib/utils';
 import type { Card as CardType } from '@/lib/types';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+
+// Decide the card back design once per client session.
+const cardBackNumber = Math.random() < 0.5 ? 1 : 2;
+const cardBackUrl = `/cards/back_00${cardBackNumber}.avif`;
 
 interface DepictaCardProps extends React.HTMLAttributes<HTMLDivElement> {
   card: CardType;
@@ -13,12 +17,6 @@ interface DepictaCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function DepictaCard({ card, isSelected, isFaceDown, className, ...props }: DepictaCardProps) {
   const [isLoading, setIsLoading] = useState(true);
-
-  // Randomize card back design
-  const cardBackUrl = useMemo(() => {
-    const backNumber = Math.random() < 0.5 ? 1 : 2;
-    return `/cards/back_00${backNumber}.avif`;
-  }, []);
 
   useEffect(() => {
     // Reset loading state if the card source changes.
