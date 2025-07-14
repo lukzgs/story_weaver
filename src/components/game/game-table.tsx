@@ -168,6 +168,20 @@ export function GameTable({
         />
       </div>
 
+      {isRevealPhase && (
+        <div className="my-4 md:my-8 flex flex-col items-center gap-4 animate-fade-in w-full max-w-md">
+            <div className="p-4 bg-card rounded-lg shadow-lg text-center w-full">
+                <h3 className="font-headline text-primary text-[clamp(1.5rem,3vw,2.25rem)]">{t('roundOverTitle')}</h3>
+                <p className="text-muted-foreground mb-4">{t('roundOverDescription')}</p>
+                 {!isSpectator && (
+                    <Button onClick={onPlayerReady} disabled={isSettingReady || hasPlayerClickedReady} size="lg" className="w-full md:w-auto">
+                        {isSettingReady ? <Loader2 className="animate-spin" /> : (hasPlayerClickedReady ? t('waitingForOthersButton') : t('readyForNextRoundButton'))}
+                    </Button>
+                )}
+            </div>
+        </div>
+      )}
+
       {/* Desktop View */}
       <div className="hidden md:flex flex-1 flex-col items-center justify-start pt-8 w-full">
           <div className="flex justify-center items-start gap-x-[2vw] gap-y-8 flex-wrap">
@@ -206,20 +220,6 @@ export function GameTable({
           </div>
         )}
       </div>
-
-      {isRevealPhase && (
-        <div className="mt-8 flex flex-col items-center gap-4 animate-fade-in">
-            <div className="p-4 bg-card rounded-lg shadow-lg text-center">
-                <h3 className="font-headline text-primary text-[clamp(1.5rem,3vw,2.25rem)]">{t('roundOverTitle')}</h3>
-                <p className="text-muted-foreground">{t('roundOverDescription')}</p>
-            </div>
-            {!isSpectator && (
-                <Button onClick={onPlayerReady} disabled={isSettingReady || hasPlayerClickedReady} size="lg">
-                    {isSettingReady ? <Loader2 className="animate-spin" /> : (hasPlayerClickedReady ? t('waitingForOthersButton') : t('readyForNextRoundButton'))}
-                </Button>
-            )}
-        </div>
-      )}
 
     </div>
   );
