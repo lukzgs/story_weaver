@@ -39,7 +39,7 @@ export function LoginCard({
                     <h1 className="font-headline text-5xl md:text-6xl font-bold text-primary">{t('homeTitle')}</h1>
                     <CardDescription className="text-muted-foreground text-lg mt-2">{t('homeDescription')}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-4">
                     <div className="text-left">
                         <Label htmlFor="playerName" className="font-headline text-xl">{t('yourNameLabel')}</Label>
                         <Input
