@@ -449,12 +449,12 @@ export default function GamePage() {
   }
   
   if (game.status === 'finished') {
-    const rankedPlayers = [...game.players].sort((a, b) => b.score - a.score);
+    const sortedPlayers = [...game.players].sort((a, b) => b.score - a.score);
     
     const playersWithRank: (Player & { rank: number })[] = [];
     let lastScore = -1;
     let currentRank = 0;
-    rankedPlayers.forEach((player, index) => {
+    sortedPlayers.forEach((player, index) => {
         if (player.score !== lastScore) {
             currentRank = index + 1;
         }
@@ -651,7 +651,7 @@ export default function GamePage() {
               onNavigate={hand.length > 0 ? handleNavigateHandView : handleNavigateTableView}
             />
         </div>
-         <div className="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
+         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
             <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleBotAction('submit')} disabled={isBotActionLoading}>
                     <Bot className="mr-2" /> {t('botSubmitCardButton')}
@@ -709,3 +709,5 @@ export default function GamePage() {
     </div>
   );
 }
+
+    

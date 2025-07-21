@@ -474,7 +474,7 @@ export default function LobbyPage() {
 
                     <div className="flex flex-col gap-2 mt-4">
                         {isHost && (
-                            <div className="hidden items-center justify-center">
+                            <div className="flex items-center justify-center">
                                 <Button
                                     variant="secondary"
                                     onClick={handleAddBot}
@@ -548,5 +548,7 @@ export default function LobbyPage() {
         </main>
     );
 }
+
+    
 
     
