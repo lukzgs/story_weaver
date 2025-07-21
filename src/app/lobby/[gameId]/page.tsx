@@ -461,7 +461,7 @@ export default function LobbyPage() {
                                                     value={[currentSettings.roundDuration || 60]}
                                                     onValueChange={(value) => handleSettingsChange('roundDuration', value[0])}
                                                     onValueCommit={(value) => handleSettingsCommit('roundDuration', value[0])}
-                                                    max={120} min={30} step={5}
+                                                    max={120} min={10} step={5}
                                                 />
                                             </div>
                                         </div>
@@ -548,3 +548,5 @@ export default function LobbyPage() {
         </main>
     );
 }
+
+    
