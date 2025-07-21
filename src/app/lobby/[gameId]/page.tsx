@@ -9,7 +9,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Crown, Copy, Play, UserPlus, Bot, Timer } from 'lucide-react';
+import { Loader2, Users, Crown, Copy, Play, UserPlus, Bot } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -19,7 +19,6 @@ import { auth, db } from '@/lib/firebase';
 import { updateGameSettings, startGame, leaveGame } from '@/lib/game-service';
 import { addBot } from '@/lib/bot-service';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import {
   AlertDialog,
@@ -202,7 +201,7 @@ export default function LobbyPage() {
         }
     }
 
-    const handleVariantToggle = async (key: 'noNewCardsMode' | 'storytellerSeesAll' | 'timerMode') => {
+    const handleVariantToggle = async (key: 'noNewCardsMode' | 'storytellerSeesAll') => {
         if (!currentSettings || !game) return;
 
         const isChecking = !currentSettings[key];
@@ -428,45 +427,6 @@ export default function LobbyPage() {
                                             onCheckedChange={() => handleVariantToggle('storytellerSeesAll')}
                                             disabled={!isHost}
                                         />
-                                    </div>
-                                    <div className="flex flex-col gap-4 rounded-lg border p-3 shadow-sm">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <Label htmlFor="timerMode" className="font-medium flex items-center gap-2">
-                                                    <Timer className="h-4 w-4" />
-                                                    {t('timerModeLabel')}
-                                                </Label>
-                                                <p className="text-xs text-muted-foreground mt-1">
-                                                    {t('timerModeDescription')}
-                                                </p>
-                                            </div>
-                                            <Switch
-                                                id="timerMode"
-                                                checked={!!currentSettings.timerMode}
-                                                onCheckedChange={() => handleVariantToggle('timerMode')}
-                                                disabled={!isHost}
-                                            />
-                                        </div>
-                                        {currentSettings.timerMode && (
-                                            <div className="grid gap-2 w-full">
-                                                <div className="flex justify-between items-center">
-                                                    <Label htmlFor="roundTimer" className="text-sm">
-                                                        {t('roundTimerLabel')}
-                                                    </Label>
-                                                    <span className="w-12 text-center font-bold text-lg text-primary">
-                                                        {currentSettings.roundTimer}s
-                                                    </span>
-                                                </div>
-                                                <Slider
-                                                    id="roundTimer"
-                                                    disabled={!isHost}
-                                                    value={[currentSettings.roundTimer ?? 60]}
-                                                    onValueChange={(value: any) => handleSettingsChange('roundTimer', value[0])}
-                                                    onValueCommit={(value: any) => handleSettingsCommit('roundTimer', value[0])}
-                                                    max={120} min={15} step={5}
-                                                />
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             </div>
