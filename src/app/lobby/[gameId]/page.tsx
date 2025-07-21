@@ -135,11 +135,11 @@ export default function LobbyPage() {
         })
     }
 
-    const handleSettingsChange = (key: keyof GameSettings, value: number) => {
+    const handleSettingsChange = (key: keyof GameSettings, value: number | boolean) => {
         setCurrentSettings((prev: any) => prev ? { ...prev, [key]: value } : null);
     }
     
-    const handleSettingsCommit = async (key: keyof GameSettings, value: number) => {
+    const handleSettingsCommit = async (key: keyof GameSettings, value: number | boolean) => {
         if (!game) return;
         try {
             await updateGameSettings(game.id, { [key]: value });
@@ -201,10 +201,10 @@ export default function LobbyPage() {
         }
     }
 
-    const handleVariantToggle = async (key: 'noNewCardsMode' | 'storytellerSeesAll') => {
+    const handleVariantToggle = async (key: 'noNewCardsMode' | 'storytellerSeesAll' | 'timerMode') => {
         if (!currentSettings || !game) return;
 
-        const isChecking = !currentSettings[key];
+        const isChecking = !currentSettings[key as keyof GameSettings];
         const newSettings = { ...currentSettings, [key]: isChecking };
     
         if (key === 'noNewCardsMode' && isChecking && game.players.length > 6) {
@@ -428,6 +428,44 @@ export default function LobbyPage() {
                                             disabled={!isHost}
                                         />
                                     </div>
+                                    <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div>
+                                            <Label htmlFor="timerMode" className="font-medium">
+                                                {t('timerModeLabel')}
+                                            </Label>
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('timerModeDescription')}
+                                            </p>
+                                        </div>
+                                        <Checkbox
+                                            id="timerMode"
+                                            checked={!!currentSettings.timerMode}
+                                            onCheckedChange={() => handleVariantToggle('timerMode')}
+                                            disabled={!isHost}
+                                        />
+                                    </div>
+                                     {currentSettings.timerMode && (
+                                        <div className="flex items-center gap-4 pl-3">
+                                            <div className="grid gap-2 w-full">
+                                                <div className="flex justify-between items-center">
+                                                    <Label htmlFor="round-duration">
+                                                        {t('roundDurationLabel')}
+                                                    </Label>
+                                                    <span className="w-12 text-center font-bold text-lg text-primary">
+                                                        {currentSettings.roundDuration || 60}s
+                                                    </span>
+                                                </div>
+                                                <Slider
+                                                    id="round-duration"
+                                                    disabled={!isHost}
+                                                    value={[currentSettings.roundDuration || 60]}
+                                                    onValueChange={(value) => handleSettingsChange('roundDuration', value[0])}
+                                                    onValueCommit={(value) => handleSettingsCommit('roundDuration', value[0])}
+                                                    max={120} min={30} step={5}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 

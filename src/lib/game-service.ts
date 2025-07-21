@@ -65,6 +65,8 @@ export async function createGame(host: Player): Promise<string> {
             useRoundsAsStoryteller: false,
             noNewCardsMode: false,
             storytellerSeesAll: true,
+            timerMode: false,
+            roundDuration: 60,
         },
         deck: [],
         expireAt: admin.firestore.Timestamp.fromDate(expirationDate),
@@ -199,6 +201,7 @@ export async function startGame(gameId: string): Promise<void> {
                 votes: [],
                 readyForNextRound: [],
                 roundPoints: {},
+                roundEndTime: null,
             });
         });
     } catch (error) {
@@ -250,7 +253,7 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
             if (!gameSnap.exists) throw new Error("Game not found.");
             
             const gameData = gameSnap.data() as Game;
-            const { players } = gameData;
+            const { players, settings } = gameData;
             
             // Remove the card from the storyteller's hand
             const updatedPlayers = players.map(p => {
@@ -262,13 +265,21 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
             });
 
             const submittedCard: SubmittedCard = { playerId: storytellerId, card };
-            
-            transaction.update(gameRef, {
+
+            const updates: { [key: string]: any } = {
                 prompt: prompt,
                 submittedCards: admin.firestore.FieldValue.arrayUnion(submittedCard),
                 roundState: 'PLAYER_SUBMISSIONS',
                 players: updatedPlayers,
-            });
+            };
+
+            // If timer mode is on, set the end time for the round
+            if (settings?.timerMode) {
+                const durationInSeconds = settings.roundDuration || 60;
+                updates.roundEndTime = new Date(Date.now() + durationInSeconds * 1000).toISOString();
+            }
+            
+            transaction.update(gameRef, updates);
         });
     } catch (error) {
         console.error("Error submitting prompt:", error);
@@ -312,6 +323,7 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
             // If all players have submitted, move to voting phase
             if (updatedSubmittedCards.length === gameData.players.length) {
                 updates.roundState = 'VOTING';
+                updates.roundEndTime = null; // Clear timer when moving to voting
             }
 
             transaction.update(gameRef, updates);
@@ -506,6 +518,7 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
             if (game.roundState === 'PLAYER_SUBMISSIONS') {
                 if (submittedCards.length === remainingPlayersRaw.length) {
                     updates.roundState = 'VOTING';
+                    updates.roundEndTime = null;
                 }
             } else if (game.roundState === 'VOTING') {
                 if (votes.length === remainingNonStorytellers.length) {
@@ -610,6 +623,7 @@ export async function advanceToNextRound(transaction: adminTypes.firestore.Trans
         readyForNextRound: [],
         currentRound: currentRound + 1,
         roundPoints: {},
+        roundEndTime: null,
     });
 }
 

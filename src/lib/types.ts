@@ -35,6 +35,8 @@ export type GameSettings = {
   useRoundsAsStoryteller: boolean;
   noNewCardsMode: boolean;
   storytellerSeesAll?: boolean;
+  timerMode?: boolean;
+  roundDuration?: number;
 };
 
 export type Game = {
@@ -53,5 +55,6 @@ export type Game = {
     readyForNextRound?: string[];
     deck?: string[]; // Array of card IDs remaining in the deck
     currentRound?: number;
+    roundEndTime?: string | null;
     expireAt?: any; // Field for Firestore TTL policy
 };

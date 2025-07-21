@@ -3,10 +3,12 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { onSnapshot, doc } from 'firebase/firestore';
+import { motion } from 'framer-motion';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
+import { RoundTimer } from '@/components/game/round-timer';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star, Bot } from 'lucide-react';
@@ -57,6 +59,27 @@ export default function GamePage() {
   const { t } = useLanguage();
   const { toast } = useToast();
 
+  const currentPlayer = useMemo(() => game?.players.find((p: any) => p.id === user?.uid), [game, user]);
+  const hand = useMemo(() => currentPlayer?.hand || [], [currentPlayer]);
+
+  const handleTimeUp = useCallback(async () => {
+    if (!game || !user || !currentPlayer) return;
+    
+    // Check if the current player (who is not the storyteller) has already submitted a card.
+    const hasSubmitted = game.submittedCards?.some(sc => sc.playerId === user.uid);
+    const isStoryteller = currentPlayer.isStoryteller;
+  
+    if (game.roundState === 'PLAYER_SUBMISSIONS' && !isStoryteller && !hasSubmitted && hand.length > 0) {
+      const randomCard = hand[Math.floor(Math.random() * hand.length)];
+      try {
+        await submitPlayerCard(gameId, user.uid, randomCard);
+        toast({ description: 'Time is up! A random card was submitted for you.' });
+      } catch (error) {
+        console.error("Error auto-submitting card:", error);
+      }
+    }
+  }, [game, user, currentPlayer, hand, gameId, toast]);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
         setUser(currentUser);
@@ -74,9 +97,6 @@ export default function GamePage() {
         setTableViewMode(storedMode as 'carousel' | 'scroll' | 'grid');
     }
   }, []);
-
-  const currentPlayer = useMemo(() => game?.players.find((p: any) => p.id === user?.uid), [game, user]);
-  const hand = useMemo(() => currentPlayer?.hand || [], [currentPlayer]);
 
   useEffect(() => {
     if (!gameId || !user) return;
@@ -460,7 +480,12 @@ export default function GamePage() {
                 </CardHeader>
                 <CardContent className="space-y-3 p-2">
                     {playersWithRank.map((player) => (
-                        <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                         <motion.div 
+                            key={player.id} 
+                            layout="position" 
+                            transition={{ duration: 0.5, type: 'spring' }}
+                            className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
+                        >
                             <div className="flex items-center gap-4">
                                 <span className={cn(
                                     "font-bold w-8 text-center text-[clamp(1rem,1.5vw,1.25rem)]",
@@ -479,7 +504,7 @@ export default function GamePage() {
                                 <Star className="h-5 w-5 text-yellow-500" />
                                 <span>{player.score}</span>
                             </div>
-                        </div>
+                        </motion.div>
                     ))}
                 </CardContent>
             </UICard>
@@ -528,6 +553,9 @@ export default function GamePage() {
                 </Button>
             </div>
             <div className="flex flex-col items-center justify-center gap-2">
+                 {game.settings?.timerMode && game.roundEndTime && (
+                    <RoundTimer endTime={game.roundEndTime} onTimeUp={handleTimeUp} />
+                )}
                 <div className="flex h-10 items-center justify-center gap-1 rounded-lg border bg-muted px-2">
                     <p className="hidden md:inline text-xs font-medium text-muted-foreground">{t('gameCodeLabel')}</p>
                     <p className="font-bold tracking-widest text-foreground px-2 text-[clamp(1rem,2vw,1.25rem)]">
