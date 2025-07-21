@@ -448,20 +448,19 @@ export default function LobbyPage() {
                     )}
 
                     <div className="flex flex-col gap-2 mt-4">
-                        <div className="hidden">
-                            {isHost && (
-                                <div>
-                                    <Button
-                                        variant="secondary"
-                                        onClick={handleAddBot}
-                                        disabled={isAddingBot || game.players.length >= 12}
-                                    >
-                                        {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
-                                        {t('addBotButton')}
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
+                        {isHost && (
+                            <div className="flex items-center justify-center">
+                                <Button
+                                    variant="secondary"
+                                    onClick={handleAddBot}
+                                    disabled={isAddingBot || game.players.length >= 12}
+                                    className="w-full max-w-xs"
+                                >
+                                    {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
+                                    {t('addBotButton')}
+                                </Button>
+                            </div>
+                        )}
                         {isHost && (
                             <Button 
                                 onClick={handleStartGame} 
