@@ -1,3 +1,4 @@
+
 'use client';
 import type { Player, SubmittedCard, Vote, Game } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -5,6 +6,7 @@ import { Crown, CheckCircle, BookOpen, FastForward, Pencil, Star } from 'lucide-
 import { useLanguage } from '@/context/language-context';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 
 export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound, currentUserId, onEditName, roundPoints, roundState }: { 
     players: Player[]; 
@@ -21,9 +23,9 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
   const { t } = useLanguage();
 
     const sortedPlayers = useMemo(() => {
-        // Create a stable sort based on entry order (or another stable property if available)
-        // For now, we assume the players array from Firestore is in a stable order.
-        return [...players];
+        // Create a copy of the players array to avoid mutating the original prop.
+        // Sort by score in descending order.
+        return [...players].sort((a, b) => b.score - a.score);
     }, [players]);
 
   return (
@@ -41,7 +43,12 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
             const showPointsGained = roundState === 'REVEAL' && pointsGained > 0;
 
             return (
-              <div key={player.id} className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto">
+              <motion.div 
+                key={player.id} 
+                layout="position" 
+                transition={{ duration: 0.5, type: 'spring' }}
+                className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto"
+              >
                 <Avatar className="size-[clamp(2rem,4vw,3rem)] border border-ring">
                   <AvatarImage src={player.avatar} />
                   <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
@@ -95,7 +102,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                     </div>
                   )}
                 </div>
-              </div>
+              </motion.div>
             )
           })}
         </div>
