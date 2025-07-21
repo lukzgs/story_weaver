@@ -7,7 +7,6 @@ import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
-import { RoundTimer } from '@/components/game/round-timer';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star, Bot } from 'lucide-react';
@@ -78,26 +77,6 @@ export default function GamePage() {
 
   const currentPlayer = useMemo(() => game?.players.find((p: any) => p.id === user?.uid), [game, user]);
   const hand = useMemo(() => currentPlayer?.hand || [], [currentPlayer]);
-
-  const handleTimeout = useCallback(async () => {
-    if (!gameId || !user || !currentPlayer || !hand.length || game?.roundState === 'VOTING' || game?.roundState === 'REVEAL') {
-      return;
-    }
-
-    const hasSubmitted = game.submittedCards?.some(c => c.playerId === user.uid);
-    if (hasSubmitted || currentPlayer.isStoryteller) return;
-
-    const randomCard = hand[Math.floor(Math.random() * hand.length)];
-    try {
-      await submitPlayerCard(gameId, user.uid, randomCard);
-      toast({
-        title: t('timeUpTitle'),
-        description: t('timeUpCardSubmitted'),
-      });
-    } catch (error) {
-      console.error("Error submitting card on timeout:", error);
-    }
-  }, [gameId, user, currentPlayer, hand, game, toast, t]);
 
   useEffect(() => {
     if (!gameId || !user) return;
@@ -571,12 +550,6 @@ export default function GamePage() {
             </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-[clamp(1rem,2vw,2rem)]">
-            {game.settings?.timerMode && (game.roundState === 'PLAYER_SUBMISSIONS' || game.roundState === 'STORYTELLER_PROMPT') && (
-                <RoundTimer 
-                    roundEndTime={game.roundEndTime}
-                    onTimeout={handleTimeout}
-                />
-            )}
             <GameTable 
               gameId={gameId}
               storyteller={storyteller}
