@@ -1,12 +1,13 @@
 
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { onSnapshot, doc } from 'firebase/firestore';
 import { Scoreboard } from '@/components/game/scoreboard';
 import { GameTable } from '@/components/game/game-table';
 import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
+import { RoundTimer } from '@/components/game/round-timer';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star, Bot } from 'lucide-react';
@@ -15,7 +16,7 @@ import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
-import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame } from '@/lib/game-service';
+import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame, submitPlayerCard } from '@/lib/game-service';
 import { botSubmitCard, botVote, botReadyUp } from '@/lib/bot-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
@@ -74,6 +75,29 @@ export default function GamePage() {
         setTableViewMode(storedMode as 'carousel' | 'scroll' | 'grid');
     }
   }, []);
+
+  const currentPlayer = useMemo(() => game?.players.find((p: any) => p.id === user?.uid), [game, user]);
+  const hand = useMemo(() => currentPlayer?.hand || [], [currentPlayer]);
+
+  const handleTimeout = useCallback(async () => {
+    if (!gameId || !user || !currentPlayer || !hand.length || game?.roundState === 'VOTING' || game?.roundState === 'REVEAL') {
+      return;
+    }
+
+    const hasSubmitted = game.submittedCards?.some(c => c.playerId === user.uid);
+    if (hasSubmitted || currentPlayer.isStoryteller) return;
+
+    const randomCard = hand[Math.floor(Math.random() * hand.length)];
+    try {
+      await submitPlayerCard(gameId, user.uid, randomCard);
+      toast({
+        title: t('timeUpTitle'),
+        description: t('timeUpCardSubmitted'),
+      });
+    } catch (error) {
+      console.error("Error submitting card on timeout:", error);
+    }
+  }, [gameId, user, currentPlayer, hand, game, toast, t]);
 
   useEffect(() => {
     if (!gameId || !user) return;
@@ -161,10 +185,8 @@ export default function GamePage() {
 
 
   const storyteller = game?.players.find((p: any) => p.isStoryteller);
-  const currentPlayer = game?.players.find((p: any) => p.id === user?.uid);
   const amIPlayer = !!currentPlayer;
   const amIHost = user?.uid === game?.hostId;
-  const hand = currentPlayer?.hand || [];
   
   const handleLeaveGame = async () => {
     if (!user) return;
@@ -549,6 +571,12 @@ export default function GamePage() {
             </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-[clamp(1rem,2vw,2rem)]">
+            {game.settings?.timerMode && (game.roundState === 'PLAYER_SUBMISSIONS' || game.roundState === 'STORYTELLER_PROMPT') && (
+                <RoundTimer 
+                    roundEndTime={game.roundEndTime}
+                    onTimeout={handleTimeout}
+                />
+            )}
             <GameTable 
               gameId={gameId}
               storyteller={storyteller}
@@ -622,7 +650,7 @@ export default function GamePage() {
               onNavigate={hand.length > 0 ? handleNavigateHandView : handleNavigateTableView}
             />
         </div>
-         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
+         <div className="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
             <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleBotAction('submit')} disabled={isBotActionLoading}>
                     <Bot className="mr-2" /> {t('botSubmitCardButton')}
