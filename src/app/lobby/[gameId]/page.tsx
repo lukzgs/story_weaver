@@ -439,7 +439,7 @@ export default function LobbyPage() {
                     </Card>
                 </div>
                 
-                <Card className="flex flex-col w-full md:w-[40%] lg:w-[35%] shadow-xl md:order-1 self-stretch">
+                <Card className="flex flex-col w-full md:w-[40%] lg:w-[35%] shadow-xl md:order-1">
                     <CardHeader>
                         <CardTitle className="flex items-center text-2xl font-headline">
                             <Users className="mr-2 h-6 w-6 text-primary"/>
