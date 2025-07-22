@@ -266,7 +266,7 @@ export default function LobbyPage() {
                 <GlobalHeaderSettings />
             </header>
 
-            <div className="flex flex-col md:flex-row gap-8 w-full max-w-6xl mt-20 md:mt-0">
+            <div className="flex flex-col md:flex-row md:items-start gap-8 w-full max-w-6xl mt-20 md:mt-0">
                 <Card className="w-full md:w-[60%] lg:w-[65%] shadow-2xl md:order-2">
                     <CardHeader>
                         <CardTitle className="text-center text-4xl font-headline text-primary">{t('lobbyTitle')}</CardTitle>
