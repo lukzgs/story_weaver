@@ -65,8 +65,6 @@ export async function createGame(host: Player): Promise<string> {
             useRoundsAsStoryteller: false,
             noNewCardsMode: false,
             storytellerSeesAll: true,
-            timerMode: false,
-            roundDuration: 60,
         },
         deck: [],
         expireAt: admin.firestore.Timestamp.fromDate(expirationDate),
@@ -253,7 +251,7 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
             if (!gameSnap.exists) throw new Error("Game not found.");
             
             const gameData = gameSnap.data() as Game;
-            const { players, settings } = gameData;
+            const { players } = gameData;
             
             // Remove the card from the storyteller's hand
             const updatedPlayers = players.map(p => {
@@ -272,12 +270,6 @@ export async function submitPrompt(gameId: string, storytellerId: string, prompt
                 roundState: 'PLAYER_SUBMISSIONS',
                 players: updatedPlayers,
             };
-
-            // If timer mode is on, set the end time for the round
-            if (settings?.timerMode) {
-                const durationInSeconds = settings.roundDuration || 60;
-                updates.roundEndTime = new Date(Date.now() + durationInSeconds * 1000).toISOString();
-            }
             
             transaction.update(gameRef, updates);
         });
@@ -724,7 +716,3 @@ export async function updatePlayerName(gameId: string, playerId: string, newName
         throw error instanceof Error ? error : new Error("Could not update player name.");
     }
 }
-
-
-
-    

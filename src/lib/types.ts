@@ -35,8 +35,6 @@ export type GameSettings = {
   useRoundsAsStoryteller: boolean;
   noNewCardsMode: boolean;
   storytellerSeesAll?: boolean;
-  timerMode?: boolean;
-  roundDuration?: number;
 };
 
 export type Game = {
