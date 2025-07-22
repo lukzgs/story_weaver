@@ -9,7 +9,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Crown, Copy, Play } from 'lucide-react';
+import { Loader2, Users, Crown, Copy, Play, ArrowLeft } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -260,7 +260,9 @@ export default function LobbyPage() {
         <main className="relative flex min-h-screen w-full flex-col items-center bg-background p-4 font-body md:justify-center md:gap-8 md:p-8">
             <header className="absolute top-4 left-4 right-4 flex justify-between items-center">
                 <Button variant="outline" size="sm" onClick={() => setIsLeaveConfirmOpen(true)}>
-                    {t('leaveLobbyButton')}
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    <span className="hidden md:inline">{t('leaveLobbyButton')}</span>
+                    <span className="md:hidden sr-only">{t('leaveLobbyButton')}</span>
                 </Button>
                 <GlobalHeaderSettings />
             </header>
