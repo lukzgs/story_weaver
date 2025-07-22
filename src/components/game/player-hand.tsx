@@ -36,7 +36,7 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
           <div
             key={card.id}
             className={cn(
-                "w-[clamp(80px,12vw,160px)] transition-transform duration-300 cursor-pointer", // Max width reduced for better tablet view
+                "w-[clamp(80px,10vw,140px)] transition-transform duration-300 cursor-pointer",
                 !disabled && "hover:-translate-y-4",
                 isDimmed && "opacity-70"
             )}

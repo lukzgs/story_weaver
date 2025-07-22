@@ -285,7 +285,7 @@ export default function LobbyPage() {
             </header>
 
             <div className="flex flex-col md:flex-row gap-8 w-full max-w-6xl mt-20 md:mt-0">
-                <Card className="w-full flex-1 shadow-2xl md:order-1">
+                <Card className="w-full md:w-[60%] lg:w-[65%] shadow-2xl md:order-2">
                     <CardHeader>
                         <CardTitle className="text-center text-4xl font-headline text-primary">{t('lobbyTitle')}</CardTitle>
                         <CardDescription className="text-center text-lg">
@@ -494,7 +494,7 @@ export default function LobbyPage() {
                     </CardContent>
                 </Card>
 
-                <Card className="w-full md:w-80 shadow-xl md:order-2">
+                <Card className="w-full md:w-[40%] lg:w-[35%] shadow-xl md:order-1">
                     <CardHeader>
                         <CardTitle className="flex items-center text-2xl font-headline">
                             <Users className="mr-2 h-6 w-6 text-primary"/>
