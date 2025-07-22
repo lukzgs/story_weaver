@@ -16,7 +16,7 @@ import { Slider } from '@/components/ui/slider';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
-import { updateGameSettings, startGame, leaveGame } from '@/lib/game-service';
+import { updateGameSettings, startGame, leaveGame, addBot } from '@/lib/game-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
@@ -37,6 +37,7 @@ export default function LobbyPage() {
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
+    const [isAddingBot, setIsAddingBot] = useState(false);
     const router = useRouter();
     const params = useParams();
     const gameId = params?.gameId as string;
@@ -475,14 +476,14 @@ export default function LobbyPage() {
                     </CardContent>
                 </Card>
 
-                <Card className="w-full md:w-[40%] lg:w-[35%] shadow-xl md:order-1">
+                <Card className="flex flex-col w-full md:w-[40%] lg:w-[35%] shadow-xl md:order-1">
                     <CardHeader>
                         <CardTitle className="flex items-center text-2xl font-headline">
                             <Users className="mr-2 h-6 w-6 text-primary"/>
                             {t('players')} ({game.players.length})
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3">
+                    <CardContent className="space-y-3 flex-1 overflow-y-auto">
                         {game.players.map((player: any) => (
                             <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
                                 <Avatar className="h-9 w-9 border border-ring">
@@ -519,5 +520,3 @@ export default function LobbyPage() {
         </main>
     );
 }
-
-    
