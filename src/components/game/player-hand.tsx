@@ -30,13 +30,13 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
     <div className="w-full pb-4">
       <p className="text-center font-headline mb-2 text-foreground/80 text-[clamp(1.125rem,2vw,1.25rem)]">{t('yourHand')}</p>
       
-      {/* Desktop View */}
+      {/* Desktop & Tablet View */}
       <div className="hidden md:flex justify-center items-end gap-[1vw] h-auto">
         {cards.map((card) => (
           <div
             key={card.id}
             className={cn(
-                "w-[clamp(80px,12vw,200px)] transition-transform duration-300 cursor-pointer",
+                "w-[clamp(80px,12vw,160px)] transition-transform duration-300 cursor-pointer", // Max width reduced for better tablet view
                 !disabled && "hover:-translate-y-4",
                 isDimmed && "opacity-70"
             )}
@@ -52,10 +52,10 @@ export function PlayerHand({ cards, selectedCard, onSelectCard, onViewCard, disa
 
       {/* Mobile Carousel View */}
       <div className="md:hidden flex justify-center">
-        <Carousel className="w-full max-w-sm" opts={{ loop: true }}>
+        <Carousel className="w-full max-w-xs" opts={{ loop: true }}>
           <CarouselContent className="-ml-1">
             {cards.map((card) => (
-              <CarouselItem key={card.id} className="pl-1 basis-1/2">
+              <CarouselItem key={card.id} className="pl-1 basis-1/2 sm:basis-1/3">
                 <div className="p-1">
                   <div
                     onClick={() => handleCardClick(card)}
