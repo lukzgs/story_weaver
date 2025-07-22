@@ -11,14 +11,13 @@ import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import { RoundTimer } from '@/components/game/round-timer';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star, Bot } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star } from 'lucide-react';
 import { GameHeaderSettings } from '@/components/game/game-header-settings';
 import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
 import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame, submitPlayerCard } from '@/lib/game-service';
-import { botSubmitCard, botVote, botReadyUp } from '@/lib/bot-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -54,7 +53,6 @@ export default function GamePage() {
   const [tableViewMode, setTableViewMode] = useState<'carousel' | 'scroll' | 'grid'>('carousel');
   const [isCreatingNewGame, setIsCreatingNewGame] = useState(false);
   const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
-  const [isBotActionLoading, setIsBotActionLoading] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -402,35 +400,6 @@ export default function GamePage() {
       setViewingCard(orderedSubmittedCards[nextIdx].card);
   };
 
-  const handleBotAction = async (action: 'submit' | 'vote' | 'ready') => {
-    if (!gameId) return;
-    setIsBotActionLoading(true);
-    try {
-        if (action === 'submit') {
-            await botSubmitCard(gameId);
-        } else if (action === 'vote') {
-            await botVote(gameId);
-        } else if (action === 'ready') {
-            await botReadyUp(gameId);
-        }
-    } catch (error) {
-        console.error(`Error with bot ${action}:`, error);
-        let errorMessage = t('testError');
-        if (error instanceof Error) {
-            if (action === 'submit') errorMessage = t('botSubmitError');
-            if (action === 'vote') errorMessage = t('botVoteError');
-            if (action === 'ready') errorMessage = t('botReadyError');
-        }
-        toast({
-            variant: 'destructive',
-            title: t('errorTitle'),
-            description: errorMessage,
-        });
-    } finally {
-        setIsBotActionLoading(false);
-    }
-  };
-
   if (!game || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -650,19 +619,6 @@ export default function GamePage() {
               cardList={hand.length > 0 ? hand : orderedSubmittedCards.map(sc => sc.card)}
               onNavigate={hand.length > 0 ? handleNavigateHandView : handleNavigateTableView}
             />
-        </div>
-         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex-col md:flex-row gap-2 p-2 bg-card/80 border rounded-lg backdrop-blur-sm shadow-lg">
-            <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => handleBotAction('submit')} disabled={isBotActionLoading}>
-                    <Bot className="mr-2" /> {t('botSubmitCardButton')}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => handleBotAction('vote')} disabled={isBotActionLoading}>
-                    <Bot className="mr-2" /> {t('botVoteButton')}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => handleBotAction('ready')} disabled={isBotActionLoading}>
-                    <Bot className="mr-2" /> {t('botNextRoundButton')}
-                </Button>
-            </div>
         </div>
       </main>
       

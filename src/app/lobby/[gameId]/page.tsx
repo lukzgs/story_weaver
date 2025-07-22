@@ -17,7 +17,6 @@ import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { updateGameSettings, startGame, leaveGame } from '@/lib/game-service';
-import { addBot } from '@/lib/bot-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
@@ -38,7 +37,6 @@ export default function LobbyPage() {
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
-    const [isAddingBot, setIsAddingBot] = useState(false);
     const router = useRouter();
     const params = useParams();
     const gameId = params?.gameId as string;
@@ -244,23 +242,6 @@ export default function LobbyPage() {
                 description: t('updateSettingsError'),
             });
             setCurrentSettings(currentSettings);
-        }
-    };
-
-    const handleAddBot = async () => {
-        if (!game) return;
-        setIsAddingBot(true);
-        try {
-            await addBot(game.id);
-        } catch (error) {
-            console.error("Error adding bot:", error);
-            toast({
-                variant: 'destructive',
-                title: t('errorTitle'),
-                description: error instanceof Error ? error.message : t('addBotError'),
-            });
-        } finally {
-            setIsAddingBot(false);
         }
     };
 
@@ -516,19 +497,6 @@ export default function LobbyPage() {
                                 </div>
                             </div>
                         ))}
-                         {isHost && (
-                            <div className="pt-2">
-                                <Button
-                                    variant="secondary"
-                                    onClick={handleAddBot}
-                                    disabled={isAddingBot || game.players.length >= 12}
-                                    className="w-full"
-                                >
-                                    {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
-                                    {t('addBotButton')}
-                                </Button>
-                            </div>
-                        )}
                     </CardContent>
                 </Card>
             </div>
