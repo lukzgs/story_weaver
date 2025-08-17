@@ -15,6 +15,7 @@ const translations = {
     joinCodePlaceholder: 'Enter code...',
     joinGameButton: 'Join Game',
     joiningGameButton: 'Joining...',
+    joinLobbyButton: 'Join Lobby',
     leaveLobbyButton: 'Leave Lobby',
     lobbyTitle: 'Game Lobby',
     lobbyDescription: 'Waiting for players to join...',
@@ -135,6 +136,10 @@ const translations = {
     leaveLobbyConfirmTitle: "Leave Lobby?",
     leaveLobbyConfirmDescription: "Are you sure you want to leave the lobby?",
     leaveButton: "Leave",
+    signInWithGoogle: 'Sign in with Google',
+    addBotButton: 'Add Bot',
+    whatIsYourName: 'What is your name?',
+    enterYourNameToJoin: 'To join the game, please enter your name below.',
   },
   pt: {
     or: 'OU',
@@ -151,6 +156,7 @@ const translations = {
     joinCodePlaceholder: 'Digite o código...',
     joinGameButton: 'Entrar no Jogo',
     joiningGameButton: 'Entrando...',
+    joinLobbyButton: 'Entrar no Lobby',
     leaveLobbyButton: 'Sair do Lobby',
     lobbyTitle: 'Lobby do Jogo',
     lobbyDescription: 'Aguardando jogadores entrarem...',
@@ -271,6 +277,10 @@ const translations = {
     leaveLobbyConfirmTitle: "Sair do Lobby?",
     leaveLobbyConfirmDescription: "Você tem certeza que quer sair do lobby?",
     leaveButton: "Sair",
+    signInWithGoogle: 'Entrar com Google',
+    addBotButton: 'Adicionar Bot',
+    whatIsYourName: 'Qual é o seu nome?',
+    enterYourNameToJoin: 'Para entrar no jogo, por favor digite seu nome abaixo.',
   },
 };
 

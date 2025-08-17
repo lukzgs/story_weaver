@@ -16,7 +16,7 @@ import { Slider } from '@/components/ui/slider';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
-import { updateGameSettings, startGame, leaveGame } from '@/lib/game-service';
+import { updateGameSettings, startGame, leaveGame, joinGame } from '@/lib/game-service';
 import { addBot } from '@/lib/bot-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { GlobalHeaderSettings } from '@/components/game/global-header-settings';
 
 export default function LobbyPage() {
@@ -39,6 +48,9 @@ export default function LobbyPage() {
     const [isStarting, setIsStarting] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
     const [isAddingBot, setIsAddingBot] = useState(false);
+    const [showJoinModal, setShowJoinModal] = useState(false);
+    const [playerName, setPlayerName] = useState('');
+    const [isJoining, setIsJoining] = useState(false);
     const router = useRouter();
     const params = useParams();
     const gameId = params?.gameId as string;
@@ -46,6 +58,11 @@ export default function LobbyPage() {
     const { toast } = useToast();
 
     useEffect(() => {
+        const storedName = localStorage.getItem('story-weaver-playerName');
+        if (storedName) {
+            setPlayerName(storedName);
+        }
+
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             if (currentUser) {
                 setUser(currentUser);
@@ -71,7 +88,15 @@ export default function LobbyPage() {
 
                 if (gameData.status === 'playing') {
                     router.replace(`/game/${gameId}`);
+                    return;
                 }
+
+                const isPlayer = gameData.players.some(p => p.id === user.uid);
+                const isSpectator = gameData.spectators?.some(s => s.id === user.uid);
+                if (!isPlayer && !isSpectator) {
+                    setShowJoinModal(true);
+                }
+
             } else {
                 toast({
                     variant: 'destructive',
@@ -94,6 +119,34 @@ export default function LobbyPage() {
         return () => unsubscribe();
 
     }, [gameId, user, router, t, toast, currentSettings]);
+
+    const handleConfirmJoin = async () => {
+        if (!playerName.trim() || !user) return;
+        
+        setIsJoining(true);
+        localStorage.setItem('story-weaver-playerName', playerName.trim());
+
+        const newPlayer: Player = {
+            id: user.uid,
+            name: playerName.trim(),
+            score: 0,
+        };
+
+        try {
+            await joinGame(gameId, newPlayer);
+            localStorage.setItem('story-weaver-activeGameId', gameId);
+            setShowJoinModal(false);
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: t('errorJoiningGameTitle'),
+                description: error.message || t('errorJoiningGameDescription'),
+            });
+            router.push('/');
+        } finally {
+            setIsJoining(false);
+        }
+    };
 
     const handleLeaveLobby = async () => {
         if (!user) return;
@@ -263,12 +316,39 @@ export default function LobbyPage() {
         }
     };
 
-    if (!game || !user || !currentSettings) {
+    if (!game || !user || !currentSettings || showJoinModal) {
         return (
-            <div className="flex h-screen w-full items-center justify-center bg-background">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="ml-4 text-lg">{t('joiningLobby')}</p>
-            </div>
+            <>
+                <div className="flex h-screen w-full items-center justify-center bg-background">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="ml-4 text-lg">{t('joiningLobby')}</p>
+                </div>
+                <Dialog open={showJoinModal} onOpenChange={(isOpen) => !isOpen && router.push('/')}>
+                    <DialogContent className="dialog-center-main" onInteractOutside={(e) => e.preventDefault()}>
+                        <DialogHeader>
+                            <DialogTitle>{t('whatIsYourName')}</DialogTitle>
+                            <DialogDescription>
+                                {t('enterYourNameToJoin')}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <Input
+                                id="name"
+                                value={playerName}
+                                onChange={(e: any) => setPlayerName(e.target.value)}
+                                className="col-span-3"
+                                maxLength={12}
+                                placeholder={t('yourNamePlaceholder')}
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button onClick={handleConfirmJoin} disabled={isJoining || !playerName.trim()}>
+                                {isJoining ? <Loader2 className="animate-spin" /> : t('joinLobbyButton')}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </>
         );
     }
     
@@ -447,7 +527,7 @@ export default function LobbyPage() {
                                             disabled={isAddingBot || game.players.length >= 12}
                                         >
                                             {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
-                                            Adicionar Bot
+                                            {t('addBotButton')}
                                         </Button>
                                         <Button 
                                             onClick={handleStartGame} 
