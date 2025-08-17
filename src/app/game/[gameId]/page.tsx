@@ -10,14 +10,13 @@ import { PlayerHand } from '@/components/game/player-hand';
 import { CardViewerDialog } from '@/components/game/card-viewer-dialog';
 import type { Player, Card, Game, SubmittedCard } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star, Bot } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Eye, EyeOff, Star } from 'lucide-react';
 import { GameHeaderSettings } from '@/components/game/game-header-settings';
 import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
 import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame, submitPlayerCard } from '@/lib/game-service';
-import { botSubmitCard, botVote, botReadyUp } from '@/lib/bot-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -53,7 +52,6 @@ export default function GamePage() {
   const [tableViewMode, setTableViewMode] = useState<'carousel' | 'scroll' | 'grid'>('carousel');
   const [isCreatingNewGame, setIsCreatingNewGame] = useState(false);
   const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
-  const [isBotActionLoading, setIsBotActionLoading] = useState(false);
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -166,7 +164,6 @@ export default function GamePage() {
 
   const storyteller = game?.players.find((p: any) => p.isStoryteller);
   const amIPlayer = !!currentPlayer;
-  const amIHost = user?.uid === game?.hostId;
   
   const handleLeaveGame = async () => {
     if (!user) return;
@@ -383,23 +380,6 @@ export default function GamePage() {
       setViewingCard(orderedSubmittedCards[nextIdx].card);
   };
 
-  const handleBotAction = async (action: 'submit' | 'vote' | 'ready') => {
-    if (!gameId) return;
-    setIsBotActionLoading(true);
-    try {
-        switch (action) {
-            case 'submit': await botSubmitCard(gameId); break;
-            case 'vote': await botVote(gameId); break;
-            case 'ready': await botReadyUp(gameId); break;
-        }
-    } catch (error) {
-        console.error(`Error performing bot action (${action}):`, error);
-        toast({ variant: 'destructive', title: t('errorTitle'), description: `Bot action failed.` });
-    } finally {
-        setIsBotActionLoading(false);
-    }
-  };
-
   if (!game || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -544,31 +524,6 @@ export default function GamePage() {
             </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-[clamp(1rem,2vw,2rem)]">
-            {amIHost && (
-                <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
-                    <Button 
-                        size="sm"
-                        onClick={() => handleBotAction('submit')}
-                        disabled={isBotActionLoading || (game.roundState !== 'STORYTELLER_PROMPT' && game.roundState !== 'PLAYER_SUBMISSIONS')}
-                    >
-                        <Bot className="mr-2" /> Bot Submit
-                    </Button>
-                    <Button 
-                        size="sm"
-                        onClick={() => handleBotAction('vote')}
-                        disabled={isBotActionLoading || game.roundState !== 'VOTING'}
-                    >
-                        <Bot className="mr-2" /> Bot Vote
-                    </Button>
-                    <Button 
-                        size="sm"
-                        onClick={() => handleBotAction('ready')}
-                        disabled={isBotActionLoading || game.roundState !== 'REVEAL'}
-                    >
-                        <Bot className="mr-2" /> Bot Ready
-                    </Button>
-                </div>
-            )}
             <GameTable 
               gameId={gameId}
               storyteller={storyteller}

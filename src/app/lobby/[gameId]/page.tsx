@@ -9,7 +9,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Crown, Copy, Play, ArrowLeft, Bot } from 'lucide-react';
+import { Loader2, Users, Crown, Copy, Play, ArrowLeft } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -17,7 +17,6 @@ import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { updateGameSettings, startGame, leaveGame, joinGame } from '@/lib/game-service';
-import { addBot } from '@/lib/bot-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
@@ -47,7 +46,6 @@ export default function LobbyPage() {
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
-    const [isAddingBot, setIsAddingBot] = useState(false);
     const [showJoinModal, setShowJoinModal] = useState(false);
     const [playerName, setPlayerName] = useState('');
     const [isJoining, setIsJoining] = useState(false);
@@ -161,22 +159,6 @@ export default function LobbyPage() {
                 title: t('errorTitle'),
                 description: t('leaveLobbyError'),
             });
-        }
-    };
-
-    const handleAddBot = async () => {
-        if (!game) return;
-        setIsAddingBot(true);
-        try {
-            await addBot(gameId);
-        } catch (error) {
-            toast({
-                variant: 'destructive',
-                title: t('errorTitle'),
-                description: error instanceof Error ? error.message : "Failed to add bot.",
-            });
-        } finally {
-            setIsAddingBot(false);
         }
     };
 
@@ -519,25 +501,14 @@ export default function LobbyPage() {
 
                             <div className="flex flex-col gap-2 mt-4">
                                 {isHost && (
-                                    <div className="flex flex-col sm:flex-row gap-2">
-                                        <Button
-                                            variant="outline"
-                                            onClick={handleAddBot}
-                                            className="w-full sm:w-auto"
-                                            disabled={isAddingBot || game.players.length >= 12}
-                                        >
-                                            {isAddingBot ? <Loader2 className="animate-spin" /> : <Bot />}
-                                            {t('addBotButton')}
-                                        </Button>
-                                        <Button 
-                                            onClick={handleStartGame} 
-                                            className="w-full flex-1 font-headline text-lg" 
-                                            disabled={isStarting || game.players.length < 3}
-                                        >
-                                            {isStarting ? <Loader2 className="animate-spin" /> : <Play />}
-                                            {isStarting ? t('startingGameButton') : `${t('startGameButton')} (${game.players.length} ${t('playersCount')})`}
-                                        </Button>
-                                    </div>
+                                    <Button 
+                                        onClick={handleStartGame} 
+                                        className="w-full font-headline text-lg" 
+                                        disabled={isStarting || game.players.length < 3}
+                                    >
+                                        {isStarting ? <Loader2 className="animate-spin" /> : <Play />}
+                                        {isStarting ? t('startingGameButton') : `${t('startGameButton')} (${game.players.length} ${t('playersCount')})`}
+                                    </Button>
                                 )}
                             </div>
                             
