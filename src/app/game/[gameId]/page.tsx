@@ -16,7 +16,7 @@ import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
-import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame, submitPlayerCard } from '@/lib/game-service';
+import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame, submitPlayerCard, joinGame } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -52,6 +52,10 @@ export default function GamePage() {
   const [tableViewMode, setTableViewMode] = useState<'carousel' | 'scroll' | 'grid'>('carousel');
   const [isCreatingNewGame, setIsCreatingNewGame] = useState(false);
   const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
+  const [showSpectatorModal, setShowSpectatorModal] = useState(false);
+  const [spectatorName, setSpectatorName] = useState('');
+  const [isJoiningAsSpectator, setIsJoiningAsSpectator] = useState(false);
+
   const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -60,6 +64,10 @@ export default function GamePage() {
   const hand = useMemo(() => currentPlayer?.hand || [], [currentPlayer]);
 
   useEffect(() => {
+    const storedName = localStorage.getItem('story-weaver-playerName');
+    if (storedName) {
+        setSpectatorName(storedName);
+    }
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
         setUser(currentUser);
         if (!currentUser) {
@@ -123,8 +131,13 @@ export default function GamePage() {
 
             setGame(normalizedGame as Game);
 
+            const isPlayerInGame = gameData.players.some(p => p.id === user.uid);
             const isUserSpectator = gameData.spectators?.some((s: any) => s.id === user.uid) ?? false;
             setIsSpectator(isUserSpectator);
+
+            if (!isPlayerInGame && !isUserSpectator) {
+                setShowSpectatorModal(true);
+            }
             
         } else {
             toast({
@@ -335,6 +348,34 @@ export default function GamePage() {
     }
   };
 
+  const handleConfirmJoinAsSpectator = async () => {
+    if (!spectatorName.trim() || !user) return;
+    
+    setIsJoiningAsSpectator(true);
+    localStorage.setItem('story-weaver-playerName', spectatorName.trim());
+
+    const newSpectator: Player = {
+        id: user.uid,
+        name: spectatorName.trim(),
+        score: 0,
+    };
+
+    try {
+        await joinGame(gameId, newSpectator);
+        localStorage.setItem('story-weaver-activeGameId', gameId);
+        setShowSpectatorModal(false);
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: t('errorJoiningGameTitle'),
+            description: error.message || t('errorJoiningGameDescription'),
+        });
+        router.push('/');
+    } finally {
+        setIsJoiningAsSpectator(false);
+    }
+  };
+
   const handleNavigateHandSubmission = (direction: 'prev' | 'next') => {
     if (!cardForSubmission || !hand || hand.length === 0) return;
     const currentCardIndex = hand.findIndex((c: any) => c.id === cardForSubmission.id);
@@ -380,22 +421,42 @@ export default function GamePage() {
       setViewingCard(orderedSubmittedCards[nextIdx].card);
   };
 
-  if (!game || !user) {
+  if (!game || !user || (!amIPlayer && !isSpectator)) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <>
+        <div className="flex h-screen w-full items-center justify-center bg-background">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="ml-2">{t('enteringGameMessage')}</p>
+        </div>
+        <Dialog open={showSpectatorModal} onOpenChange={(isOpen) => !isOpen && router.push('/')}>
+            <DialogContent className="dialog-center-main" onInteractOutside={(e) => e.preventDefault()}>
+                <DialogHeader>
+                    <DialogTitle>{t('whatIsYourName')}</DialogTitle>
+                    <DialogDescription>
+                        {t('enterYourNameToSpectate')}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <Input
+                        id="name"
+                        value={spectatorName}
+                        onChange={(e: any) => setSpectatorName(e.target.value)}
+                        className="col-span-3"
+                        maxLength={12}
+                        placeholder={t('yourNamePlaceholder')}
+                    />
+                </div>
+                <DialogFooter>
+                    <Button onClick={handleConfirmJoinAsSpectator} disabled={isJoiningAsSpectator || !spectatorName.trim()}>
+                        {isJoiningAsSpectator ? <Loader2 className="animate-spin" /> : t('joinAsSpectatorButton')}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+      </>
     );
   }
 
-  if (!amIPlayer && !isSpectator) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="ml-2">{t('enteringGameMessage')}</p>
-      </div>
-    );
-  }
   
   if (game.status === 'finished') {
     const sortedPlayers = [...game.players].sort((a, b) => b.score - a.score);

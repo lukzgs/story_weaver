@@ -137,9 +137,10 @@ const translations = {
     leaveLobbyConfirmDescription: "Are you sure you want to leave the lobby?",
     leaveButton: "Leave",
     signInWithGoogle: 'Sign in with Google',
-    addBotButton: 'Add Bot',
     whatIsYourName: 'What is your name?',
     enterYourNameToJoin: 'To join the game, please enter your name below.',
+    enterYourNameToSpectate: 'The game has started. Enter your name to join as a spectator.',
+    joinAsSpectatorButton: 'Join as Spectator',
   },
   pt: {
     or: 'OU',
@@ -278,9 +279,10 @@ const translations = {
     leaveLobbyConfirmDescription: "Você tem certeza que quer sair do lobby?",
     leaveButton: "Sair",
     signInWithGoogle: 'Entrar com Google',
-    addBotButton: 'Adicionar Bot',
     whatIsYourName: 'Qual é o seu nome?',
     enterYourNameToJoin: 'Para entrar no jogo, por favor digite seu nome abaixo.',
+    enterYourNameToSpectate: 'O jogo já começou. Digite seu nome para entrar como espectador.',
+    joinAsSpectatorButton: 'Entrar como Espectador',
   },
 };
 
