@@ -2,13 +2,15 @@
 'use client';
 import type { Player, SubmittedCard, Vote, Game } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Crown, CheckCircle, BookOpen, FastForward, Pencil, Star } from 'lucide-react';
+import { Crown, CheckCircle, BookOpen, FastForward, Pencil, Star, XCircle } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Button } from '../ui/button';
 
-export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound, currentUserId, onEditName, roundPoints, roundState }: { 
+export function Scoreboard({ players, spectators, submittedCards, votes, hostId, readyForNextRound, currentUserId, onEditName, onKickPlayer, roundPoints, roundState }: { 
     players: Player[]; 
     spectators?: Player[], 
     submittedCards?: SubmittedCard[], 
@@ -17,10 +19,12 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
     readyForNextRound?: string[],
     currentUserId: string,
     onEditName: () => void,
+    onKickPlayer: (player: Player) => void,
     roundPoints?: { [playerId: string]: number };
     roundState?: Game['roundState'];
 }) {
   const { t } = useLanguage();
+  const isHost = currentUserId === hostId;
 
     const sortedPlayers = useMemo(() => {
         // Create a copy of the players array to avoid mutating the original prop.
@@ -47,7 +51,7 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                 key={player.id} 
                 layout="position" 
                 transition={{ duration: 0.5, type: 'spring' }}
-                className="p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto"
+                className="group p-2 md:p-3 bg-background/50 rounded-lg flex items-center gap-2 md:gap-3 border h-16 md:h-auto"
               >
                 <Avatar className="size-[clamp(2rem,4vw,3rem)] border border-ring">
                   <AvatarImage src={player.avatar} />
@@ -77,6 +81,25 @@ export function Scoreboard({ players, spectators, submittedCards, votes, hostId,
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">
+                   {isHost && !isCurrentUser && (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 rounded-full opacity-0 group-hover:opacity-100"
+                                        onClick={() => onKickPlayer(player)}
+                                    >
+                                        <XCircle className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                    <p>{t('kickPlayerTooltip', { playerName: player.name })}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
                   {player.isStoryteller && (
                     <div title={t('storytellerLabel')}>
                       <BookOpen className="text-primary size-[clamp(1rem,1.5vw,1.25rem)]" />

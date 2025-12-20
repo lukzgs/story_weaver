@@ -16,7 +16,7 @@ import { useLanguage } from '@/context/language-context';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
-import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame, submitPlayerCard, joinGame } from '@/lib/game-service';
+import { createGame, leaveGame, playerReadyForNextRound, updatePlayerName, getGame, submitPlayerCard, joinGame, kickPlayer } from '@/lib/game-service';
 import { fullDeck } from '@/lib/card-deck';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -55,6 +55,8 @@ export default function GamePage() {
   const [showSpectatorModal, setShowSpectatorModal] = useState(false);
   const [spectatorName, setSpectatorName] = useState('');
   const [isJoiningAsSpectator, setIsJoiningAsSpectator] = useState(false);
+  const [playerToKick, setPlayerToKick] = useState<Player | null>(null);
+  const [isKicking, setIsKicking] = useState(false);
 
   const router = useRouter();
   const { t } = useLanguage();
@@ -72,6 +74,11 @@ export default function GamePage() {
         setUser(currentUser);
         if (!currentUser) {
             router.push('/');
+        } else {
+          if (currentUser.displayName && !storedName) {
+            setSpectatorName(currentUser.displayName);
+            localStorage.setItem('story-weaver-playerName', currentUser.displayName);
+          }
         }
     });
     return () => unsubscribe();
@@ -191,6 +198,27 @@ export default function GamePage() {
             title: t('errorTitle'),
             description: t('leaveGameError'),
         });
+    }
+  };
+  
+  const handleConfirmKick = async () => {
+    if (!playerToKick || !user || !game) return;
+    setIsKicking(true);
+    try {
+        await kickPlayer(game.id, user.uid, playerToKick.id);
+        toast({
+            title: t('playerKickedTitle'),
+            description: t('playerKickedDescription', { playerName: playerToKick.name }),
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: t('kickPlayerErrorTitle'),
+            description: error.message || t('kickPlayerErrorDescription'),
+        });
+    } finally {
+        setPlayerToKick(null);
+        setIsKicking(false);
     }
   };
 
@@ -328,9 +356,11 @@ export default function GamePage() {
 
     setIsCreatingNewGame(true);
 
-    const newPlayerInfo = {
+    const newPlayerInfo: Player = {
         id: hostPlayer.id,
         name: hostPlayer.name,
+        score: 0,
+        email: hostPlayer.email,
     };
 
     try {
@@ -358,6 +388,7 @@ export default function GamePage() {
         id: user.uid,
         name: spectatorName.trim(),
         score: 0,
+        email: user.email,
     };
 
     try {
@@ -481,10 +512,13 @@ export default function GamePage() {
 
     return (
         <div className="flex flex-col h-screen w-full items-center justify-center bg-background gap-4 p-4 text-center">
-            <h1 className="font-headline text-primary text-[clamp(2.5rem,5vw,3.75rem)]">{t('gameOverTitle')}</h1>
-            <p className="mb-4 text-[clamp(1.25rem,3vw,1.875rem)]">{winnerAnnouncement}</p>
+            <div 
+              className="absolute inset-0 z-0 opacity-10 dark:opacity-20 bg-grid-slate-900/[0.04] bg-top [mask-image:linear-gradient(to_bottom,white,transparent)]"
+            ></div>
+            <h1 className="font-headline text-primary text-[clamp(2.5rem,5vw,3.75rem)] z-10">{t('gameOverTitle')}</h1>
+            <p className="mb-4 text-[clamp(1.25rem,3vw,1.875rem)] z-10">{winnerAnnouncement}</p>
             
-            <UICard className="w-full max-w-md p-4 animate-fade-in">
+            <UICard className="w-full max-w-md p-4 animate-fade-in z-10 bg-card/80 backdrop-blur-sm">
                 <CardHeader className="p-2 pb-4">
                     <CardTitle className="text-center font-headline text-[clamp(1.5rem,3vw,1.875rem)]">{t('finalScores')}</CardTitle>
                 </CardHeader>
@@ -518,15 +552,16 @@ export default function GamePage() {
                     ))}
                 </CardContent>
             </UICard>
-            {isHost ? (
-                <Button onClick={handleNewGame} disabled={isCreatingNewGame} className="mt-4">
-                    {isCreatingNewGame ? <Loader2 className="animate-spin" /> : t('newGameButton')}
-                </Button>
-            ) : (
+            <div className="flex gap-4 z-10">
+                {isHost && (
+                    <Button onClick={handleNewGame} disabled={isCreatingNewGame} className="mt-4">
+                        {isCreatingNewGame ? <Loader2 className="animate-spin" /> : t('newGameButton')}
+                    </Button>
+                )}
                 <Button onClick={() => router.push('/')} className="mt-4">
                     {t('backToHomeButton')}
                 </Button>
-            )}
+            </div>
         </div>
     );
   }
@@ -550,6 +585,7 @@ export default function GamePage() {
         readyForNextRound={game.readyForNextRound}
         currentUserId={user.uid}
         onEditName={handleInitiateNameChange}
+        onKickPlayer={setPlayerToKick}
         roundPoints={game.roundPoints}
         roundState={game.roundState}
       />
@@ -700,8 +736,22 @@ export default function GamePage() {
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog open={!!playerToKick} onOpenChange={(open) => !open && setPlayerToKick(null)}>
+          <AlertDialogContent>
+              <AlertDialogHeader>
+                  <AlertDialogTitle>{t('kickPlayerTitle', { playerName: playerToKick?.name })}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                      {t('kickPlayerDescription', { playerName: playerToKick?.name })}
+                  </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                  <AlertDialogCancel onClick={() => setPlayerToKick(null)}>{t('cancelButton')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleConfirmKick} disabled={isKicking} className={buttonVariants({ variant: 'destructive' })}>
+                       {isKicking ? <Loader2 className="animate-spin" /> : t('kickButton')}
+                  </AlertDialogAction>
+              </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
-
-    

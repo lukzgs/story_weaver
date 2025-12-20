@@ -9,14 +9,14 @@ import { onAuthStateChanged } from 'firebase/auth';
 import type { Game, Player, GameSettings } from '@/lib/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Crown, Copy, Play, ArrowLeft } from 'lucide-react';
+import { Loader2, Users, Crown, Copy, Play, ArrowLeft, XCircle } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useLanguage } from '@/context/language-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
-import { updateGameSettings, startGame, leaveGame, joinGame } from '@/lib/game-service';
+import { updateGameSettings, startGame, leaveGame, joinGame, kickPlayer } from '@/lib/game-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { GlobalHeaderSettings } from '@/components/game/global-header-settings';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function LobbyPage() {
     const [game, setGame] = useState<Game | null>(null);
@@ -46,6 +47,8 @@ export default function LobbyPage() {
     const [currentSettings, setCurrentSettings] = useState<GameSettings | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
+    const [playerToKick, setPlayerToKick] = useState<Player | null>(null);
+    const [isKicking, setIsKicking] = useState(false);
     const [showJoinModal, setShowJoinModal] = useState(false);
     const [playerName, setPlayerName] = useState('');
     const [isJoining, setIsJoining] = useState(false);
@@ -64,6 +67,10 @@ export default function LobbyPage() {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             if (currentUser) {
                 setUser(currentUser);
+                if (currentUser.displayName && !storedName) {
+                    setPlayerName(currentUser.displayName);
+                    localStorage.setItem('story-weaver-playerName', currentUser.displayName);
+                }
             } else {
                 router.push('/');
             }
@@ -128,6 +135,7 @@ export default function LobbyPage() {
             id: user.uid,
             name: playerName.trim(),
             score: 0,
+            email: user.email
         };
 
         try {
@@ -297,6 +305,27 @@ export default function LobbyPage() {
             setCurrentSettings(currentSettings);
         }
     };
+    
+    const handleConfirmKick = async () => {
+        if (!playerToKick || !user || !game) return;
+        setIsKicking(true);
+        try {
+            await kickPlayer(game.id, user.uid, playerToKick.id);
+            toast({
+                title: 'Player Kicked',
+                description: `${playerToKick.name} has been removed from the game.`,
+            });
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Error Kicking Player',
+                description: error.message || 'Could not kick the player.',
+            });
+        } finally {
+            setPlayerToKick(null);
+            setIsKicking(false);
+        }
+    };
 
     if (!game || !user || !currentSettings || showJoinModal) {
         return (
@@ -337,8 +366,11 @@ export default function LobbyPage() {
     const isHost = game.hostId === user.uid;
 
     return (
-        <main className="relative flex min-h-screen w-full flex-col items-center bg-background p-4 font-body md:justify-center md:gap-8 md:p-8">
-            <header className="absolute top-4 left-4 right-4 flex justify-between items-center">
+        <main className="relative flex min-h-screen w-full flex-col items-center bg-background font-body md:justify-center md:gap-8 md:p-8">
+            <div 
+              className="absolute inset-0 z-0 opacity-10 dark:opacity-20 bg-grid-slate-900/[0.04] bg-top [mask-image:linear-gradient(to_bottom,white,transparent)]"
+            ></div>
+            <header className="absolute top-4 left-4 right-4 flex justify-between items-center z-10">
                 <Button variant="outline" size="sm" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     <span className="hidden md:inline">{t('leaveLobbyButton')}</span>
@@ -347,9 +379,9 @@ export default function LobbyPage() {
                 <GlobalHeaderSettings />
             </header>
 
-            <div className="flex flex-col md:flex-row md:items-start md:justify-center gap-8 w-full max-w-6xl mt-20 md:mt-0">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-start md:justify-center gap-8 w-full max-w-6xl mt-20 md:mt-0">
                 <div className="w-full md:w-[60%] lg:w-[65%] md:order-2 flex flex-col gap-8">
-                    <Card className="w-full shadow-2xl">
+                    <Card className="w-full shadow-2xl bg-card/80 backdrop-blur-sm">
                         <CardHeader>
                             <CardTitle className="text-center text-4xl font-headline text-primary">{t('lobbyTitle')}</CardTitle>
                             <CardDescription className="text-center text-lg">
@@ -521,7 +553,7 @@ export default function LobbyPage() {
                     </Card>
                 </div>
                 
-                <Card className="flex flex-col w-full md:w-[40%] lg:w-[35%] shadow-xl md:order-1 self-start">
+                <Card className="flex flex-col w-full md:w-[40%] lg:w-[35%] shadow-xl md:order-1 self-start bg-card/80 backdrop-blur-sm">
                     <CardHeader>
                         <CardTitle className="flex items-center text-2xl font-headline">
                             <Users className="mr-2 h-6 w-6 text-primary"/>
@@ -530,7 +562,7 @@ export default function LobbyPage() {
                     </CardHeader>
                     <CardContent className="space-y-3 flex-1 overflow-y-auto">
                         {game.players.map((player: Player) => (
-                            <div key={player.id} className="flex items-center gap-3 rounded-lg border bg-background/50 p-2">
+                            <div key={player.id} className="group flex items-center gap-3 rounded-lg border bg-background/50 p-2">
                                 <Avatar className="h-9 w-9 border border-ring">
                                     <AvatarFallback className={cn("text-card-foreground", player.avatarColor)}>{player.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                 </Avatar>
@@ -540,6 +572,25 @@ export default function LobbyPage() {
                                     <Crown className="h-4 w-4 text-yellow-500 shrink-0" />
                                 )}
                                 </div>
+                                {isHost && player.id !== user.uid && (
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="ml-auto h-7 w-7 rounded-full opacity-0 group-hover:opacity-100"
+                                                    onClick={() => setPlayerToKick(player)}
+                                                >
+                                                    <XCircle className="h-4 w-4 text-destructive" />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t('kickPlayerTooltip', { playerName: player.name })}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                )}
                             </div>
                         ))}
                     </CardContent>
@@ -561,8 +612,22 @@ export default function LobbyPage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            <AlertDialog open={!!playerToKick} onOpenChange={(open) => !open && setPlayerToKick(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('kickPlayerTitle', { playerName: playerToKick?.name })}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t('kickPlayerDescription', { playerName: playerToKick?.name })}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setPlayerToKick(null)}>{t('cancelButton')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmKick} disabled={isKicking} className={buttonVariants({ variant: 'destructive' })}>
+                             {isKicking ? <Loader2 className="animate-spin" /> : t('kickButton')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </main>
     );
 }
-
-    

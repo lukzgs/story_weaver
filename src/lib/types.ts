@@ -9,6 +9,7 @@ export type Player = {
   avatarColor?: string;
   hand?: Card[];
   isBot?: boolean;
+  email?: string | null;
 };
 
 export type Card = {
@@ -53,6 +54,5 @@ export type Game = {
     readyForNextRound?: string[];
     deck?: string[]; // Array of card IDs remaining in the deck
     currentRound?: number;
-    roundEndTime?: string | null;
     expireAt?: any; // Field for Firestore TTL policy
 };

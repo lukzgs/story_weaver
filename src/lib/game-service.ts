@@ -1,4 +1,3 @@
-
 'use server';
 import { db, admin } from './firebase-admin';
 import type * as adminTypes from 'firebase-admin';
@@ -44,6 +43,7 @@ export async function createGame(host: Player): Promise<string> {
         score: 0,
         avatarColor: AVATAR_COLORS[0],
         storytellerCount: 0,
+        email: host.email,
     };
 
     const expirationDate = new Date();
@@ -199,7 +199,6 @@ export async function startGame(gameId: string): Promise<void> {
                 votes: [],
                 readyForNextRound: [],
                 roundPoints: {},
-                roundEndTime: null,
             });
         });
     } catch (error) {
@@ -315,7 +314,6 @@ export async function submitPlayerCard(gameId: string, playerId: string, card: C
             // If all players have submitted, move to voting phase
             if (updatedSubmittedCards.length === gameData.players.length) {
                 updates.roundState = 'VOTING';
-                updates.roundEndTime = null; // Clear timer when moving to voting
             }
 
             transaction.update(gameRef, updates);
@@ -510,7 +508,6 @@ export async function leaveGame(gameId: string, userId: string): Promise<void> {
             if (game.roundState === 'PLAYER_SUBMISSIONS') {
                 if (submittedCards.length === remainingPlayersRaw.length) {
                     updates.roundState = 'VOTING';
-                    updates.roundEndTime = null;
                 }
             } else if (game.roundState === 'VOTING') {
                 if (votes.length === remainingNonStorytellers.length) {
@@ -615,7 +612,6 @@ export async function advanceToNextRound(transaction: adminTypes.firestore.Trans
         readyForNextRound: [],
         currentRound: currentRound + 1,
         roundPoints: {},
-        roundEndTime: null,
     });
 }
 
@@ -714,5 +710,52 @@ export async function updatePlayerName(gameId: string, playerId: string, newName
     } catch (error) {
         console.error("Error updating player name:", error);
         throw error instanceof Error ? error : new Error("Could not update player name.");
+    }
+}
+
+/**
+ * Removes a player from a game, initiated by the host.
+ * @param {string} gameId - The ID of the game.
+ * @param {string} hostId - The ID of the user initiating the kick.
+ * @param {string} playerIdToKick - The ID of the player to be kicked.
+ */
+export async function kickPlayer(gameId: string, hostId: string, playerIdToKick: string): Promise<void> {
+    const gameRef = db.collection('games').doc(gameId);
+
+    try {
+        await db.runTransaction(async (transaction: adminTypes.firestore.Transaction) => {
+            const gameSnap = await transaction.get(gameRef);
+            if (!gameSnap.exists) throw new Error("Game not found.");
+
+            const game = gameSnap.data() as Game;
+
+            // 1. Verify the kicker is the host
+            if (game.hostId !== hostId) {
+                throw new Error("Only the host can kick players.");
+            }
+
+            // 2. Prevent host from kicking themselves
+            if (hostId === playerIdToKick) {
+                throw new Error("Host cannot kick themselves.");
+            }
+
+            // 3. Delegate the actual removal logic to the existing leaveGame function
+            // This is a "pseudo" call - we're just running the logic, not the exported server action.
+            // We need to re-implement parts of it inside the transaction.
+             const playerIndex = game.players.findIndex(p => p.id === playerIdToKick);
+            if (playerIndex === -1) {
+                // Player not found, maybe a spectator, or already gone.
+                const updatedSpectators = game.spectators?.filter(s => s.id !== playerIdToKick) ?? [];
+                if (updatedSpectators.length !== (game.spectators?.length ?? 0)) {
+                    transaction.update(gameRef, { spectators: updatedSpectators });
+                }
+                return;
+            }
+             await leaveGame(gameId, playerIdToKick);
+        });
+    } catch (error) {
+        console.error(`Error kicking player ${playerIdToKick} from game ${gameId}:`, error);
+        if (error instanceof Error) throw error;
+        throw new Error("Could not kick the player.");
     }
 }
